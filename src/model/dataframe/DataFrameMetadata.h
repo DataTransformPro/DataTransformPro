@@ -48,45 +48,36 @@ class DataFrameMetadata {
 
     void setDelimiter(const std::string& delimiter);
 
-    const std::string& delimiter() const {
-        return _delimiter;
-    }
+    const std::string& delimiter() const;
 
-    bool hasHeader() const {
-        return _hasHeader;
-    }
+    bool hasHeader() const;
 
     // true once DataFrameDataThread has finished writing column types/converters for the
     // current load. A non-null DataFrameMetadataPtr only proves the loader attached a metadata
     // object (up front, before the load thread starts), not that the types are written yet, so
     // readers that need them must wait for this.
-    bool isReady() const {
-        return _ready.load(std::memory_order_acquire);
-    }
+    bool isReady() const;
 
     // called once by DataFrameDataThread::run() after all metadata writes for the load
     // are complete, and before it emits its completion signal.
-    void markReady() {
-        _ready.store(true, std::memory_order_release);
-    }
+    void markReady();
 
     void setColumnCategory(size32 col, const CategoryPtr& category);
 
     std::optional<CategoryPtr> columnCategory(size32 col) const;
 
-    size32 columns() const {
-        return _columnTypes.size();
-    }
+    size32 columns() const;
 
-    size32 columnConverters() const {
-        return _columnConverters.size();
-    }
+    size32 columnConverters() const;
 
     void addMetadataConverters(const InputConversionPtr& conversion);
 
     DataFrameMetadata(const DataFrameMetadata&) = delete;
+
     DataFrameMetadata(DataFrameMetadata&&) = delete;
+
     DataFrameMetadata& operator=(const DataFrameMetadata&) = delete;
+
     DataFrameMetadata& operator=(DataFrameMetadata&&) = delete;
 
    private:

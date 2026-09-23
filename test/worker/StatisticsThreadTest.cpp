@@ -30,12 +30,19 @@ static DataFrameMetadataPtr smallFileMetadata() {
     meta->setColumnType(2, realColumn);
     return meta;
 }
+// name,age,value
+static DataFrameMetadataPtr categoryFileMetadata() {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
+    meta->setDelimiter(",");
+    meta->setColumnType(0, categoryColumn);
+    return meta;
+}
 
-static DataFramePtr loadSmallCsv() {
+
+static DataFramePtr loadTestCsv(const char* name, const DataFrameMetadataPtr& meta) {
     UserPreferenceListPtr prefList = stripQuotesPref();
     InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = smallFileMetadata();
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data" / "small.csv";
+    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data" / name;
     DataFrameLoader dfl(path, meta, prefList, input);
     dfl.spawn(NO_ID);
 
@@ -49,7 +56,7 @@ static DataFramePtr loadSmallCsv() {
 // the worker thread inside run(), and wait() guarantees it has happened before we read
 // the captured pointer back out.
 TEST_CASE("StatisticsThread numeric column", "[StatisticsThread]") {
-    DataFramePtr df = loadSmallCsv();
+    DataFramePtr df = loadTestCsv("small.csv", smallFileMetadata());
 
     StatisticsThread thread(df, 1);  // age: 58, 57, 25
     QObject context;
@@ -70,7 +77,7 @@ TEST_CASE("StatisticsThread numeric column", "[StatisticsThread]") {
 }
 
 TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
-    DataFramePtr df = loadSmallCsv();
+    DataFramePtr df = loadTestCsv("small.csv", smallFileMetadata());
 
     StatisticsThread thread(df, 0);  // name: serge, kathy, paul
     QObject context;
@@ -87,4 +94,21 @@ TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
     REQUIRE(result->naCount == 0);
     REQUIRE(result->shortest == static_cast<size32>(std::string_view("\"paul\"").size()));
     REQUIRE(result->longest == static_cast<size32>(std::string_view("\"serge\"").size()));
+}
+
+TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
+    DataFramePtr df = loadTestCsv("category_only.csv", categoryFileMetadata());
+
+    StatisticsThread thread(df, 0);  //flavour
+    QObject context;
+    CategoryStatisticsPtr result;
+    QObject::connect(
+        &thread, QOverload<const CategoryStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+
+    thread.start();
+    thread.wait();
+    REQUIRE(result != nullptr);
+    REQUIRE(result->n == 3);
+    REQUIRE(result->naCount == 0);
 }

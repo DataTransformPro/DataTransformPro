@@ -177,3 +177,33 @@ std::string_view DataFrameMetadata::decodeDelimiter(std::string_view encodedDeli
     // return custom delimiter as is
     return encodedDelim;
 }
+
+const std::string& DataFrameMetadata::delimiter() const
+{
+    return _delimiter;
+}
+
+bool DataFrameMetadata::hasHeader() const
+{
+    return _hasHeader;
+}
+
+bool DataFrameMetadata::isReady() const
+{
+    return _ready.load(std::memory_order_acquire);
+}
+
+void DataFrameMetadata::markReady()
+{
+    _ready.store(true, std::memory_order_release);
+}
+
+size32 DataFrameMetadata::columns() const
+{
+    return _columnTypes.size();
+}
+
+size32 DataFrameMetadata::columnConverters() const
+{
+    return _columnConverters.size();
+}
