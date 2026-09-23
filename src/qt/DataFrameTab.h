@@ -1,0 +1,130 @@
+#ifndef DTP_DATAFRAMETAB_H
+#define DTP_DATAFRAMETAB_H
+
+#include <QWidget>
+#include <ui_DataFrameTab.h>
+#include <QtWidgets/QFrame>
+#include <QtWidgets/QTableWidget>
+
+#include "model/dataframe/ColumnStatistics.h"
+#include "core/CellPosition.h"
+#include "core/Global.h"
+#include "model/DataFrameQtModel.h"
+#include "model/dataframe/DataFrameMessage.h"
+
+QT_BEGIN_NAMESPACE
+
+namespace Ui {
+class DataFrameTab;
+}
+
+QT_END_NAMESPACE
+
+class DataFrameQtSortModel;
+
+/**
+ * This class does not need DF event subscribers. File Controller handles these
+ * and creates this object.
+ */
+class DataFrameTab : public QFrame {
+    Q_OBJECT
+
+    std::string _tabName;
+    std::map<size32, CellPosition> _selectedCells;
+    bool _initScroll = true;
+    size32 _columns = 0;
+
+    Ui::DataFrameTab* _ui;
+
+   public:
+    explicit DataFrameTab(const std::string& name, QWidget* parent = nullptr);
+
+    ~DataFrameTab() override;
+
+    QTableView* tableView() const;
+
+    QTableView* filterView() const;
+
+    // summary panel labels
+    QLabel* rowLabel() const;
+
+    QLabel* columnLabel() const;
+
+    QLabel* sumLabel() const;
+
+    QLabel* minLabel() const;
+
+    QLabel* maxLabel() const;
+
+    QLabel* meanLabel() const;
+
+    QLabel* medianLabel() const;
+
+    // the quick-filter text box above the table
+    QLineEdit* quickFilterEdit() const;
+
+    const std::string& name() const;
+
+    void setRows(size32 rows) const;
+
+    void setColumns(size32 cols);
+
+    void saveColumnWidths() const;
+
+    void restoreUserModifiedColumnWidths() const;
+
+    void processModelAdded();
+
+   public slots:
+    void navigateToStart() const;
+
+    void navigateToMiddle();
+
+    void navigateToEnd() const;
+
+    void navigateToRandom();
+
+    void navigateUp() const;
+
+    void navigateDown() const;
+
+    void applyQuickFilter() const;
+
+    void applyQuickFilter(const QString& filter) const;
+
+    void clearRowFilter() const;
+
+    void clearQuickFilter() const;
+
+    void applyRowFilter(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QVector<int>& roles) const;
+
+    void tableSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected);
+
+    void determineColumnWidths() const;
+
+   protected:
+    bool eventFilter(QObject* obj, QEvent* event) override;
+
+   private:
+    Id dataframeId() const;
+
+    DataFrameQtModel* dataframeModel() const;
+
+    DataFrameQtSortModel* sortModel() const;
+
+    void calculateSummaryFields();
+
+    void updateSummaryFields(const NumericStatistics& stats) const;
+
+    void initScrollTo(QTableView* view);
+
+    static void ensureRowLoaded(QAbstractItemModel* model, size32 row);
+
+    void handleDataHorizontalScroll(int position) const;
+
+    void resizeAllFilterColumns() const;
+
+    void resizeSingleFilterColumn(int column, int oldSize, int newSize) const;
+};
+
+#endif

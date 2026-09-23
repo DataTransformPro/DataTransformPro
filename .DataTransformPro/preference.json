@@ -1,0 +1,184 @@
+{
+    "version": "1",
+    "preferences": [
+        {
+            "name": "fieldDelimiter",
+            "category": "dataProcess",
+            "subCategory": "",
+            "version": 1,
+            "description": "Field Delimiter",
+            "type": "string",
+            "value": ",",
+            "domains": [
+                "data",
+                "load"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "stripQuotes",
+            "category": "dataProcess",
+            "subCategory": "",
+            "version": 1,
+            "description": "Strip Quotes from Strings",
+            "type": "boolean",
+            "value": "true",
+            "domains": [
+                "display",
+                "format",
+                "string"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "dateFormat",
+            "category": "dataProcess",
+            "subCategory": "",
+            "version": 1,
+            "description": "Date Format",
+            "type": "boolean",
+            "value": "d MMMM yyyy",
+            "domains": [
+                "date",
+                "format",
+                "load"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "showQuotes",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Show Quotes",
+            "type": "boolean",
+            "value": "true",
+            "domains": [
+                "display",
+                "format",
+                "string"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "boolColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Boolean variable colour",
+            "type": "colour",
+            "value": "#8795f2",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "categoryColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Categorical variable colour",
+            "type": "colour",
+            "value": "#1c6b1c",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "integerColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Integer variable colour",
+            "type": "colour",
+            "value": "#6b6b67",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "realColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Real variable colour",
+            "type": "colour",
+            "value": "#6b6b67",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "rownumColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Row Index variable colour",
+            "type": "colour",
+            "value": "#89ab8e",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "stringColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "String variable colour",
+            "type": "colour",
+            "value": "#ab2cab",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "dateColour",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Date variable colour",
+            "type": "colour",
+            "value": "#a380d1",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "theme",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Theme",
+            "type": "string",
+            "value": "Dark",
+            "domains": [
+                "UI",
+                "colour",
+                "display"
+            ],
+            "customValues": []
+        }
+    ]
+}

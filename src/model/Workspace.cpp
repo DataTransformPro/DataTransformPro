@@ -1,0 +1,441 @@
+#include "Workspace.h"
+
+#include <fstream>
+#include <spdlog/sinks/basic_file_sink.h>
+
+#include <nlohmann/json.hpp>
+#include "core/Format.h"
+#include "core/PubSub.h"
+#include "dataframe/DataFrameLoader.h"
+#include "dataframe/DataFrameMessage.h"
+#include "LoadException.h"
+#include "SaveException.h"
+#include "convert/InputConversion.h"
+#include "math/Hash.h"
+#include "io/Directory.h"
+
+constexpr std::string_view WORKSPACE_ID = "id";
+constexpr std::string_view WORKSPACE_VERSION = "version";
+constexpr std::string_view WORKSPACE_NAME = "workspace";
+constexpr std::string_view DATAFRAMES = "dataframes";
+constexpr std::string_view GROUPS = "groups";
+constexpr std::string_view TABS = "tabs";
+constexpr std::string_view TRANSFORMS = "transforms";
+constexpr std::string_view LAST_DIR = "lastDir";
+
+static auto logger = spdlog::basic_logger_mt("Workspace", LOG_FILE());
+
+constexpr std::string_view DATAFRAME_ID = "id";
+constexpr std::string_view DATAFRAME_PATH = "dataframe";
+constexpr std::string_view DATAFRAME_META = "metadata";
+
+Workspace::Workspace() {
+    initSubscribers();
+}
+
+Workspace::Workspace(const std::string& name) : _name(name) {
+    initSubscribers();
+}
+
+Workspace::Workspace(const Id& id, const std::string& name) : _id(id), _name(name) {
+    initSubscribers();
+}
+
+// Cooperatively cancels and waits for a loader's in-flight thread, so it cannot outlive the
+// dataframe/workspace state it is loading into. Safe if the thread is not running.
+static void stopLoader(const std::shared_ptr<DataFrameLoader>& dfl) {
+    if (dfl == nullptr) return;
+    const auto& thread = dfl->dataThread();
+    if (thread == nullptr || !thread->isRunning()) return;
+    thread->requestCancel();
+    thread->wait();
+}
+
+Workspace::~Workspace() {
+    PubSub::instance()->unsubscribeAll(this);
+    // stop loader threads before releasing the dataframes they are populating
+    for (const auto& dfl : _loaders | std::views::values) stopLoader(dfl);
+    _loaders.clear();
+    _dataframes.clear();  // smart ptrs should clean themselves up
+}
+
+void Workspace::initSubscribers() {
+    PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
+}
+
+DataFrameVectorPtr Workspace::allDataFrames() const {
+    DataFrameVectorPtr values = std::make_shared<DataFrameVector>();
+    for (const auto& value : _dataframes | std::views::values) {
+        values->push_back(value);
+    }
+    return values;
+}
+
+FileGroupVector Workspace::allGroups() const {
+    FileGroupVector values{};
+    for (const auto& fg : _fileGroups | std::views::values) {
+        values.push_back(fg);
+    }
+    return values;
+}
+
+// does not load DF
+void Workspace::addDataFrame(const DataFramePtr& df) {
+    const Id id = df->id();
+    if (!_dataframes.contains(id)) {
+        _dataframes[id] = df;
+        logger->debug("Dataframe {} added to workspace {}", df->name(), name());
+    }
+    // TODO fire event?
+}
+
+void Workspace::addFileGroup(const FileGroupPtr& fg) {
+    const Id id = fg->id();
+    if (!_fileGroups.contains(id)) {
+        _fileGroups[id] = fg;
+        logger->debug("File group {} added to workspace {}", fg->name(), name());
+    }
+    // TODO fire event?
+}
+
+void Workspace::deleteFileGroup(const Id& groupId) {
+    if (_fileGroups.erase(groupId) > 0) {
+        logger->debug("File group id {} deleted from workspace {}", groupId, name());
+    }
+    // TODO fire event?
+}
+
+// load a new dataframe into this workspace - we know little about it yet
+// async
+void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
+                                 const std::string& delim, const UserPreferenceListPtr& globalPrefs) {
+    assert(columnTypes.size() > 0);
+    const size64 hash = hashPath(path);
+    if (!_loaders.contains(hash)) {
+        // preferences are merged in initiateLoader
+        // create metadata and set column types from field analyzer step, moderated by user type choices e.g. string is a category
+        const DataFrameMetadataPtr metaData = std::make_shared<DataFrameMetadata>(columnTypes.size());
+        size32 col = 0;
+        for (const auto& columnType : columnTypes) metaData->setColumnType(col++, columnType);
+
+        metaData->setDelimiter(delim);
+        // TODO column types in metadata...maybe
+        // spawn thread
+        initiateLoader(NO_ID, metaData, path, globalPrefs, conversion);
+    }
+}
+
+// if it fails - recreated metadata from scratch
+DataFrameMetadataPtr Workspace::loadDataFrameMetadata(const nlohmann::json& dfJson) {
+    try {
+        // get metadata first as this will impact DF data load
+        const nlohmann::ordered_json metaObj = dfJson.at(DATAFRAME_META);
+
+        DataFrameMetadataPtr metaData = std::make_shared<DataFrameMetadata>();
+        metaData->load(metaObj);
+        return metaData;
+    } catch (const std::exception& e) {
+        const std::string msg = formatString("Failed to load dataframe metadata from JSON: {}", e.what());
+        logger->error(msg);
+        throw LoadException(msg);
+    }
+}
+
+void Workspace::handleMessage(Message* msg) {
+    if (msg == nullptr) {
+        logger->error("PubSubMessage was null");
+        return;
+    }
+    switch (msg->id()) {
+        case DataFrameLoadedMessage::typeID: {
+            const DataFrameLoadedMessage* dlm = dynamic_cast<DataFrameLoadedMessage*>(msg);
+            if (dlm == nullptr) return;
+            addDataFrame(dlm->dataFrame());
+            logger->debug("Dataframe {} loaded added to workspace {}", dlm->dataFrame()->name(), _name);
+            break;
+        }
+    }
+}
+
+// load dataframe detailed in workspace, ideally with full metadata
+// if metadata is not available, will recreated it
+// spawns a thread and returns
+void Workspace::loadWorkspaceDataFrame(const nlohmann::json& dfJson, const UserPreferenceListPtr& globalPrefs) {
+    std::string dfPath;
+    try {
+        std::string dfId = dfJson.at(DATAFRAME_ID);
+        dfPath = dfJson.at(DATAFRAME_PATH);
+        if (dfPath.empty()) {
+            logger->error("Invalid dataframe in workspace [{}]: no path in workspace config: ", dfId);
+            return;
+        }
+        // TODO assumes CSV header exists
+        DataFrameMetadataPtr metaData = loadDataFrameMetadata(dfJson);
+        InputConversionPtr conversion = std::make_shared<InputConversion>();
+        initiateLoader(dfId, metaData, dfPath, globalPrefs, conversion);
+    } catch (const std::exception& err) {
+        const std::string msg = formatString("Failed to load dataframe {} from workspace config: {}", dfPath, err.what());
+        logger->error(msg);
+        throw LoadException(msg);
+    }
+}
+
+/**
+ * creates DF loader which spawns thread asycnhronously to do all work of DF load
+ * @param dfId
+ * @param metaData
+ * @param path
+ * @param globalPrefs
+ * @param conversion
+ */
+void Workspace::initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaData, const std::filesystem::path& path,
+                               const UserPreferenceListPtr& globalPrefs, const InputConversionPtr& conversion) {
+    const size64 hash = hashPath(path);
+    if (!_loaders.contains(hash)) {
+        mergePreferences(globalPrefs);
+        std::shared_ptr<DataFrameLoader> dfl = std::make_shared<DataFrameLoader>(path, metaData, _preferences, conversion);
+        _loaders.insert_or_assign(hash, dfl);
+
+        // asynchronous
+        dfl->spawn(dfId);
+    } else {
+        logger->warn("Dataframe {} already loading", path.string());
+    }
+}
+
+DataFrameLoaderPtr Workspace::loader(const DataFramePtr& df) const {
+    const size64 hash = hashPath(df->filePath());
+    const auto it = _loaders.find(hash);
+    return it == _loaders.end() ? nullptr : it->second;
+}
+
+void Workspace::removeDataFrame(const Id& id) {
+    auto it = _dataframes.find(id);
+    if (it == _dataframes.end()) {
+        logger->warn("DataFrame id {} not found in workspace {}", id, _name);
+        return;
+    }
+    DataFramePtr d = it->second;
+    // remove from FileGroups
+    for (const auto& val : _fileGroups | std::views::values) {
+        val->removeFrame(d);
+    }
+
+    const size64 hash = hashPath(d->filePath());
+    const auto loaderIt = _loaders.find(hash);
+    if (loaderIt != _loaders.end()) {
+        stopLoader(loaderIt->second);
+        _loaders.erase(loaderIt);
+    }
+    _dataframes.erase(id);
+
+    // DF is gone, publish message
+    std::shared_ptr<PubSub> ps = PubSub::instance();
+    DataFrameDeletedMessage msg(id);
+    ps->publish(msg);
+}
+
+void Workspace::rename(const std::string& newName) {
+    _name = newName;
+}
+
+// save as JSON file. Only the directory of `p` is used: the file is written to
+// <p.parent_path()>/<workspace name>.wk, so any filename component of `p` is ignored.
+std::filesystem::path Workspace::save(const std::filesystem::path& p) {
+    std::filesystem::path path(p.parent_path());
+    path /= _name;
+    path += FILE_EXTENSION;
+    std::filesystem::create_directories(p.parent_path());
+
+    nlohmann::ordered_json wkJson;
+    wkJson[WORKSPACE_ID] = _id;
+    wkJson[WORKSPACE_NAME] = _name;
+    wkJson[WORKSPACE_VERSION] = _version;
+    wkJson[LAST_DIR] = _lastDirectory;
+
+    nlohmann::json dataframeArray = nlohmann::json::array();
+
+    // just save dataframe paths and metadata
+    for (const auto& df : _dataframes | std::views::values) {
+        // a background DataFrameDataThread MAY be writing to this dataframe's metadata (column
+        // converters/types) while loading - wait for it to finish before reading that
+        // metadata here, otherwise this (UI-thread) read races those unsynchronized writes
+        DataFrameLoaderPtr dfLoader = loader(df);
+        if (dfLoader && !dfLoader->hasCompleted()) {
+            logger->debug("Waiting for in-flight load of dataframe {} to finish before saving workspace {}", df->name(), name());
+            dfLoader->dataThread()->wait();
+        }
+
+        nlohmann::ordered_json dfObj;
+        dfObj[DATAFRAME_ID] = df->id();
+        dfObj[DATAFRAME_PATH] = df->file();
+
+        nlohmann::ordered_json metaObj;
+        df->metadata()->save(metaObj);
+        dfObj[DATAFRAME_META] = metaObj;
+
+        dataframeArray.emplace_back(dfObj);
+    }
+
+    wkJson[DATAFRAMES] = dataframeArray;
+    wkJson[TABS] = nlohmann::json::array();
+
+    nlohmann::ordered_json groupArray = nlohmann::json::array();
+
+    for (const auto& group : _fileGroups | std::views::values) {
+        group->save(groupArray);
+    }
+    wkJson[GROUPS] = groupArray;
+
+    // transforms
+    wkJson[TRANSFORMS] = {};
+
+    // write to a temp file first so a failed/partial write never truncates an existing workspace file
+    std::filesystem::path tempPath = path;
+    tempPath += ".tmp";
+    {
+        std::ofstream out(tempPath.string());
+        if (!out.is_open()) {
+            throw SaveException("Failed to create workspace file for writing. Path: {}", tempPath.string());
+        }
+        out << std::setw(4) << wkJson;
+        out.close();
+        if (out.fail()) {
+            std::error_code ignored;
+            std::filesystem::remove(tempPath, ignored);
+            throw SaveException("Failed to write workspace file. Path: {}", path.string());
+        }
+    }
+
+    std::error_code ec;
+    std::filesystem::rename(tempPath, path, ec);  // replaces an existing file
+    if (ec) {
+        std::filesystem::remove(tempPath, ec);
+        throw SaveException("Failed to replace workspace file. Path: {}", path.string());
+    }
+    return path;
+}
+
+// load from json file
+std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs) {
+    try {
+        if (!std::filesystem::exists(path)) {
+            throw LoadException("Workspace config file [" + path.string() + "] not found");
+        }
+
+        std::ifstream f(path);
+        nlohmann::json tbl = nlohmann::json::parse(f);
+
+        // TODO handle bad or missing values
+        Id id = tbl[WORKSPACE_ID];
+        std::string name = tbl[WORKSPACE_NAME];
+        std::string lastDir = tbl[LAST_DIR];
+
+        WorkspacePtr wk = std::make_shared<Workspace>(id, name);
+        wk->mergePreferences(globalPrefs);
+        wk->updateLastDirectory(lastDir);
+
+        // Load data frames first
+        nlohmann::json dfArray = tbl[DATAFRAMES];
+
+        for (nlohmann::json& item : dfArray) {
+            // async. One bad entry must not abort the whole load: loaders already spawned for earlier
+            // entries are still running and would be torn down with the half-built workspace
+            try {
+                wk->loadWorkspaceDataFrame(item, wk->preferences());
+            } catch (const std::exception& e) {
+                // already logged by loadWorkspaceDataFrame; skip this dataframe but keep the rest
+                logger->warn("Skipping failed dataframe load in workspace [{}]: {}", name, e.what());
+            }
+        }
+
+        // wait for all of the DFs to load: the file groups below reference dataframes by id, so
+        // each spawned loader's DataFrameDataThread must finish (and its dataframe be registered)
+        // before FileGroup::load() can resolve them (mirrors the wait done in save() for the same
+        // reason).
+        for (const auto& dfl : wk->_loaders | std::views::values) {
+            dfl->dataThread()->wait();
+            if (dfl->loadFailed()) {
+                logger->error("Workspace [{}] failed to load dataframe from [{}] - not adding it to the workspace", name,
+                              dfl->dataFrame()->filePath().string());
+                continue;
+            }
+            wk->addDataFrame(dfl->dataFrame());
+        }
+
+        // Load file groups
+        nlohmann::json grpArray = tbl[GROUPS];
+        for (auto& item : grpArray) {
+            FileGroupPtr grp = FileGroup::load(item, wk->_dataframes);
+            wk->addFileGroup(grp);
+        }
+        return wk;
+    } catch (const std::exception& err) {
+        const std::string msg = formatString("Workspace config [{}] load failed unexpectedly: {}", path.string(), err.what());
+        logger->error(msg);
+        throw LoadException(msg);
+    }
+}
+
+DataFramePtr Workspace::getDataFrameByName(const std::string& name) const {
+    for (const auto& value : _dataframes | std::views::values) {
+        if (value->name() == name) return value;
+    }
+    return nullptr;
+}
+
+void Workspace::mergePreferences(const UserPreferenceListPtr& globalPrefs) {
+    if (globalPrefs == nullptr) return;
+    if (_preferences == nullptr) {
+        _preferences = std::make_shared<UserPreferenceList>();
+    }
+    _preferences->merge(*globalPrefs, Merge::LOCAL_OVERRIDES);
+}
+
+DataFramePtr Workspace::getDataFrame(const Id& id) const {
+    const auto it = _dataframes.find(id);
+    return it == _dataframes.end() ? nullptr : it->second;
+}
+
+int Workspace::groupCount() const {
+    return static_cast<int>(_fileGroups.size());
+}
+
+int Workspace::dataFrameCount() const {
+    return static_cast<int>(_dataframes.size());
+}
+
+const Id& Workspace::id() const {
+    return _id;
+}
+
+const std::string& Workspace::version() const {
+    return _version;
+}
+
+const std::string& Workspace::name() const {
+    return _name;
+}
+
+const std::string& Workspace::lastDirectory() const {
+    return _lastDirectory;
+}
+
+void Workspace::updateLastDirectory(const std::string& directory) {
+    _lastDirectory = directory;
+}
+
+FileGroupPtr Workspace::getFileGroup(const Id& id) const {
+    const auto it = _fileGroups.find(id);
+    return it == _fileGroups.end() ? nullptr : it->second;
+}
+
+UserPreferenceListPtr Workspace::preferences() const {
+    return _preferences;
+}
+
+size64 Workspace::hashPath(const std::filesystem::path& path) {
+    // avoid std::filesystem::canonical, as it throws filesystem_error when the path doesn't exist
+    // we should accept paths that do not exist (yet)
+    return crc64(weakly_canonical(path).string());
+}

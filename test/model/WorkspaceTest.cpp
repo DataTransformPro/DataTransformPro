@@ -1,0 +1,231 @@
+#include <QtTest/qtestcase.h>
+#include <QtTest/qtestsystem.h>
+#include <catch2/catch_test_macros.hpp>
+#include <chrono>
+#include <thread>
+
+#include "catch2/matchers/catch_matchers.hpp"
+#include "model/Workspace.h"
+
+#include "../helper/PreferenceHelper.h"
+#include "../helper/ApplicationHelper.h"
+#include "../helper/ScopedFileCleanup.h"
+#include "model/convert/DateColumnConverter.h"
+
+namespace {
+// returns false on timeout so callers can REQUIRE completion
+bool waitForCompletion(DataFrameLoader& loader, int maxWaitMs = 5000) {
+    // block on the worker thread itself (no polling), then deliver the queued complete() signal
+    // that sets the loader's completed flag
+    loader.dataThread()->wait(maxWaitMs);
+    QCoreApplication::processEvents();
+    return loader.hasCompleted();
+}
+
+DataFrameMetadataPtr createMetadata() {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
+
+    const DateColumnConverterPtr converter1 = std::make_shared<DateColumnConverter>("col1", 1, "yyyy-MM-dd HH:mm:ss");
+    const DateColumnConverterPtr converter2 = std::make_shared<DateColumnConverter>("col2", 2, "yyyy/MM/dd");
+
+    meta->setColumnConverter(1, converter1);
+    meta->setColumnConverter(2, converter2);
+    return meta;
+}
+
+DataFrameMetadataPtr createMetadataGeneCancerSig() {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(16);
+
+    meta->setDelimiter(",");
+    meta->setColumnType(0, characterColumn);  // gene
+    meta->setColumnType(1, characterColumn);  // cancer
+    meta->setColumnType(2, categoryColumn);   // gene_type
+    meta->setColumnType(3, realColumn);       // t_alt_count
+    meta->setColumnType(4, realColumn);       // purity
+    meta->setColumnType(5, realColumn);       // ploidy
+    meta->setColumnType(6, realColumn);       // XXXX
+    meta->setColumnType(7, realColumn);       // t_ref_count
+    meta->setColumnType(8, realColumn);       // t_depth
+    meta->setColumnType(9, realColumn);       // dna_vaf
+    meta->setColumnType(10, realColumn);      // p_value_raw
+    meta->setColumnType(11, realColumn);      // slope
+    meta->setColumnType(12, realColumn);      // p_cnv
+    meta->setColumnType(13, integerColumn);   // mutation_count
+    meta->setColumnType(14, realColumn);      // p_value
+    meta->setColumnType(15, categoryColumn);  // cnv_type
+
+    return meta;
+}
+}  // namespace
+
+TEST_CASE("workspace default ctor", "[Workspace]") {
+    Workspace workspace;
+    REQUIRE(workspace.id() != "");
+    REQUIRE(workspace.name() == "My Workspace");
+}
+
+TEST_CASE("workspace ctor", "[Workspace]") {
+    Workspace workspace("id1", "name1");
+    REQUIRE(workspace.id() == "id1");
+    REQUIRE(workspace.name() == "name1");
+}
+
+TEST_CASE("workspace dataframe", "[Workspace]") {
+    std::string name = "df";
+    Workspace workspace("id1", "name1");
+
+    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    workspace.addDataFrame(df);
+    REQUIRE(workspace.dataFrameCount() == 1);
+    // DF id is not persisted
+    REQUIRE(workspace.getDataFrameByName(name) != nullptr);
+
+    workspace.removeDataFrame(df->id());
+    REQUIRE(workspace.dataFrameCount() == 0);
+    // DF id is not persisted
+    REQUIRE(workspace.getDataFrameByName(name) == nullptr);
+}
+
+TEST_CASE("workspace all dataframes", "[Workspace]") {
+    const char* name = "df";
+    Workspace workspace("id1", "name1");
+    const DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    workspace.addDataFrame(df);
+    const DataFramePtr df2 = std::make_shared<DataFrame>("df2", standardPreferences());
+    workspace.addDataFrame(df2);
+    const DataFrameVectorPtr vec = workspace.allDataFrames();
+    REQUIRE(vec->size() == 2);
+}
+
+TEST_CASE("save and restore workspace", "[Workspace]") {
+    // Workspace::load() reconstructs its dataframes asynchronously: completion arrives via a
+    // cross-thread queued signal/slot (DataFrameDataThread::complete -> DataFrameLoader's
+    // dataFrameThreadFinished slot -> DataFrameLoadedMessage -> Workspace::handleMessage), which
+    // only gets dispatched while an event loop is running and pumped on this thread.
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    InputConversionPtr conversion = std::make_shared<InputConversion>();
+
+    std::string lastDir = "Users/smerz/foo";
+    Workspace wk("id1", "workspace1");
+    wk.updateLastDirectory(lastDir);
+    auto prefs = standardPreferences();
+    // POS
+    DataFrameMetadataPtr meta = createMetadataGeneCancerSig();
+    DataFrameLoader loaderPos(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_pos.csv", meta, prefs, conversion);
+    loaderPos.spawn(NO_ID);
+    REQUIRE(waitForCompletion(loaderPos));
+    wk.addDataFrame(loaderPos.dataFrame());
+
+    // NEG
+    DataFrameMetadataPtr metaNeg = createMetadataGeneCancerSig();
+    DataFrameLoader loaderNeg(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_neg.csv", metaNeg, prefs, conversion);
+    loaderNeg.spawn(NO_ID);
+    REQUIRE(waitForCompletion(loaderNeg));
+    wk.addDataFrame(loaderNeg.dataFrame());
+
+    FileGroupPtr posGroup = std::make_shared<FileGroup>("sig pos");
+    posGroup->addDataFrame(loaderPos.dataFrame());
+    wk.addFileGroup(posGroup);
+
+    FileGroupPtr negGroup = std::make_shared<FileGroup>("sig neg");
+    negGroup->addDataFrame(loaderNeg.dataFrame());
+    wk.addFileGroup(negGroup);
+
+    std::filesystem::path output = wk.save(tempDir);
+
+    // Ensure cleanup happens even if assertions fail or exceptions are thrown
+    ScopedFileCleanup cleanup = {output.string()};
+
+    // NOW LOAD
+    DataFramePtr posFrame = loaderPos.dataFrame();
+    DataFramePtr negFrame = loaderNeg.dataFrame();
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    // wait for wk2's async dataframe loaders to complete and their completion messages to be
+    // dispatched (see comment above)
+    bool successfulCompletion = QTest::qWaitFor([&] { return wk2->dataFrameCount() >= wk.dataFrameCount(); }, 5000);
+
+    REQUIRE(successfulCompletion == true);
+    REQUIRE(wk.id() == wk2->id());
+    REQUIRE(wk.lastDirectory() == wk2->lastDirectory());
+    REQUIRE(wk.dataFrameCount() == wk2->dataFrameCount());
+    // DataFramePtr posFrameLoaded = wk2->getDataFrame(posFrame->id());
+
+    // check groups
+    REQUIRE(2 == wk2->groupCount());
+    FileGroupVector groupsLoaded = wk2->allGroups();
+
+    // order flips around - this may be a problem
+    bool checkPosGroup = groupsLoaded.at(0)->id() == posGroup->id() || groupsLoaded.at(0)->id() == negGroup->id();
+    REQUIRE(checkPosGroup == true);
+
+    bool checkNegGroup = groupsLoaded.at(1)->id() == posGroup->id() || groupsLoaded.at(1)->id() == negGroup->id();
+    REQUIRE(checkNegGroup);
+
+    // GROUP 1 - check
+    FileGroupPtr grpCheck1 = wk2->getFileGroup(posGroup->id());
+    REQUIRE(1 == grpCheck1->size());
+    // DF does not preserve id when serialized
+    DataFramePtr check1 = grpCheck1->getDataFrameByName(posFrame->name());
+    REQUIRE(check1 != nullptr);
+    REQUIRE(posFrame->name() == check1->name());
+
+    // GROUP 2 - check
+    FileGroupPtr grpCheck2 = wk2->getFileGroup(negGroup->id());
+    DataFramePtr check2 = grpCheck2->getDataFrameByName(negFrame->name());
+    REQUIRE(check2 != nullptr);
+    REQUIRE(negFrame->name() == check2->name());
+
+    // check dataframe metadata loaded correctly
+    DataFramePtr orgDataFrame = wk.getDataFrame(posFrame->id());
+    DataFramePtr loadedDataFrame = wk2->getDataFrame(posFrame->id());
+
+    // TODO no column converter tests
+    REQUIRE(orgDataFrame->metadata()->columns() == loadedDataFrame->metadata()->columns());
+}
+
+TEST_CASE("Workspace::load skips a dataframe whose file failed to load", "[Workspace]") {
+    // Simulates reopening a saved workspace after one of its referenced CSV files has been
+    // deleted/moved - Workspace::load() must skip that dataframe (and log an error) instead of
+    // silently registering a broken, unloaded DataFrame as if it had loaded fine.
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    InputConversionPtr conversion = std::make_shared<InputConversion>();
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-fail-test", "workspace-fail-test");
+
+    // a dataframe that loads successfully
+    DataFrameMetadataPtr goodMeta = createMetadataGeneCancerSig();
+    DataFrameLoader goodLoader(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_pos.csv", goodMeta, prefs, conversion);
+    goodLoader.spawn(NO_ID);
+    REQUIRE(waitForCompletion(goodLoader));
+    REQUIRE_FALSE(goodLoader.loadFailed());
+    wk.addDataFrame(goodLoader.dataFrame());
+
+    // a dataframe pointing at a file that does not exist - e.g. deleted/moved after the
+    // workspace was last saved
+    DataFrameMetadataPtr badMeta = createMetadataGeneCancerSig();
+    DataFrameLoader badLoader(std::filesystem::path(REPO_DIR) / "data" / "does_not_exist_12345.csv", badMeta, prefs, conversion);
+    badLoader.spawn(NO_ID);
+    REQUIRE(waitForCompletion(badLoader));
+    REQUIRE(badLoader.loadFailed());
+    wk.addDataFrame(badLoader.dataFrame());
+
+    REQUIRE(wk.dataFrameCount() == 2);
+
+    std::filesystem::path output = wk.save(tempDir);
+
+    // Ensure cleanup happens even if assertions fail or exceptions are thrown
+    ScopedFileCleanup cleanup = {output.string()};
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    // only the dataframe that actually loaded should be present in the reloaded workspace
+    REQUIRE(wk2->dataFrameCount() == 1);
+    REQUIRE(wk2->getDataFrameByName(goodLoader.dataFrame()->name()) != nullptr);
+    REQUIRE(wk2->getDataFrameByName(badLoader.dataFrame()->name()) == nullptr);
+}

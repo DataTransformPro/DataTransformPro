@@ -1,0 +1,15 @@
+{
+    "id": "2",
+    "name": "Dark",
+    "stylesheet": ":/image/dark.qss",
+    "chartPen": "#c8c8c8",
+    "colors": {
+        "rownumColour": "#89ab8e",
+        "dateColour": "#a380d1",
+        "boolColour": "#a1a19b",
+        "categoryColour": "#a1a19b",
+        "stringColour": "#ab2cab",
+        "realColour": "#a1a19b",
+        "integerColour": "#a1a19b"
+    }
+}

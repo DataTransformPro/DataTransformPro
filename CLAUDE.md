@@ -1,0 +1,175 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repo.
+
+## What this is
+
+DataTransformPro: Qt6/C++20 desktop app for loading, viewing, transforming large tabular/CSV
+files. Built around a `DataFrame` model backed by a memory-mapped CSV reader (`MemoryMap`) so
+multi-GB files open/scroll without loading fully into RAM.
+
+## Philosophy
+
+Responsiveness on multi-GB CSVs; low memory usage; predictable behaviour over clever
+optimizations; clear C++20 over template metaprogramming; small incremental changes over
+rewrites; stable APIs; cross-platform (OSX/Windows 10+/Linux) design, though macOS is the only
+active dev platform.
+
+## AI Working Rules
+
+- Read this file before changing code.
+- Prefer modifying existing code over new abstractions; keep patches minimal.
+- Preserve existing architecture/naming; don't rewrite or reformat unrelated code.
+- No new dependencies unless explicitly requested.
+- Ask before architectural changes.
+- Search for existing implementations before adding classes/helpers — never assume an API exists.
+
+## Coding Conventions
+
+RAII; no raw new/delete; `std::filesystem` over Qt APIs where Qt isn't required; const
+correctness; early returns; keep functions focused; avoid unnecessary virtual interfaces;
+`std::` prefix on all std types.
+
+Special members — for every class added/modified, verify copy/move ctors and assignment are
+correct, not just declared:
+- Move ctor param must be `T&&`, not `const T&&` (the latter is a rare, distinct overload).
+- `= default` can be silently deleted if a base/member blocks it, with no error unless
+  `-Wdefaulted-function-deleted` is on. Check `std::is_move_constructible_v<T>` /
+  `std::is_copy_constructible_v<T>` when movability matters.
+- Decide all four consistently (e.g. delete all four for non-copyable/non-movable types like
+  `Message`) rather than mixing defaulted/deleted without a documented reason.
+
+## Null Pointer / Error Checks
+
+- Flag `v.erase(pos)` on a `std::vector` that may be empty; suggest range-erase instead.
+- After `static_cast`/`dynamic_cast`, check for null.
+
+## Common Task Entry Points
+
+- Loading CSV: `MemoryMap`, `FastParser`, `DataFrameLoader`
+- Preference bugs: `UserPreferenceList`, `PreferenceDialog`
+- Workspace: `Workspace`, `FileController`
+- Plugins: `PluginLibrary`
+- Statistics: `math/`, `StatisticsThread`
+
+## Testing Expectations
+
+- Run existing tests when modifying/adding code; don't fix failing tests without asking.
+- Dialogs → build matching `RunXXXDialog` harness (e.g. `RunFieldAnalyzerDialog`) and verify
+  manually — these are visual harnesses; compiling is the bar.
+- Plugins → run `UnitTests [PluginLibrary]`.
+- Don't mark work complete unless relevant tests compile.
+
+## Build
+
+CMake + Qt6 (Core, Gui, Widgets, Charts, Test) + nlohmann_json + spdlog + cpptrace + Catch2
+(FetchContent). C++20. AUTOMOC/AUTORCC/AUTOUIC on.
+
+```sh
+./refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
+cmake --build build-debug --target <target> -- -j4
+```
+
+Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-build-release`
+(CLion).
+
+Hardcoded paths: `LOG_FILE` in `src/io/Directory.h` (`/Users/smerz/dev/DataTransformPro/log/...`);
+`CMakeLists.txt` `include_directories` for boost/spdlog under `/Users/smerz/tools/...`.
+
+Key targets:
+- `DataTransformPro` — the app.
+- `RunFieldAnalyzerDialog`/`RunPluginDialog`/`RunPreferenceDialog`/`ThreadRunner` — standalone
+  dialog/concurrency harnesses.
+- `UnitTests` — full Catch2 suite.
+- `Regression` — Qt UI/app regression tests.
+- `PreferenceFileGenerator` — fast-iteration target, skips `PROJECT_SOURCES`.
+- Adding/renaming source files → update the target's list in `CMakeLists.txt`.
+
+## Tests
+
+```sh
+cd build-debug
+cmake --build . --target UnitTests -- -j4
+./UnitTests                                  # everything
+./UnitTests "[UserPreferenceList]"           # by Catch2 tag
+./UnitTests "UserPreferenceList - domain"    # single test case (plain positional arg, not -c)
+```
+
+- `-c`/`--section` selects Catch2 sections within already-matched cases — passing a case name to
+  `-c` silently runs the whole suite.
+- Tests that save/load files need `temp/` in the cwd (e.g. `UserPreferenceListTest`,
+  `DataFrameMetadataTest`) — git-ignored, not created by CMake: `mkdir -p build-debug/temp`.
+  Missing `temp/` shows up as size-mismatch assertions ("0 == N"), not a file-not-found error,
+  since `save()` methods warn-and-no-op if the dir is missing.
+- `ctest` from `build-debug` also runs the suite; `./UnitTests` is faster for targeted filtering.
+
+## Architecture
+
+### Layers (`src/`)
+
+- `core/` — `std::filesystem::path`, `Id`/`generateId`, `PubSub`/`Message` (UI-thread-only
+  pub-sub), `Hash` (crc32), `StrUtil`, `DateParser`, `Global.h` (`sizeNN` typedefs instead of
+  raw int/unsigned).
+- `io/Directory.h` — IO constants (file/dir names, delimiters, `LOG_FILE`, `homeDirectory()`,
+  `sampleFile`). `homeDirectory()` branches on `DTP_WINDOWS` (`<pwd.h>`/`<unistd.h>` are guarded
+  out on Windows; `USERPROFILE`, falling back to `HOMEDRIVE`+`HOMEPATH`, is used instead) — not
+  yet build-tested on actual Windows, only compiled logically via the macro branch.
+- `math/` — stats/numeric algorithms (mean/min/max/median/sum, KDE, category/date/string, RNG);
+  a second unrelated `Hash` (`generateHash`) — collides by name with `core/Hash.h`. No Qt dep.
+- `model/`:
+  - `dataframe/` — `DataFrame`, `Row`, `Category`,
+    `column`, `MemoryMap`+`FastParser` (mmap CSV reader/index), `DataFrameLoader` (async, via
+    `DataFrameDataThread`), `DataFrameMetadata`/`ColumnTypeAtomVisitor`/`NumericRowVisitor`,
+    `Conversion`/`Tokenizer`.
+  - `convert/` — per-type column converters (Date/Boolean/Integer/Real/String/Category) +
+    `InputMapping`/`InputConversion` (raw CSV column → typed `DataFrame` column mapping).
+  - `Workspace` — owns loaded `DataFrame`s/`FileGroup`s, persists as JSON, tracks preferences/loaders.
+  - `UserPreference`/`UserPreferenceList` — see Preferences hierarchy below.
+  - `ApplicationConfiguration`, `FileGroup`, `SingleReport`.
+- `controller/` — `FileController` (open/load orchestration), `DelimiterAnalyzer`.
+- `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`.
+- `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`),
+  models (`qt/model/`: `DataFrameQtModel`, `FilterQtModel`, `MemoryMapModel`,
+  `IndexedMapQtModel`), UI helpers (`qt/tree/`, `qt/tab/`, `qt/chart/`, `qt/stats/`).
+- `plugin/` — `PluginLibrary` scans `pluginPath()` via `QPluginLoader`; app calls
+  `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
+  Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
+  the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
+- `app/` — `DataTransformPro` main window.
+
+### Cross-cutting patterns
+
+- **PubSub**: only used in Qt UI thread, never across threads.
+- **JSON persistence**: paired `save(nlohmann::ordered_json&)`/`load(...)` (see
+  `UserPreference(List)`, `Workspace`, `DataFrameMetadata`) — wrap in try/catch, log via spdlog,
+  degrade gracefully rather than throw. Match this for new persistence code.
+- **Logging**: each logging TU makes its own `spdlog::basic_logger_mt` sink to `LOG_FILE`.
+- **Memory-mapped CSV**: `DataFrame` delegates row/cell access to `MemoryMap`, which indexes
+  byte offsets into a `QTemporaryFile` working copy — edits never touch the original until
+  explicit save (copy-on-edit). For loading/parsing/quoting bugs, start in `MemoryMap`/
+  `FastParser`, not the older in-memory `Atom`/`Loader` path.
+- **Plugin interface casting**: plugins are `QObject`s declaring interfaces via
+  `Q_DECLARE_INTERFACE` + `Q_INTERFACES(...)`. `qobject_cast<T*>` only succeeds if the class
+  listed `T` in `Q_INTERFACES` — it doesn't walk C++ inheritance, so a plugin must list every
+  ancestor interface, and the host must probe each interface type explicitly (no enumeration
+  API). `Q_PLUGIN_METADATA(... FILE "x.json")` is compiled into the binary at build time — a
+  copy of the json next to the built plugin does nothing at runtime; read it back via
+  `metaData.value("MetaData").toObject().value("YourKey")`, not the top level.
+  `PluginEntry::PluginHandle` is a
+  `std::variant<PluginInterface*, WidgetPluginInterface*, KernelDensityPluginInterface*>` holding
+  the pointer at whichever interface level matched (not sliced to the base) — use
+  `std::get_if<T*>(&entry.handle)` for interface-specific methods. `metaCast()` in
+  `PluginLibrary.cpp` dispatches on this variant generically (`metaCastImpl` +
+  `std::index_sequence`), so a new interface only needs adding to the variant. An unmatched `iid`
+  fails to load rather than falling back to the base interface (predictable > clever).
+
+### Preferences hierarchy
+
+Three `UserPreferenceList` levels, each overriding the one below (`Design.md`): global
+(`ApplicationConfiguration`) → workspace (`Workspace`) → per-`DataFrame`. Combined via
+`UserPreferenceList::merge(other, mode)` — `Merge::LOCAL_OVERRIDES` or `GLOBAL_OVERRIDES`
+depending on which side should win. Category/field constants in `src/core/Preference.h`
+(`PREF_CAT_*`, `PREF_FIELD_*`).
+
+## Tools
+when a `class review` is requested, run `ai/single_class_review.md`.

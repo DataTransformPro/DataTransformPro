@@ -1,0 +1,51 @@
+{
+  "id": "w900101",
+  "version": "1",
+  "workspace": "TestSpace",
+  "lastDir": "",
+  "dataframes": [
+    {
+      "id": "d-1",
+      "dataframe": "/Users/smerz/dev/DataTransformPro/data/medium_154.csv",
+      "delimiter": "DELIM_COMMA",
+      "metadata": {
+        "columnConverters": [],
+        "columns": 5
+      }
+    },
+    {
+      "id": "d-2",
+      "dataframe": "/Users/smerz/dev/DataTransformPro/data/sample_1.tsv",
+      "delimiter": "DELIM_TAB",
+      "metadata": {
+        "columnConverters": [],
+        "columns": 5
+      }
+    },
+    {
+      "id": "d-3",
+      "dataframe": "/Users/smerz/dev/DataTransformPro/data/observed_cna_40.csv",
+      "delimiter": "DELIM_COMMA",
+      "metadata": {
+        "columnConverters": [],
+        "columns": 5
+      }
+    }
+  ],
+  "groups": [
+    {
+      "groupFiles": [
+        "d-1"
+      ],
+      "id": "fg-1",
+      "name": "Group1"
+    },
+    {
+      "groupFiles": [],
+      "id": "fg-2",
+      "name": "Group2"
+    }
+  ],
+  "tabs": [],
+  "transforms": []
+}

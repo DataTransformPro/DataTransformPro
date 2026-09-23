@@ -1,0 +1,618 @@
+cmake_minimum_required(VERSION 4.2)
+project(DataTransformPro)
+
+if(APPLE)
+    add_definitions(-DDTP_OSX=true)
+elseif(WIN32)
+    add_definitions(-DDTP_WINDOWS=true)
+elseif(UNIX)
+    add_definitions(-DDTP_LINUX=true)
+endif()
+
+# Repo root, for tests to locate fixture files (e.g. data/) independent of the
+# directory the test binary happens to be launched from.
+add_definitions(-DREPO_DIR="${CMAKE_SOURCE_DIR}")
+
+set(CMAKE_CXX_STANDARD 20)
+
+# sets for some optimization but keeps debugging info with -g
+#set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O2")
+
+#sets flags for high optimization (-O3) and defines NDEBUG (which often disables asserts and debug-specific code).
+SET(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG" CACHE STRING "C++ compiler flags for Release build" FORCE)
+
+# -fsanitize=thread for threading, but mutually exclusive with address
+# ASan is also incompatible with valgrind (the ASan runtime must load first; valgrind's
+# own instrumentation changes library load order, so the process aborts before main()).
+# Configure with -DENABLE_ASAN=OFF for a plain debug build to run under valgrind, e.g.:
+#   cmake -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -B build-debug-noasan
+option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" ON)
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fno-omit-frame-pointer -g -O0")
+if(ENABLE_ASAN)
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address")
+endif()
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+# Set the UI search path for both targets - DataTransformPro and Regression
+set(CMAKE_AUTOUIC_SEARCH_PATHS ${CMAKE_CURRENT_SOURCE_DIR}/src/qt ${CMAKE_CURRENT_SOURCE_DIR}/src/app)
+
+include(FetchContent)
+
+find_package(Qt6 COMPONENTS
+        Core
+        Gui
+        Widgets
+        Test
+        REQUIRED)
+
+find_package(nlohmann_json 3.11.3 REQUIRED)
+
+FetchContent_Declare(
+        cpptrace
+        GIT_REPOSITORY https://github.com/jeremy-rifkin/cpptrace.git
+        GIT_TAG v1.0.4 # <HASH or TAG>
+)
+FetchContent_MakeAvailable(cpptrace)
+
+FetchContent_Declare(
+        plugin_api
+        GIT_REPOSITORY git@github.com:DataTransformPro/plugin-api.git
+        GIT_TAG 0.22
+)
+FetchContent_MakeAvailable(plugin_api)
+
+message(STATUS "Using Qt version: ${Qt6_VERSION_MAJOR}.${Qt6_VERSION_MINOR}.${Qt6_VERSION_PATCH}")
+
+# Define Qt resource file
+set(IMAGE_QRC "${CMAKE_CURRENT_SOURCE_DIR}/image/image.qrc")
+
+# Add your Qt resource to the build
+qt6_add_resources(IMAGE_QRC_SRCS ${IMAGE_QRC})  # Use qt6_add_resources if using Qt6
+
+# this is necessary
+include_directories(${CMAKE_SOURCE_DIR}/src
+        "include")
+
+set(PROJECT_SOURCES
+        # externals
+        src/ext/kdepp/kde.h
+        # my code
+        src/app/DataTransformPro.ui
+        src/app/DataTransformPro.h
+        src/app/DataTransformPro.cpp
+        src/system/CrashHelper.cpp
+        src/system/CrashHelper.h
+        src/core/Global.h
+        src/core/Id.h
+        src/core/Id.cpp
+        src/core/PubSub.cpp
+        src/core/PubSub.h
+        src/core/Message.cpp
+        src/core/Message.h
+        src/model/Theme.h
+        src/model/Theme.cpp
+        src/core/ISubscriber.h
+        src/core/CellPosition.h
+        src/core/CellPosition.cpp
+        src/core/ContainerHelper.h
+        src/io/Directory.h
+        src/math/Math.h
+        src/math/Math.cpp
+        src/math/VectorAlgorithm.h
+        src/math/MeanAlgorithm.h
+        src/math/MeanAlgorithm.cpp
+        src/math/DateAlgorithm.h
+        src/math/DateAlgorithm.cpp
+        src/math/KernelDensityAlgorithm.cpp
+        src/math/KernelDensityAlgorithm.h
+        src/model/dataframe/ColumnStatistics.h
+        src/model/dataframe/ColumnStatistics.cpp
+        src/model/dataframe/DataFrame.h
+        src/model/dataframe/DataFrame.cpp
+        src/model/dataframe/Row.cpp
+        src/model/dataframe/Row.h
+        src/model/dataframe/NumericRowVisitor.cpp
+        src/model/dataframe/NumericRowVisitor.h
+        src/model/dataframe/DataTypeException.h
+        src/model/dataframe/Conversion.h
+        src/model/dataframe/Conversion.cpp
+        src/model/dataframe/Tokenizer.cpp
+        src/model/dataframe/Tokenizer.h
+        src/controller/FileController.cpp
+        src/controller/FileController.h
+        src/controller/DelimiterAnalyzer.cpp
+        src/controller/DelimiterAnalyzer.h
+        src/model/Workspace.cpp
+        src/model/Workspace.h
+        src/model/dataframe/DataFrameMessage.cpp
+        src/model/dataframe/DataFrameMessage.h
+        src/qt/FilterTable.cpp
+        src/qt/FilterTable.h
+        src/qt/DataFrameTab.cpp
+        src/qt/DataFrameTab.h
+        src/qt/DataFrameTab.ui
+        src/qt/model/DataFrameQtModel.cpp
+        src/qt/model/DataFrameQtModel.h
+        src/model/LoadException.h
+        src/model/ApplicationConfiguration.cpp
+        src/model/ApplicationConfiguration.h
+        src/qt/tree/WorkspaceNode.h
+        src/qt/tree/WorkspaceTreeItem.cpp
+        src/qt/tree/WorkspaceTreeItem.h
+        src/qt/tab/TabUtil.h
+        src/qt/tab/TabUtil.cpp
+        src/model/WorkspaceMessage.cpp
+        src/model/WorkspaceMessage.h
+        src/qt/model/DataFrameQtSortModel.cpp
+        src/qt/model/DataFrameQtSortModel.h
+        src/worker/DataFrameDataThread.cpp
+        src/worker/DataFrameDataThread.h
+        src/model/dataframe/DataFrameLoader.cpp
+        src/model/dataframe/DataFrameLoader.h
+        src/qt/model/QtLoadException.cpp
+        src/qt/model/QtLoadException.h
+        src/qt/stats/Summary.cpp
+        src/math/Rand.h
+        src/math/Rand.cpp
+        src/math/MinAlgorithm.cpp
+        src/math/MinAlgorithm.h
+        src/math/MaxAlgorithm.cpp
+        src/math/MaxAlgorithm.h
+        src/math/MedianAlgorithm.cpp
+        src/math/MedianAlgorithm.h
+        src/qt/QtUtil.h
+        src/qt/QtUtil.cpp
+        src/math/CountedItem.h
+        src/math/SumAlgorithm.cpp
+        src/math/SumAlgorithm.h
+        src/math/MathException.h
+        src/math/KdePoint.h
+        src/worker/StatisticsThread.cpp
+        src/worker/StatisticsThread.h
+        src/qt/DataframeStatsCache.cpp
+        src/qt/DataframeStatsCache.h
+        src/math/Hash.h
+        src/math/Hash.cpp
+        src/qt/NumericStatisticsMessage.cpp
+        src/qt/NumericStatisticsMessage.h
+        src/qt/StringStatisticsMessage.cpp
+        src/qt/StringStatisticsMessage.h
+        src/model/dataframe/DataFrameMetadata.cpp
+        src/model/dataframe/DataFrameMetadata.h
+        src/model/dataframe/ColumnTypeAtomVisitor.cpp
+        src/model/dataframe/ColumnTypeAtomVisitor.h
+        src/model/dataframe/Column.h
+        src/model/dataframe/Column.cpp
+        src/model/SaveException.h
+        src/math/CategoryAlgorithm.cpp
+        src/math/CategoryAlgorithm.h
+        src/math/StringAlgorithm.cpp
+        src/math/StringAlgorithm.h
+        src/qt/KernelDataMessage.cpp
+        src/qt/KernelDataMessage.h
+        src/qt/tree/TreeHelper.h
+        src/qt/tree/TreeHelper.cpp
+        src/io/Directory.cpp
+        src/qt/FieldDelimiterDialog.cpp
+        src/qt/FieldDelimiterDialog.h
+        src/qt/FieldDelimiterDialog.ui
+        src/qt/model/FilterQtModel.cpp
+        src/qt/model/FilterQtModel.h
+        src/model/FileGroup.cpp
+        src/model/FileGroup.h
+        src/qt/FilterTableDelegate.h
+        src/qt/FilterTableDelegate.cpp
+        src/qt/tree/WorkspaceTree.cpp
+        src/qt/tree/WorkspaceTree.h
+        src/model/convert/ColumnConverter.cpp
+        src/model/convert/ColumnConverter.h
+        src/model/convert/DateColumnConverter.cpp
+        src/model/convert/DateColumnConverter.h
+        src/model/convert/InputMapping.cpp
+        src/model/convert/InputMapping.h
+        src/model/convert/InputConversion.cpp
+        src/model/convert/InputConversion.h
+        src/core/StrUtil.h
+        src/core/StrUtil.cpp
+        src/core/DateParser.cpp
+        src/core/DateParser.h
+        src/qt/FieldAnalyzerDialog.cpp
+        src/qt/FieldAnalyzerDialog.h
+        src/qt/FieldAnalyzerDialog.ui
+        src/model/convert/BooleanColumnConverter.cpp
+        src/model/convert/BooleanColumnConverter.h
+        src/model/convert/ConvertValue.h
+        src/model/convert/IntegerColumnConverter.cpp
+        src/model/convert/IntegerColumnConverter.h
+        src/model/convert/RealColumnConverter.cpp
+        src/model/convert/RealColumnConverter.h
+        src/model/convert/StringColumnConverter.cpp
+        src/model/convert/StringColumnConverter.h
+        src/model/dataframe/Category.cpp
+        src/model/dataframe/Category.h
+        src/model/convert/CategoryColumnConverter.cpp
+        src/model/convert/CategoryColumnConverter.h
+        src/model/convert/NAColumnConverter.cpp
+        src/model/convert/NAColumnConverter.h
+        src/math/ColumnAlgorithm.h
+        src/qt/CategoryStatisticsMessage.cpp
+        src/qt/CategoryStatisticsMessage.h
+        src/qt/DateStatisticsMessage.cpp
+        src/qt/DateStatisticsMessage.h
+        src/model/UserPreference.cpp
+        src/model/UserPreference.h
+        src/qt/PreferenceDialog.cpp
+        src/qt/PreferenceDialog.h
+        src/qt/PreferenceDialog.ui
+        src/model/UserPreferenceList.cpp
+        src/model/UserPreferenceList.h
+        src/model/SingleReport.cpp
+        src/model/SingleReport.h
+        src/worker/ReportGenerator.cpp
+        src/worker/ReportGenerator.h
+        src/core/Preference.h
+        src/model/dataframe/FastParser.h
+        src/model/dataframe/FastParser.cpp
+        src/model/dataframe/MemoryMap.cpp
+        src/model/dataframe/MemoryMap.h
+        src/qt/model/MemoryMapModel.cpp
+        src/qt/model/MemoryMapModel.h
+        src/qt/widget/ComboHelper.h
+        src/qt/widget/ComboHelper.cpp
+        src/plugin/PluginLibrary.cpp
+        src/plugin/PluginLibrary.h
+        src/plugin/PluginEntry.cpp
+        src/plugin/PluginEntry.h
+        src/qt/PluginDialog.cpp
+        src/qt/PluginDialog.h
+        src/qt/PluginDialog.ui
+        src/qt/ThemeDialog.cpp
+        src/qt/ThemeDialog.h
+        src/qt/ThemeDialog.ui
+        src/model/PreferenceUpdatedMessage.cpp
+        src/model/PreferenceUpdatedMessage.h
+        src/model/DefaultTheme.h
+        src/model/DefaultTheme.cpp
+        src/model/ThemeUpdatedMessage.cpp
+        src/model/ThemeUpdatedMessage.h
+        src/model/DefaultPreference.cpp
+        src/model/DefaultPreference.h
+        src/app/ErrorDialog.h
+        src/app/ErrorDialog.cpp
+        src/math/KernelDensityEstimator.cpp
+        src/math/KernelDensityEstimator.h
+)
+
+add_executable(PreferenceFileGenerator
+        src/core/Preference.h
+        src/core/DateParser.cpp
+        src/core/DateParser.h
+        src/model/UserPreference.cpp
+        src/model/UserPreference.h
+        src/model/UserPreferenceList.cpp
+        src/model/UserPreferenceList.h
+        src/model/Theme.h
+        src/model/Theme.cpp
+        tool/CreateDefaultConfigFiles.cpp
+)
+
+add_custom_target(check_include_guards
+        COMMAND ${CMAKE_SOURCE_DIR}/script/check_include_guard.sh
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Checking that all C++ headers under src/ use DTP_ prefixed include guards"
+        VERBATIM
+)
+
+add_executable(DataTransformPro
+        src/main.cpp
+        ${PROJECT_SOURCES}
+        src/model/convert/NAColumnConverter.cpp
+        src/model/convert/NAColumnConverter.h
+)
+
+add_dependencies(DataTransformPro check_include_guards)
+
+target_link_libraries(DataTransformPro
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
+target_link_libraries(PreferenceFileGenerator
+        Qt::Core
+        Qt::Gui
+        nlohmann_json::nlohmann_json)
+
+
+add_executable(RunFieldAnalyzerDialog
+        test/dialog/runFieldAnalyzerDialog.cpp
+        ${PROJECT_SOURCES}
+)
+
+add_executable(RunPreferenceDialog
+        test/dialog/runPreferenceDialog.cpp
+        ${PROJECT_SOURCES}
+)
+
+add_executable(RunPluginDialog
+        test/dialog/runPluginDialog.cpp
+        ${PROJECT_SOURCES}
+)
+
+add_executable(Regression
+        ${PROJECT_SOURCES}
+        test/regression/helper/TestResultCollector.h
+        test/regression/QtTestRunner.cpp
+        test/regression/helper/DataCreator.h
+        test/regression/helper/DataCreator.cpp
+        test/regression/helper/DataFrameTabHelper.h
+        test/regression/helper/DataFrameTabHelper.cpp
+        test/helper/ApplicationHelper.h
+        test/helper/ApplicationHelper.cpp
+        test/regression/helper/SampleData.h
+        test/regression/helper/TestDataSet.h
+        test/regression/helper/SampleData.cpp
+        test/regression/helper/TableHelper.h
+        test/regression/helper/TableHelper.cpp
+        test/regression/helper/FieldHelper.h
+        test/regression/helper/FieldHelper.cpp
+        test/regression/helper/TreeHelper.h
+        test/regression/helper/TreeHelper.cpp
+        test/regression/component/TestRowFilter.cpp
+        test/regression/component/TestRowFilter.h
+        test/regression/component/TestDataFrameTab.cpp
+        test/regression/component/TestDataFrameTab.h
+        test/regression/app/TestTree.cpp
+        test/regression/app/TestTree.h
+        test/regression/app/TestTree2.cpp
+        test/regression/app/TestTree2.h
+        test/regression/common/FullApplicationTest.cpp
+        test/regression/common/FullApplicationTest.h
+        test/regression/AppTests.h
+        test/regression/AppTests.cpp
+        test/regression/ComponentTests.h
+        test/regression/ComponentTests.cpp
+)
+
+
+target_link_libraries(Regression
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        Qt6::Test
+        nlohmann_json::nlohmann_json)
+
+target_link_libraries(RunFieldAnalyzerDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
+target_link_libraries(RunPreferenceDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
+target_link_libraries(RunPluginDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
+# Add the resource to your target (replace <your_target> with your actual executable/library name)
+target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(Regression PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunFieldAnalyzerDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunPreferenceDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunPluginDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+# TESTING
+FetchContent_Declare(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.7.1 # or the latest version
+)
+
+FetchContent_MakeAvailable(Catch2)
+
+add_executable(UnitTests
+        ${PROJECT_SOURCES}
+        #test/main.cpp
+        test/core/IdTest.cpp
+        test/model/dataframe/DataFrameTest.cpp
+        test/model/dataframe/ColumnStatisticsTest.cpp
+        test/model/dataframe/RowTest.cpp
+        test/model/dataframe/NumericRowVisitorTest.cpp
+        test/model/dataframe/ConversionTest.cpp
+        test/model/dataframe/TokenizerTest.cpp
+        test/model/WorkspaceTest.cpp
+        test/core/pubsub/TextMessage.cpp
+        test/core/pubsub/TextMessage.h
+        test/core/pubsub/NumberMessage.cpp
+        test/core/pubsub/NumberMessage.h
+        test/core/PubSubTest.cpp
+        test/core/pubsub/ClassSubscriber.cpp
+        test/core/pubsub/ClassSubscriber.h
+        test/io/DirectoryTest.cpp
+        test/model/ApplicationConfigurationTest.cpp
+        test/model/dataframe/DataFrameDataThreadTest.cpp
+        test/model/dataframe/DataFrameLoaderTest.cpp
+        test/model/dataframe/DataFrameMessageTest.cpp
+        test/core/HashTest.cpp
+        test/core/StrUtilTest.cpp
+        test/core/ContainerHelperTest.cpp
+        test/model/dataframe/TestSubscriber.cpp
+        test/model/dataframe/TestSubscriber.h
+        test/core/CellPositionTest.cpp
+        test/qt/stats/SummaryTest.cpp
+        test/qt/NumberFormatTest.cpp
+        test/math/KDETests.cpp
+        test/math/HashTest.cpp
+        test/model/dataframe/ColumnTypeAtomVisitorTest.cpp
+        test/math/VectorAlgorithmTest.cpp
+        test/math/EdgeAlgorithmTest.cpp
+        test/math/DateAlgorithmTest.cpp
+        test/math/StringAlgorithmTest.cpp
+        test/math/SingleAlgorithmTest.cpp
+        test/controller/DelimiterAnalyzerTest.cpp
+        test/model/FileGroupTest.cpp
+        test/model/convert/DateColumnConverterTest.cpp
+        test/model/convert/InputMappingTest.cpp
+        test/model/dataframe/DataFrameMetadataTest.cpp
+        test/core/DateParserTest.cpp
+        test/model/convert/InputConversionTest.cpp
+        test/model/convert/BooleanColumnConverterTest.cpp
+        test/model/convert/NumericColumnConverterTest.cpp
+        test/model/dataframe/CategoryTest.cpp
+        test/model/convert/CategoryColumnConverterTest.cpp
+        test/math/CategoryAlgorithmTest.cpp
+        test/math/MathFunctionTest.cpp
+        test/math/RandTest.cpp
+        test/model/UserPreferenceTest.cpp
+        test/model/UserPreferenceListTest.cpp
+        test/model/SingleReportTest.cpp
+        test/worker/ReportGeneratorTest.cpp
+        test/worker/StatisticsThreadTest.cpp
+        test/helper/PreferenceHelper.cpp
+        test/helper/PreferenceHelper.h
+        test/qt/model/MemoryMapModelTest.cpp
+        test/model/dataframe/MemoryMapTest.cpp
+        test/model/dataframe/CsvQuotingTest.cpp
+        test/plugin/PluginLibraryTest.cpp
+        test/helper/ApplicationHelper.cpp
+        test/plugin/PluginEntryTest.cpp
+        test/qt/KernelDataMessageTest.cpp
+        test/qt/StatisticsMessageTest.cpp
+        test/qt/DataframeStatsCacheTest.cpp
+        test/qt/tree/WorkspaceTreeTest.cpp
+        test/qt/tree/WorkspaceTreeItemTest.cpp
+        test/qt/tree/TreeHelperTest.cpp
+        test/qt/tab/TabUtilTest.cpp
+        test/qt/FilterTableTest.cpp
+        test/qt/DataFrameTabTest.cpp
+        test/qt/model/QtLoadExceptionTest.cpp
+        test/math/MathExceptionTest.cpp
+        test/model/SaveExceptionTest.cpp
+        test/model/LoadExceptionTest.cpp
+        test/model/WorkspaceMessageTest.cpp
+        test/model/PreferenceUpdatedMessageTest.cpp
+        test/model/ThemeUpdatedMessageTest.cpp
+        test/model/DefaultThemeTest.cpp
+        test/model/ThemeTest.cpp
+        test/model/convert/StringColumnConverterTest.cpp
+)
+
+add_executable(ThreadRunner
+        src/io/Directory.cpp
+        src/io/Directory.h
+        test/concurrency/Worker.cpp
+        test/concurrency/Worker.h
+        test/concurrency/main.cpp
+        test/concurrency/ThreadController.cpp
+        test/concurrency/ThreadController.h
+        test/concurrency/MainWindow.cpp
+        test/concurrency/MainWindow.h
+)
+
+target_link_libraries(ThreadRunner
+        cpptrace::cpptrace
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+)
+
+target_link_libraries(UnitTests PRIVATE
+        cpptrace::cpptrace
+        Catch2::Catch2WithMain
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        Qt6::Test
+        nlohmann_json::nlohmann_json
+        plugin_api
+)
+
+target_include_directories(UnitTests PRIVATE ${CMAKE_SOURCE_DIR}/test)
+
+# Enable testing and add the oldtest to CTest
+enable_testing()
+include(Catch)
+catch_discover_tests(UnitTests)
+
+# Both DataTransformPro (via PluginLoader) and UnitTests (via PluginLibraryTest)
+# resolve plugins relative to QCoreApplication::applicationDirPath(), i.e.
+# next to the built executable - so copy the source plugins/ dir there after
+# each build. $<TARGET_FILE_DIR:...> (rather than CMAKE_BINARY_DIR) keeps this
+# correct under multi-config generators that nest a Debug/Release subdirectory.
+foreach(plugin_consumer IN ITEMS DataTransformPro UnitTests)
+    add_custom_command(TARGET ${plugin_consumer} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                    ${CMAKE_SOURCE_DIR}/plugins
+                    $<TARGET_FILE_DIR:${plugin_consumer}>/plugins
+            COMMENT "Copying plugins/ next to ${plugin_consumer}"
+    )
+endforeach()
+
+# ---------------------------------------------------------------------------
+# Code coverage  (do NOT use CMAKE_BUILD_TYPE=Debug — inherits -fsanitize=address
+#                 which is incompatible with --coverage; use RelWithDebInfo)
+# Usage: script/run_coverage.sh   OR
+#        cmake -DENABLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo .. && cmake --build . --target coverage
+# ---------------------------------------------------------------------------
+option(ENABLE_COVERAGE "Instrument UnitTests with gcov/lcov coverage" OFF)
+
+# Comma-separated list of source files (relative to CMAKE_SOURCE_DIR) to exclude from the
+# coverage report, e.g. "app/DataTransformPro.cpp,worker/ReportGenerator.h". Comma (not
+# semicolon) so the value survives as a single COMMAND argument below — CMake treats ';' as a
+# list separator and splits on it when building the custom target's command line. Set by
+# script/run_coverage.sh; can also be overridden directly via -DCOVERAGE_EXCLUDE_FILES=...
+set(COVERAGE_EXCLUDE_FILES "" CACHE STRING "Source files to exclude from coverage report")
+
+if(ENABLE_COVERAGE)
+    target_compile_options(UnitTests PRIVATE -fprofile-instr-generate -fcoverage-mapping)
+    target_link_options(UnitTests PRIVATE -fprofile-instr-generate)
+
+    add_custom_target(coverage
+        COMMENT "Running tests and generating HTML coverage report"
+        COMMAND ${CMAKE_COMMAND}
+                -DTEST_EXE=$<TARGET_FILE:UnitTests>
+                -DBUILD_DIR=${CMAKE_BINARY_DIR}
+                -DSRC_DIR=${CMAKE_SOURCE_DIR}
+                -DCTEST_EXE=${CMAKE_CTEST_COMMAND}
+                -DEXCLUDE_FILES=${COVERAGE_EXCLUDE_FILES}
+                -P ${CMAKE_SOURCE_DIR}/cmake/RunCoverage.cmake
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        DEPENDS UnitTests
+    )
+endif()
+
+#if(APPLE)
+#    set_target_properties(DataTransformPro PROPERTIES
+#            MACOSX_BUNDLE TRUE
+#            MACOSX_BUNDLE_GUI_IDENTIFIER "com.epistatic.DataTransformPro"
+#            MACOSX_BUNDLE_BUNDLE_NAME "DataTransformPro"
+#            MACOSX_BUNDLE_BUNDLE_VERSION "1.0"
+#            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
+#    )
+add_executable(KDE
+        src/math/KernelDensityEstimator.cpp
+        test/main_kde.cpp
+
+)

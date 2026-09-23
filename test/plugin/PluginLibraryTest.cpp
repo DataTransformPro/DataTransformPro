@@ -1,0 +1,55 @@
+#include <catch2/catch_test_macros.hpp>
+#include "catch2/matchers/catch_matchers.hpp"
+#include <QtTest/qtestcase.h>
+#include "plugin/PluginLibrary.h"
+
+#include "helper/ApplicationHelper.h"
+
+#include <iostream>
+
+class QtFixture {
+   protected:
+    QtFixture() {
+        // So plugin path is resolved correctly to application's run directory
+        app = createTestApplicationShared();
+    }
+
+    ~QtFixture() {
+    }
+
+    std::shared_ptr<QApplication> app;
+};
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary constructor initializes empty plugin list", "[PluginLibrary]") {
+    PluginLibrary library;
+    REQUIRE(library.plugins().empty());
+}
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginPath returns valid path", "[PluginLibrary]") {
+    QString path = PluginLibrary::pluginPath();
+    REQUIRE(!path.isEmpty());
+    REQUIRE(path.contains("plugins"));
+}
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary plugins returns empty vector initially", "[PluginLibrary]") {
+    PluginLibrary library;
+    const auto& plugins = library.plugins();
+    REQUIRE(plugins.size() == 0);
+}
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes plugin directory", "[PluginLibrary]") {
+    // we need this for library path resolution
+    PluginLibrary library;
+    library.load();
+    const auto& plugins = library.plugins();
+    REQUIRE(plugins.size() > 0);
+
+    for (const auto& entry : plugins) {
+        REQUIRE(!entry.name.isEmpty());
+        REQUIRE(!entry.description.isEmpty());
+
+        if (auto* ide = std::get_if<KernelDensityPluginInterface*>(&entry.handle)) {
+            REQUIRE(LicenseStatus::Valid == (*ide)->licenseStatus());
+        }
+    }
+}

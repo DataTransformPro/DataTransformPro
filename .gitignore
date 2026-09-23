@@ -1,0 +1,19 @@
+# build targets
+build-debug/
+build-coverage/
+build/
+build-profile/
+build-debug-noasan/
+.idea/
+log/
+*dSYM*
+temp/
+.claude/
+BAD_INCLUDE_GUARDS.txt
+plugins/*
+valgrind_report.txt
+*.collapsed
+
+
+#AI tools
+.nanocoder/

@@ -1,0 +1,183 @@
+#include "CrashHelper.h"
+
+#include "io/Directory.h"
+
+#include <climits>
+#include <cstring>
+#include <string>
+#include <cpptrace/cpptrace.hpp>
+#include <csignal>
+#include <unistd.h>
+#include <fcntl.h>
+
+extern char** environ;
+
+namespace {
+char s_crashReportExePath[PATH_MAX] = {};
+char s_rawCrashDumpPath[PATH_MAX] = {};
+
+// Alternate signal stack for crashHandler(): a stack-overflow SIGSEGV/SIGBUS is delivered on
+// the thread's own (exhausted) stack unless one of these is installed - without it, the
+// handler itself would fault immediately, and the very crash this file exists to catch would
+// go unreported. Fixed size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime
+// function call, not a compile-time constant, so it can't size a static array.
+constexpr std::size_t ALT_STACK_SIZE = 64 * 1024;
+char s_altStack[ALT_STACK_SIZE] = {};
+}  // namespace
+
+void setCrashReportExePath(const char* path) {
+    std::strncpy(s_crashReportExePath, path, sizeof(s_crashReportExePath) - 1);
+}
+
+const char* getSignalName(int sig) {
+    switch (sig) {
+        case SIGABRT:
+            return "SIGABRT (Abort)";
+        case SIGFPE:
+            return "SIGFPE (Floating point exception)";
+        case SIGILL:
+            return "SIGILL (Illegal instruction)";
+        case SIGINT:
+            return "SIGINT (Interrupt)";
+        case SIGSEGV:
+            return "SIGSEGV (Segmentation fault)";
+        case SIGTERM:
+            return "SIGTERM (Termination)";
+        case SIGBUS:
+            return "SIGBUS (Bus error)";
+        case SIGQUIT:
+            return "SIGQUIT (Quit)";
+        case SIGTRAP:
+            return "SIGTRAP (Trace/breakpoint trap)";
+        default:
+            return "Unknown signal";
+    }
+}
+
+static void crashHandler(int sig) {
+    // Only async-signal-safe work happens here: no allocation, no iostreams/std::ofstream,
+    // no strftime/localtime, and no symbolication (cpptrace::generate_trace() resolves
+    // symbols, which allocates). If the crash happened inside malloc itself (e.g. heap
+    // corruption), re-entering allocation machinery here risks deadlocking or crashing
+    // again before anything is reported. Capture only raw, unresolved addresses via
+    // cpptrace's signal-safe API and write them out with raw write() calls; the relaunched
+    // --crash-report process below (a normal, uncorrupted process) does the symbolication,
+    // formatting, and file I/O.
+    static cpptrace::frame_ptr rawFrames[MAX_RAW_CRASH_FRAMES];
+    std::size_t numFrames = cpptrace::safe_generate_raw_trace(rawFrames, MAX_RAW_CRASH_FRAMES);
+
+    if (s_rawCrashDumpPath[0] != '\0') {
+        int fd = ::open(s_rawCrashDumpPath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) {
+            ssize_t ignored = ::write(fd, &sig, sizeof(sig));
+            ignored = ::write(fd, &numFrames, sizeof(numFrames));
+            ignored = ::write(fd, rawFrames, numFrames * sizeof(cpptrace::frame_ptr));
+            (void)ignored;
+            ::close(fd);
+        }
+    }
+
+    // Re-launch ourselves in --crash-report mode so a crash dialog is shown from a fresh,
+    // uncorrupted process rather than trying to pop a QMessageBox from here - Qt's dialog
+    // and event-loop machinery is not async-signal-safe. posix_spawn() is NOT on POSIX's
+    // async-signal-safe function list (see signal-safety(7)) - its internal locking/allocation
+    // can deadlock or corrupt state if the crashing thread was already inside related libc
+    // machinery, exactly the hazard this handler exists to avoid. fork()+execve() uses only
+    // documented async-signal-safe primitives: fork() is explicitly listed safe (vfork() is
+    // not, and is deprecated on macOS besides). The child does nothing but call execve()
+    // immediately - no malloc, no other library calls - so it can't deadlock on a lock the
+    // crashed thread held; execve() itself is also documented async-signal-safe. Deliberately
+    // not waited on: the parent exits immediately below and the relaunched process is already
+    // independent by then. That process resolves the raw dump above into a symbolicated stack
+    // trace and appends it to FATAL_ERROR_LOG_FILE() before showing the dialog.
+    if (s_crashReportExePath[0] != '\0') {
+        char* const spawnArgv[] = {s_crashReportExePath, const_cast<char*>("--crash-report"), nullptr};
+        pid_t pid = fork();
+        if (pid == 0) {
+            execve(s_crashReportExePath, spawnArgv, environ);
+            _exit(127);  // execve() only returns on failure
+        }
+    }
+
+    // _Exit() skips atexit handlers and static-destructor teardown. exit() would run
+    // Qt's internal per-thread cleanup for whichever thread happened to catch the signal
+    // (which may be a worker QThread mid-run()), producing "QThread::wait: Thread tried
+    // to wait on itself" and hanging - not safe to do from an arbitrary crash context.
+    std::_Exit(1);
+}
+
+/**
+ * list of funcs which are safe to use here - https://www.man7.org/linux/man-pages/man7/signal-safety.7.html
+ * @param sig
+ */
+bool installCrashHandler() {
+    // Resolved once here, in normal (non-signal) context, so crashHandler() itself never
+    // needs to build a path (std::string concatenation/filesystem calls are not
+    // async-signal-safe).
+    std::strncpy(s_rawCrashDumpPath, CRASH_RAW_DUMP_FILE().c_str(), sizeof(s_rawCrashDumpPath) - 1);
+
+    // Give the crash handler a valid stack to run on even when the crashing thread's own
+    // stack is exhausted (a stack overflow is one of the most common real-world SIGSEGV causes).
+    stack_t altStack{};
+    altStack.ss_sp = s_altStack;
+    altStack.ss_size = sizeof(s_altStack);
+    altStack.ss_flags = 0;
+    bool ok = sigaltstack(&altStack, nullptr) == 0;
+
+    struct sigaction action{};
+    action.sa_handler = crashHandler;
+    action.sa_flags = SA_ONSTACK;
+    sigemptyset(&action.sa_mask);
+
+    // SIGINT/SIGTERM are normal termination requests, not crashes - they're handled
+    // separately by installTerminationHandler() so the Qt event loop can shut down cleanly.
+    for (const int sig : {SIGABRT, SIGFPE, SIGILL, SIGSEGV, SIGBUS, SIGQUIT}) {
+        if (sigaction(sig, &action, nullptr) != 0) ok = false;
+    }
+    return ok;
+}
+
+namespace {
+int s_terminationPipe[2] = {-1, -1};
+
+void terminationSignalHandler(int sig) {
+    char byte = static_cast<char>(sig);
+    ssize_t ignored = ::write(s_terminationPipe[1], &byte, 1);  // write() is async-signal-safe
+    (void)ignored;
+}
+}  // namespace
+
+int installTerminationHandler() {
+    if (::pipe(s_terminationPipe) != 0) {
+        return -1;
+    }
+    // if either end fails to go non-blocking, drainTerminationSignal()'s read() loop could
+    // block indefinitely once the pipe is empty - bail out rather than install a handler that
+    // can hang the caller
+    if (::fcntl(s_terminationPipe[0], F_SETFL, O_NONBLOCK) != 0 || ::fcntl(s_terminationPipe[1], F_SETFL, O_NONBLOCK) != 0) {
+        ::close(s_terminationPipe[0]);
+        ::close(s_terminationPipe[1]);
+        s_terminationPipe[0] = s_terminationPipe[1] = -1;
+        return -1;
+    }
+
+    // sigaction rather than signal(): signal()'s handler-reset and syscall-restart behaviour varies by platform
+    struct sigaction action{};
+    action.sa_handler = terminationSignalHandler;
+    action.sa_flags = SA_RESTART;
+    sigemptyset(&action.sa_mask);
+    if (sigaction(SIGINT, &action, nullptr) != 0 || sigaction(SIGTERM, &action, nullptr) != 0) {
+        ::close(s_terminationPipe[0]);
+        ::close(s_terminationPipe[1]);
+        s_terminationPipe[0] = s_terminationPipe[1] = -1;
+        return -1;
+    }
+
+    return s_terminationPipe[0];
+}
+
+void drainTerminationSignal() {
+    char buf[16];
+    while (::read(s_terminationPipe[0], buf, sizeof(buf)) > 0) {
+    }
+}

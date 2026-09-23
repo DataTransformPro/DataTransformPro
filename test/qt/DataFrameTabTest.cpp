@@ -1,0 +1,387 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include <memory>
+#include <QItemSelectionModel>
+#include <QSettings>
+#include <QTableView>
+
+#include "helper/ApplicationHelper.h"
+#include "helper/LoadHelper.h"
+#include "core/Preference.h"
+#include "model/DefaultTheme.h"
+#include "qt/DataFrameTab.h"
+#include "qt/QtUtil.h"
+#include "qt/model/DataFrameQtModel.h"
+#include "qt/model/DataFrameQtSortModel.h"
+#include "qt/model/FilterQtModel.h"
+#include "qt/model/TableUI.h"
+
+namespace {
+
+// data/small.csv: "name","age","value" header, rows serge/58/45.2, kathy/57/11, paul/25/431.123
+constexpr int NAME_VIEW_COL = 1;
+constexpr int AGE_VIEW_COL = 2;
+constexpr int VALUE_VIEW_COL = 3;
+
+struct WiredTab {
+    std::unique_ptr<DataFrameTab> tab;
+    DataFramePtr df;
+};
+
+// Wires a DataFrameTab up the same way FileController::addDataFrameUI() does. The three
+// Qt models are parented to the tab widget so they're destroyed automatically with it,
+// instead of leaking (QTableView::setModel() does not take ownership of the model).
+// processModelAdded() must run last - it connects to whatever model is on filterView() at
+// the time it's called, so calling it before filterView()->setModel() wires it to the
+// wrong (placeholder) model and applyRowFilter() is never invoked.
+WiredTab createWiredTab(const std::string& tabName) {
+    DataFramePtr df = loadSmallCsv();
+    auto tab = std::make_unique<DataFrameTab>(tabName);
+
+    auto* model = new DataFrameQtModel(df, defaultTheme(), tab.get());
+    auto* sortModel = new DataFrameQtSortModel(tab.get());
+    sortModel->setSourceModel(model);
+    tab->tableView()->setModel(sortModel);
+    tab->setRows(df->rowCount());
+    tab->setColumns(df->columnCount());
+
+    auto* filter = new FilterQtModel(df->filterTable(), tab.get());
+    tab->filterView()->setModel(filter);
+
+    tab->processModelAdded();
+
+    return {std::move(tab), df};
+}
+
+// DataFrameQtModel loads rows lazily in batches - normally driven by the view's own
+// lazy-fetch-on-show/scroll, which never fires without an actual on-screen viewport in
+// these headless tests, so force it explicitly wherever a test needs real row data.
+void fetchAllRows(QAbstractItemModel* model) {
+    while (model->canFetchMore(QModelIndex())) {
+        model->fetchMore(QModelIndex());
+    }
+}
+
+}  // namespace
+
+TEST_CASE("DataFrameTab - name returns the name given at construction", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("my-tab");
+
+    REQUIRE(tab.name() == "my-tab");
+}
+
+TEST_CASE("DataFrameTab - tableView and filterView expose distinct, non-null table views", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+
+    REQUIRE(tab.tableView() != nullptr);
+    REQUIRE(tab.filterView() != nullptr);
+    REQUIRE(tab.tableView() != static_cast<QTableView*>(tab.filterView()));
+}
+
+TEST_CASE("DataFrameTab - setRows updates the row count label", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+
+    tab.setRows(4);
+
+    REQUIRE(tab.rowLabel()->text() == thousandsSeparatorInt(4));
+}
+
+TEST_CASE("DataFrameTab - setColumns updates the column count label", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+
+    tab.setColumns(3);
+
+    REQUIRE(tab.columnLabel()->text() == thousandsSeparatorInt(3));
+}
+
+namespace {
+// Points QSettings at a test-only organisation/application, starts and ends with it empty, and
+// restores the previous names - all on scope exit, so a failed REQUIRE can't leak state into later tests.
+class ScopedTestSettings {
+   public:
+    ScopedTestSettings() : _oldOrganization(QCoreApplication::organizationName()), _oldApplication(QCoreApplication::applicationName()) {
+        QCoreApplication::setOrganizationName("DataTransformProTest");
+        QCoreApplication::setApplicationName("DataFrameTabTest");
+        QSettings().clear();  // isolate from any state a previous test run left behind
+    }
+
+    ~ScopedTestSettings() {
+        QSettings().clear();
+        QCoreApplication::setOrganizationName(_oldOrganization);
+        QCoreApplication::setApplicationName(_oldApplication);
+    }
+
+    ScopedTestSettings(const ScopedTestSettings&) = delete;
+    ScopedTestSettings& operator=(const ScopedTestSettings&) = delete;
+    ScopedTestSettings(ScopedTestSettings&&) = delete;
+    ScopedTestSettings& operator=(ScopedTestSettings&&) = delete;
+
+   private:
+    QString _oldOrganization;
+    QString _oldApplication;
+};
+}  // namespace
+
+TEST_CASE("DataFrameTab - saveColumnWidths and restoreUserModifiedColumnWidths round trip", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const ScopedTestSettings settingsScope;
+
+    WiredTab wired = createWiredTab("save-widths-tab");
+
+    // real dataframe column i lives at view index i+1 - set distinct, recognisable widths
+    wired.tab->tableView()->setColumnWidth(1, 111);
+    wired.tab->tableView()->setColumnWidth(2, 222);
+    wired.tab->tableView()->setColumnWidth(3, 333);
+
+    wired.tab->saveColumnWidths();
+
+    // perturb the widths so restoring is actually observable
+    wired.tab->tableView()->setColumnWidth(1, 10);
+    wired.tab->tableView()->setColumnWidth(2, 10);
+    wired.tab->tableView()->setColumnWidth(3, 10);
+
+    wired.tab->restoreUserModifiedColumnWidths();
+
+    REQUIRE(wired.tab->tableView()->columnWidth(1) == 111);
+    REQUIRE(wired.tab->tableView()->columnWidth(2) == 222);
+    REQUIRE(wired.tab->tableView()->columnWidth(3) == 333);
+}
+
+TEST_CASE("DataFrameTab - determineColumnWidths sizes the row-number and data columns, and mirrors them onto the filter table", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    wired.tab->determineColumnWidths();
+
+    REQUIRE(wired.tab->tableView()->columnWidth(ROWNUMBER_COLUMN) > 0);
+    for (int col = NAME_VIEW_COL; col <= VALUE_VIEW_COL; ++col) {
+        REQUIRE(wired.tab->tableView()->columnWidth(col) > 0);
+        REQUIRE(wired.tab->filterView()->columnWidth(col) == wired.tab->tableView()->columnWidth(col));
+    }
+}
+
+TEST_CASE("DataFrameTab - processModelAdded wires table selection and filter edits to their handlers", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    // selecting a cell through the real selection model - not calling tableSelectionChanged()
+    // directly - proves processModelAdded() connected QItemSelectionModel::selectionChanged
+    const QModelIndex kathyAge = wired.tab->tableView()->model()->index(1, AGE_VIEW_COL);
+    wired.tab->tableView()->selectionModel()->select(QItemSelection(kathyAge, kathyAge), QItemSelectionModel::ClearAndSelect);
+
+    REQUIRE(wired.tab->sumLabel()->text() == thousandsSeparator(57));
+
+    // editing a filter cell - not calling applyRowFilter() directly - proves processModelAdded()
+    // connected the filter model's dataChanged signal
+    QAbstractItemModel* filterModel = wired.tab->filterView()->model();
+    filterModel->setData(filterModel->index(0, AGE_VIEW_COL), "57", Qt::EditRole);
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 1);
+}
+
+TEST_CASE("DataFrameTab - tableSelectionChanged summarises a single selected cell", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    // kathy's value cell: 11
+    const QModelIndex cell = wired.tab->tableView()->model()->index(1, VALUE_VIEW_COL);
+    QItemSelection selected(cell, cell);
+
+    wired.tab->tableSelectionChanged(selected, QItemSelection());
+
+    REQUIRE(wired.tab->sumLabel()->text() == thousandsSeparator(11));
+    REQUIRE(wired.tab->minLabel()->text() == thousandsSeparator(11));
+    REQUIRE(wired.tab->maxLabel()->text() == thousandsSeparator(11));
+    REQUIRE(wired.tab->meanLabel()->text() == thousandsSeparator(11));
+    REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(11));
+}
+
+TEST_CASE("DataFrameTab - tableSelectionChanged summarises a whole selected column", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    // age column: 58, 57, 25
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    QItemSelection selected;
+    for (int row = 0; row < 3; ++row) {
+        const QModelIndex idx = model->index(row, AGE_VIEW_COL);
+        selected.select(idx, idx);
+    }
+
+    wired.tab->tableSelectionChanged(selected, QItemSelection());
+
+    REQUIRE(wired.tab->sumLabel()->text() == thousandsSeparator(140));
+    REQUIRE(wired.tab->minLabel()->text() == thousandsSeparator(25));
+    REQUIRE(wired.tab->maxLabel()->text() == thousandsSeparator(58));
+    REQUIRE(wired.tab->meanLabel()->text() == thousandsSeparator(140.0 / 3.0));
+    REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(57));
+}
+
+TEST_CASE("DataFrameTab - tableSelectionChanged recomputes the summary after a cell is deselected", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    const QModelIndex sergeAge = model->index(0, AGE_VIEW_COL);  // 58
+    const QModelIndex kathyAge = model->index(1, AGE_VIEW_COL);  // 57
+    const QModelIndex paulAge = model->index(2, AGE_VIEW_COL);   // 25
+
+    QItemSelection all;
+    all.select(sergeAge, sergeAge);
+    all.select(kathyAge, kathyAge);
+    all.select(paulAge, paulAge);
+    wired.tab->tableSelectionChanged(all, QItemSelection());
+
+    // now deselect paul's cell - serge (58) and kathy (57) remain selected
+    QItemSelection deselected(paulAge, paulAge);
+    wired.tab->tableSelectionChanged(QItemSelection(), deselected);
+
+    REQUIRE(wired.tab->sumLabel()->text() == thousandsSeparator(115));
+    REQUIRE(wired.tab->minLabel()->text() == thousandsSeparator(57));
+    REQUIRE(wired.tab->maxLabel()->text() == thousandsSeparator(58));
+    REQUIRE(wired.tab->meanLabel()->text() == thousandsSeparator(57.5));
+    REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(57.5));
+}
+
+TEST_CASE("DataFrameTab - navigateToStart, navigateUp and navigateDown are safe with no dataframe model set", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+
+    tab.navigateToStart();
+    tab.navigateUp();
+    tab.navigateDown();
+
+    SUCCEED("must not crash");
+}
+
+TEST_CASE("DataFrameTab - navigateToMiddle, navigateToEnd and navigateToRandom are safe with no dataframe model set", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+
+    tab.navigateToMiddle();
+    tab.navigateToEnd();
+    tab.navigateToRandom();
+
+    SUCCEED("dataframeModel() returns nullptr, so these must return early rather than crash");
+}
+
+TEST_CASE("DataFrameTab - navigateToEnd force-loads every row of the dataframe", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 0);  // nothing fetched yet
+
+    wired.tab->navigateToEnd();
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == static_cast<int>(wired.df->rowCount()));
+}
+
+TEST_CASE("DataFrameTab - navigateToMiddle force-loads rows up to the middle of the dataframe", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 0);  // nothing fetched yet
+
+    wired.tab->navigateToMiddle();
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) > 0);
+}
+
+TEST_CASE("DataFrameTab - navigateToRandom does not crash on a wired dataframe", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    wired.tab->navigateToRandom();
+
+    SUCCEED("must not crash");
+}
+
+TEST_CASE("DataFrameTab - navigateUp and navigateDown do not crash on a wired dataframe", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    wired.tab->navigateUp();
+    wired.tab->navigateDown();
+
+    SUCCEED("must not crash");
+}
+
+TEST_CASE("DataFrameTab - applyQuickFilter (no-arg) filters using filterText's current contents", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    wired.tab->quickFilterEdit()->setText("kathy");
+    wired.tab->applyQuickFilter();
+
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    REQUIRE(model->rowCount(QModelIndex()) == 1);
+    REQUIRE(model->index(0, AGE_VIEW_COL).data().toInt() == 57);
+}
+
+TEST_CASE("DataFrameTab - applyQuickFilter (QString) filters by the given text, ignoring filterText", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    wired.tab->applyQuickFilter(QString("58"));
+
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    REQUIRE(model->rowCount(QModelIndex()) == 1);
+    REQUIRE(model->index(0, AGE_VIEW_COL).data().toInt() == 58);
+
+    wired.tab->applyQuickFilter(QString(""));  // empty filter shows every row again
+    REQUIRE(model->rowCount(QModelIndex()) == 3);
+}
+
+TEST_CASE("DataFrameTab - clearQuickFilter clears the filter text field", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("t");
+    tab.quickFilterEdit()->setText("something");
+
+    tab.clearQuickFilter();
+
+    REQUIRE(tab.quickFilterEdit()->text().isEmpty());
+}
+
+TEST_CASE("DataFrameTab - applyRowFilter applies a per-column filter from the filter table row", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    QAbstractItemModel* filterModel = wired.tab->filterView()->model();
+    filterModel->setData(filterModel->index(0, AGE_VIEW_COL), "57", Qt::EditRole);
+
+    wired.tab->applyRowFilter(filterModel->index(0, AGE_VIEW_COL), filterModel->index(0, AGE_VIEW_COL), {Qt::DisplayRole});
+
+    QAbstractItemModel* dataModel = wired.tab->tableView()->model();
+    REQUIRE(dataModel->rowCount(QModelIndex()) == 1);
+    REQUIRE(dataModel->index(0, VALUE_VIEW_COL).data().toDouble() == 11);
+}
+
+TEST_CASE("DataFrameTab - clearRowFilter clears the filter row and restores every dataframe row", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    fetchAllRows(wired.tab->tableView()->model());
+
+    QAbstractItemModel* filterModel = wired.tab->filterView()->model();
+    filterModel->setData(filterModel->index(0, AGE_VIEW_COL), "57", Qt::EditRole);
+    wired.tab->applyRowFilter(filterModel->index(0, AGE_VIEW_COL), filterModel->index(0, AGE_VIEW_COL), {Qt::DisplayRole});
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 1);
+
+    wired.tab->clearRowFilter();
+
+    REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 3);
+    REQUIRE(filterModel->index(0, AGE_VIEW_COL).data().toString().isEmpty());
+}

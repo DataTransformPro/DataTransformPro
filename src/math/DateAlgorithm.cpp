@@ -1,0 +1,30 @@
+#include "DateAlgorithm.h"
+
+// Starting values for the running oldest/newest: every real date is later than EARLIEST_DATE and
+// earlier than LATEST_DATE, so the first processed date replaces both.
+static const QDateTime EARLIEST_DATE(QDate(-292275056, 1, 1), QTime(0, 0, 0));
+static const QDateTime LATEST_DATE(QDate(10000000, 1, 1), QTime(0, 0, 0));
+
+DateAlgorithm::DateAlgorithm() : _oldest(LATEST_DATE), _newest(EARLIEST_DATE) {
+}
+
+void DateAlgorithm::process(const QDateTime& date) {
+    if (date > _newest) _newest = date;
+    if (date < _oldest) _oldest = date;
+    _rows++;
+}
+
+void DateAlgorithm::calculate() {
+}
+
+size32 DateAlgorithm::rows() const {
+    return _rows;
+}
+
+const QDateTime& DateAlgorithm::oldest() const {
+    return _oldest;
+}
+
+const QDateTime& DateAlgorithm::newest() const {
+    return _newest;
+}

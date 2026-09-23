@@ -1,0 +1,314 @@
+// You may need to build the project (run Qt uic code generator) to get "ui_PreferenceDialog.h" resolved
+
+#include "PreferenceDialog.h"
+
+#include <QLabel>
+#include <QLineEdit>
+#include <qplaintextedit.h>
+
+#include "ui_PreferenceDialog.h"
+#include "core/Preference.h"
+#include "tree/TreeHelper.h"
+#include "widget/ComboHelper.h"
+#include <QCheckBox>
+
+static constexpr int COMBO_MIN_HEIGHT = 26;
+static const QString TAB_DESCRIPTION = "TAB";
+
+// Which preference page a tree item shows. Stored on each item (Qt::UserRole) so that
+// preferenceSelected() dispatches on this, not on the item's user-visible text.
+enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show };
+
+// The one place the tree labels (from PreferenceDialog.ui) are tied to pages.
+static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
+    {"Delimiter", PreferencePage::Delimiter},
+    {"Dates", PreferencePage::Dates},
+    {"Quotes", PreferencePage::Quotes},
+    {"Show", PreferencePage::Show},
+};
+
+// Wraps valueWidget in a labelled row (label + value + trailing stretch), tags it with
+// identifier for showPreferenceWidget's sibling show/hide lookup, and inserts it into
+// targetLayout just before the trailing stretch item.
+static QWidget* buildPreferenceRow(const QString& labelText, QWidget* valueWidget, const QString& identifier, QVBoxLayout* targetLayout) {
+    QHBoxLayout* rowLayout = new QHBoxLayout();
+    rowLayout->setContentsMargins(0, 0, 0, 4);  // leave room below the combo for its native bottom border
+    rowLayout->setAlignment(Qt::AlignLeft);
+
+    QLabel* nameLabel = new QLabel(labelText);
+    rowLayout->addWidget(nameLabel);
+
+    rowLayout->addWidget(valueWidget);
+    rowLayout->addStretch();  // keep value widget next to label instead of expanding across the row
+
+    QWidget* rowWidget = new QWidget();
+    rowWidget->setAccessibleIdentifier(identifier);
+    rowWidget->setLayout(rowLayout);
+    targetLayout->insertWidget(targetLayout->count() - 1, rowWidget);  // before the trailing stretch
+    return rowWidget;
+}
+
+PreferenceDialog::PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* parent)
+    : QDialog(parent), _preferenceList(prefs), _ui(new Ui::PreferenceDialog) {
+    _ui->setupUi(this);
+    QFrame* frame = _ui->propertyFrame;
+    QVBoxLayout* layout = new QVBoxLayout(frame);
+    layout->addStretch();  // keeps fields stuck to the top; every show*Fields widget is
+    // inserted before this so it always stays the last item
+
+    // prevent Enter pressed in a field (e.g. the editable delimiter combo) from
+    // triggering saveButton's autoDefault click and closing the dialog
+    _ui->saveButton->setAutoDefault(false);
+    _ui->cancelButton->setAutoDefault(false);
+
+    for (const auto& [label, page] : PAGE_LABELS) {
+        QTreeWidgetItem* item = tree::findItem(_ui->preferenceTree, label);
+        assert(item != nullptr && "preference tree label changed - update PAGE_LABELS");
+        if (item != nullptr) item->setData(0, Qt::UserRole, static_cast<int>(page));
+    }
+}
+
+PreferenceDialog::~PreferenceDialog() {
+    delete _ui;
+}
+
+/**
+ * @brief Accepts and commits the current changes made in the preference dialog.
+ * Save user preferences
+ *
+ */
+void PreferenceDialog::accept() {
+    commitComboPreference(_dateFieldsWidget, PREF_CAT_DATA_PROCESS, PREF_FIELD_DATE_FORMAT);
+    commitComboPreference(_delimiterFieldsWidget, PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM);
+    commitCheckboxPreference(_quoteFieldsWidget, PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES);
+    commitCheckboxPreference(_displayFieldsWidget, PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
+    QDialog::accept();
+}
+
+/**
+ *  Save user selection to preference list
+ * @param fieldsWidget
+ * @param category
+ * @param field
+ */
+void PreferenceDialog::commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field) {
+    if (fieldsWidget == nullptr) return;
+
+    const QList<QComboBox*> match = fieldsWidget->findChildren<QComboBox*>();
+    assert(match.size() == 1 && "fieldsWidget should only have one combo");
+    if (match.isEmpty()) return;
+    const QComboBox* combo = match.at(0);
+    UserPreferencePtr pref = _preferenceList->preference(category, field);
+    if (pref == nullptr) return;
+    const QVariant data = combo->currentData();
+    // editable text that maps to no item has no item data; use the typed text instead
+    const QString unmapped = data.isValid() ? data.value<DisplayValue>().value : combo->currentText();
+
+    QString value = unmapped;
+    if (value == TAB_DESCRIPTION) value = "\t";  // hack for now
+    const std::string newVal = value.toStdString();
+
+    const std::string oldVal = pref->value();
+    if (oldVal != newVal) {
+        _updatedPreferences.emplace_back(pref);
+    }
+    pref->setValue(newVal);
+
+    for (size32 i = 0; i < combo->count(); i++) {
+        QVariant v = combo->itemData(i);
+        DisplayValue dVal = v.value<DisplayValue>();
+        if (dVal.isCustom) {
+            pref->setCustomValue(dVal.value.toStdString());
+        }
+    }
+}
+
+/**
+ *  Save user selection to preference list
+ * @param fieldsWidget
+ * @param category
+ * @param field
+ */
+void PreferenceDialog::commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field) {
+    if (fieldsWidget == nullptr) return;
+
+    QList<QCheckBox*> match = fieldsWidget->findChildren<QCheckBox*>();
+    assert(match.size() == 1 && "fieldsWidget should only have one checkbox");
+    if (match.isEmpty()) return;
+    const QCheckBox* checkbox = match.at(0);
+    UserPreferencePtr pref = _preferenceList->preference(category, field);
+    if (pref == nullptr) return;
+    bool oldVal = pref->valueAsBoolean();
+    bool newVal = checkbox->isChecked();
+    pref->setValue(newVal);
+    if (oldVal != newVal) {
+        _updatedPreferences.emplace_back(pref);
+    }
+}
+
+void PreferenceDialog::preferenceSelected() {
+    QTreeWidgetItem* item = _ui->preferenceTree->currentItem();
+    if (item) {
+        switch (static_cast<PreferencePage>(item->data(0, Qt::UserRole).toInt())) {
+            case PreferencePage::Delimiter:
+                showDelimiterFields();
+                break;
+            case PreferencePage::Dates:
+                showDateFields();
+                break;
+            case PreferencePage::Quotes:
+                showQuoteFields();
+                break;
+            case PreferencePage::Show:
+                showDisplayFields();
+                break;
+            case PreferencePage::None:
+                break;  // group node such as "Data Processing" - nothing to show
+        }
+    }
+}
+
+/**
+ * Builds (once) and shows a labelled combo-box preference row, populated with options
+ * plus any custom values already saved for the preference. Reused across every
+ * combo-based preference field so any structural change is made in one place.
+ * @param cachedWidget
+ * @param label
+ * @param category
+ * @param field
+ * @param options
+ * @return  nullptr if no relevant preference exists
+ */
+QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field,
+                                               const std::vector<DisplayValue>& options) {
+    QFrame* frame = _ui->propertyFrame;
+    QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(frame->layout());
+
+    // build the row once and reuse it on every subsequent selection instead
+    // of tearing it down and recreating it
+    if (cachedWidget == nullptr) {
+        if (layout == nullptr) return nullptr;
+
+        const UserPreferencePtr pref = _preferenceList->preference(category, field);
+
+        if (pref == nullptr) return nullptr;
+
+        QComboBox* combo = new QComboBox();
+        combo->setMinimumHeight(COMBO_MIN_HEIGHT);
+
+        for (const DisplayValue& option : options) {
+            combo->addItem(option.toString(), QVariant::fromValue(option));
+        }
+        // add custom values saved previously by the user
+        for (const auto& customValue : pref->customValues()) {
+            auto dv = DisplayValue("Custom", QString::fromStdString(customValue), true);
+            combo->addItem(dv.toString(), QVariant::fromValue(dv));
+        }
+
+        combo->setEditable(true);
+        // insert custom entries ourselves (below) so they're added consistently whether
+        // the user presses Enter or simply moves focus away (Tab, click elsewhere, etc.)
+        combo->setInsertPolicy(QComboBox::NoInsert);
+        combo::addCustomItemHandler(this, combo, [](const QString& text) {
+            const auto dv = DisplayValue("Custom", text, true);
+            return std::make_pair(dv.toString(), QVariant::fromValue(dv));
+        });
+        QString savedValue = QString::fromStdString(pref->value());
+        if (savedValue == "\t") savedValue = TAB_DESCRIPTION;  // inverse of the commit-time mapping
+        int item = combo->findText(savedValue, Qt::MatchContains);
+        combo->setCurrentIndex(item != -1 ? item : 0);
+
+        // constrain width to the longest item so the combo doesn't stretch across the row
+        combo::resizeToFitContents(combo);
+
+        cachedWidget = buildPreferenceRow(label, combo, QString::fromStdString(field), layout);
+    }
+    showPreferenceWidget(cachedWidget);
+    return cachedWidget;
+}
+
+// Builds (once) and shows a labelled checkbox preference row. Reused across every
+// checkbox-based preference field so any structural change is made in one place.
+// Returns nullptr if no relevant preference exists.
+QWidget* PreferenceDialog::buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field) {
+    QFrame* frame = _ui->propertyFrame;
+    QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(frame->layout());
+
+    // build the row once and reuse it on every subsequent selection instead
+    // of tearing it down and recreating it
+    if (cachedWidget == nullptr) {
+        if (layout == nullptr) return nullptr;
+
+        const UserPreferencePtr pref = _preferenceList->preference(category, field);
+
+        if (pref == nullptr) return nullptr;
+
+        QCheckBox* checkbox = new QCheckBox();
+        checkbox->setMinimumHeight(COMBO_MIN_HEIGHT);
+        checkbox->setChecked(pref->valueAsBoolean());
+
+        cachedWidget = buildPreferenceRow(label, checkbox, QString::fromStdString(field), layout);
+    }
+    showPreferenceWidget(cachedWidget);
+    return cachedWidget;
+}
+
+void PreferenceDialog::showDelimiterFields() {
+    const std::vector<DisplayValue> options = {
+        DisplayValue("Comma", ","), DisplayValue("Tab", TAB_DESCRIPTION), DisplayValue("Colon", ":"), DisplayValue("Semicolon", ";"), DisplayValue("Pipe", "|"),
+    };
+    buildOrShowComboRow(_delimiterFieldsWidget, "Field Delimiter", PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM, options);
+}
+
+void PreferenceDialog::showDateFields() {
+    const std::vector<DisplayValue> options = {
+        DisplayValue("Date", "dd-MM-yyyy"),
+        DisplayValue("Date", "MM-dd-yyyy"),
+        DisplayValue("Date", "dd/MM/yyyy"),
+        DisplayValue("Date", "MM/dd/yyyy"),
+        DisplayValue("ISO 8601", "yyyy-MM-ddTHH:mm:ss"),
+        DisplayValue("US Datetime", "MM/dd/yyyy hh:mm ap"),
+        DisplayValue("European Datetime", "dd.MM.yyyy HH:mm:ss"),
+        DisplayValue("Datetime", "dd-MM-yyyy hh:mm:ss"),
+        DisplayValue("Datetime", "MM-dd-yyyy hh:mm:ss"),
+        DisplayValue("Datetime", "dd/MM/yyyy hh:mm:ss"),
+        DisplayValue("Datetime", "MM/dd/yyyy hh:mm:ss"),
+        DisplayValue("Date", "yyyyMMdd"),
+        DisplayValue("Date", "yyyyddMM"),
+        DisplayValue("Date", "ddMMyyyy"),
+        DisplayValue("Date", "MMddyyyy"),
+        DisplayValue("Time", "HH:mm:ss.zzz"),
+    };
+    buildOrShowComboRow(_dateFieldsWidget, "Date Format", PREF_CAT_DATA_PROCESS, PREF_FIELD_DATE_FORMAT, options);
+}
+
+void PreferenceDialog::showQuoteFields() {
+    buildOrShowCheckboxRow(_quoteFieldsWidget, "Strip Quotes When Loading Data", PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES);
+}
+
+// all display fields
+void PreferenceDialog::showDisplayFields() {
+    buildOrShowCheckboxRow(_displayFieldsWidget, "Show quotes in strings", PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
+}
+
+void PreferenceDialog::showPreferenceWidget(QWidget* widget) {
+    assert(widget != nullptr && "preference fields widget is null - should always exist");
+
+    QString id = widget->accessibleIdentifier();
+    for (QObject* sibling : widget->parentWidget()->children()) {
+        QWidget* siblingWidget = qobject_cast<QWidget*>(sibling);
+        if (siblingWidget == nullptr) continue;
+        if (id == siblingWidget->accessibleIdentifier()) {
+            siblingWidget->show();
+        } else
+            siblingWidget->hide();
+    }
+}
+
+PreferenceDialog::DisplayValue::DisplayValue(const QString& descriptor, const QString& value, bool custom)
+    : descriptor(descriptor), value(value), isCustom(custom) {
+}
+
+QString PreferenceDialog::DisplayValue::toString() const {
+    return descriptor + " (" + value + ")";
+}

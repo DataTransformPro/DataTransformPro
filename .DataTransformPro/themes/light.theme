@@ -1,0 +1,15 @@
+{
+    "id": "1",
+    "name": "Light",
+    "stylesheet": ":/image/light.qss",
+    "chartPen": "#323232",
+    "colors": {
+        "rownumColour": "#89ab8e",
+        "dateColour": "#a380d1",
+        "boolColour": "#a1a19b",
+        "categoryColour": "#a1a19b",
+        "stringColour": "#ab2cab",
+        "realColour": "#a1a19b",
+        "integerColour": "#a1a19b"
+    }
+}

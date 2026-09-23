@@ -1,0 +1,82 @@
+#ifndef DTP_PREFERENCEDIALOG_H
+#define DTP_PREFERENCEDIALOG_H
+
+#include <QDialog>
+#include <QTreeWidget>
+
+#include "model/UserPreferenceList.h"
+
+#include <vector>
+
+QT_BEGIN_NAMESPACE
+
+namespace Ui {
+class PreferenceDialog;
+}
+
+QT_END_NAMESPACE
+
+class PreferenceDialog : public QDialog {
+    Q_OBJECT
+    UserPreferenceListPtr _preferenceList;
+    Ui::PreferenceDialog* _ui;
+    // the four field panels are each built once, then shown/hidden on tree selection
+    QWidget* _delimiterFieldsWidget = nullptr;
+    QWidget* _dateFieldsWidget = nullptr;
+    QWidget* _quoteFieldsWidget = nullptr;
+    QWidget* _displayFieldsWidget = nullptr;
+    std::vector<UserPreferencePtr> _updatedPreferences;
+
+   public:
+    struct DisplayValue {
+        QString descriptor;
+        QString value;
+        bool isCustom = false;
+
+        DisplayValue() {
+        }
+
+        DisplayValue(const QString& descriptor, const QString& value, bool custom = false);
+        ~DisplayValue() = default;
+
+        QString toString() const;
+    };
+
+    explicit PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* parent = nullptr);
+    ~PreferenceDialog() override;
+
+    UserPreferenceListPtr preferences() const {
+        return _preferenceList;
+    }
+
+    const std::vector<UserPreferencePtr>& updatedPreferences() const {
+        return _updatedPreferences;
+    }
+
+   public slots:
+    void preferenceSelected();
+    void accept() override;
+
+   private:
+    void showDelimiterFields();
+    void showDateFields();
+    void showQuoteFields();
+    void showDisplayFields();
+
+    // shared row builders: each show*Fields() method just supplies its own option
+    // data, so any structural change (row layout, custom-value handling, etc) is
+    // made once here instead of in every show*Fields() method.
+    QWidget* buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field,
+                                 const std::vector<DisplayValue>& options);
+    QWidget* buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field);
+
+    static void showPreferenceWidget(QWidget* widget);
+
+    void commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
+    void commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
+};
+
+// Enable serialize to QVariant
+Q_DECLARE_METATYPE(PreferenceDialog::DisplayValue);
+
+#endif

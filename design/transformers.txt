@@ -1,0 +1,18 @@
+
+DataFrame Change
+ - Inversion
+ - Add Row
+ - Add column
+
+
+ Data Change
+  - Row wise
+  - column wise
+
+
+Joins
+ - inner
+ - left
+ - right
+ - outer
+

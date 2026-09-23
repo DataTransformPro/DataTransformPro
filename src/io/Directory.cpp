@@ -1,0 +1,74 @@
+#include "Directory.h"
+
+#include "spdlog/sinks/basic_file_sink.h"
+#include <fstream>
+#include <filesystem>
+#include <utility>
+
+namespace fs = std::filesystem;
+
+static auto logger = spdlog::basic_logger_mt("Directory", LOG_FILE());
+
+// assumes may have header
+void sampleFile(const std::filesystem::path& path, size32 linesToRead, std::vector<std::string>& lines) {
+    std::ifstream infile(fs::absolute(path));
+
+    lines.clear();
+
+    if (!infile.is_open()) {
+        logger->error("Failed to open file to sample it: {}", path.string());
+        return;
+    }
+
+    size32 i = 0;
+    std::string line;
+    // assume first line is a header - we keep it
+    while (i < linesToRead && std::getline(infile, line)) {
+        if (line.size() > 0) {
+            lines.push_back(std::move(line));
+            i++;  // only count valid lines
+        }
+    }
+}
+
+#ifdef DTP_WINDOWS
+std::string homeDirectory() {
+    // Windows has no HOME by convention - USERPROFILE is the standard per-user directory.
+    if (const char* userProfile = getenv("USERPROFILE")) return std::string(userProfile);
+
+    // Fall back to HOMEDRIVE+HOMEPATH (set on domain-joined machines even when
+    // USERPROFILE is missing).
+    const char* homeDrive = getenv("HOMEDRIVE");
+    const char* homePath = getenv("HOMEPATH");
+    if (homeDrive && homePath) return std::string(homeDrive) + std::string(homePath);
+
+    // Nothing set - use current directory as a last resort
+    return std::filesystem::current_path().string();
+}
+#else
+std::string homeDirectory() {
+    const char* homeDir = getenv("HOME");
+    if (homeDir) return std::string(homeDir);
+
+    if (const passwd* pwd = getpwuid(getuid())) {
+        return std::string(pwd->pw_dir);
+    }
+    // getpwuid returned NULL - use current directory as a last resort
+    return std::filesystem::current_path().string();
+}
+#endif
+
+const std::string& LOG_FILE() {
+    static const std::string path = (std::filesystem::current_path() / "log" / "application.log").string();
+    return path;
+}
+
+const std::string& FATAL_ERROR_LOG_FILE() {
+    static const std::string path = (std::filesystem::current_path() / "log" / "fatal_error.log").string();
+    return path;
+}
+
+const std::string& CRASH_RAW_DUMP_FILE() {
+    static const std::string path = FATAL_ERROR_LOG_FILE() + ".raw";
+    return path;
+}

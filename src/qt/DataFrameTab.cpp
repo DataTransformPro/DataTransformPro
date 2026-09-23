@@ -1,0 +1,576 @@
+// build the project (run Qt uic code generator) to get "ui_DataFrameTab.h" resolved
+#include "DataFrameTab.h"
+
+#include <random>
+#include <qscrollbar.h>
+#include <qsettings.h>
+#include <QStandardItemModel>
+#include <QClipboard>
+#include <QToolTip>
+#include <QProxyStyle>
+#include <spdlog/sinks/basic_file_sink.h>
+
+#include "FilterTableDelegate.h"
+#include "QtUtil.h"
+#include "model/dataframe/ColumnStatistics.h"
+#include "core/PubSub.h"
+#include "core/StrUtil.h"
+#include "io/Directory.h"
+#include "math/Rand.h"
+#include "model/DataFrameQtModel.h"
+#include "model/DataFrameQtSortModel.h"
+#include "model/FilterQtModel.h"
+#include "model/TableUI.h"
+#include "model/WorkspaceMessage.h"
+#include "model/dataframe/DataFrameMessage.h"
+#include "stats/Summary.h"
+
+#include <qevent.h>
+
+
+static auto logger = spdlog::basic_logger_mt("DataFrameTab", LOG_FILE());
+
+static constexpr size32 MIN_ROWS_IN_DATA = 40;
+
+// shortens the hover delay before QEvent::ToolTip fires, so the column-type tooltip on
+// dataFrameTable's header appears almost immediately instead of after Qt's default ~700ms
+class HeaderToolTipStyle : public QProxyStyle {
+   public:
+    using QProxyStyle::QProxyStyle;
+
+    static constexpr int DELAY_TOOLTIP_MS = 100;
+
+    int styleHint(StyleHint hint, const QStyleOption* option = nullptr, const QWidget* widget = nullptr,
+                  QStyleHintReturn* returnData = nullptr) const override {
+        if (hint == SH_ToolTip_WakeUpDelay) return DELAY_TOOLTIP_MS;
+        return QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+};
+
+DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(parent), _tabName(name), _ui(new Ui::DataFrameTab) {
+    _ui->setupUi(this);
+    _ui->dataFrameTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    _ui->dataFrameTable->horizontalHeader()->setStretchLastSection(true);
+    _ui->dataFrameTable->horizontalHeader()->installEventFilter(this);
+    QHeaderView* dataHeader = _ui->dataFrameTable->horizontalHeader();
+    // The default constructor delegates to qApp->style() dynamically without taking ownership of it.
+    auto* headerStyle = new HeaderToolTipStyle();
+    headerStyle->setParent(dataHeader);  // tie lifetime to the header
+    dataHeader->setStyle(headerStyle);
+
+    _ui->filterTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
+    _ui->filterTable->horizontalHeader()->setStretchLastSection(true);
+
+    _ui->filterTable->setModel(new QStandardItemModel(this));
+    _ui->filterTable->setItemDelegate(new FilterTableDelegate(this));
+    // Install event filter for filterTable to handle key press events
+    _ui->filterTable->installEventFilter(this);
+    // Allow entering edit mode as soon as the current item changes (single click)
+    _ui->filterTable->setEditTriggers(QAbstractItemView::CurrentChanged | QAbstractItemView::EditKeyPressed);
+
+    // Listen to column resize events
+    connect(_ui->dataFrameTable->horizontalHeader(), &QHeaderView::sectionResized, this,
+            [this](int col, int oldSize, int newSize) { resizeSingleFilterColumn(col, oldSize, newSize); });
+
+    connect(_ui->dataFrameTable->horizontalScrollBar(), &QScrollBar::sliderMoved, this, [this](int value) { handleDataHorizontalScroll(value); });
+
+    connect(_ui->filterTable, &QTableView::entered, this, [this](const QModelIndex& index) {
+        // When cell is entered via tab/click, don't select all text
+        if (auto* editor = _ui->filterTable->indexWidget(index)) {
+            if (auto* lineEdit = qobject_cast<QLineEdit*>(editor)) {
+                lineEdit->deselect();
+                lineEdit->setCursorPosition(lineEdit->text().size());
+            }
+        }
+    });
+}
+
+bool DataFrameTab::eventFilter(QObject* obj, QEvent* event) {
+    if (event == nullptr) return false;
+
+    if (obj == _ui->filterTable && event->type() == QEvent::KeyPress) {
+        const QKeyEvent* keyEvent = static_cast<QKeyEvent*>(event);
+        if (keyEvent != nullptr && keyEvent->key() == Qt::Key_Tab) {
+            resizeAllFilterColumns();
+            return false;
+        }
+    }
+
+    // tooltip on column title  shows it's data type
+    if (obj == _ui->dataFrameTable->horizontalHeader() && event->type() == QEvent::ToolTip) {
+        const QHelpEvent* helpEvent = dynamic_cast<QHelpEvent*>(event);
+        if (helpEvent) {
+            QHeaderView* header = _ui->dataFrameTable->horizontalHeader();
+            const int col = header->logicalIndexAt(helpEvent->pos());
+
+            // column 0 is the UI-only row-number column, not part of the dataframe - real dataframe
+            // column i sits at view index i+1, so it has no column type of its own to show here.
+            const DataFrameQtModel* model = dataframeModel();
+            const DataFramePtr df = (model != nullptr && col > 0) ? model->dataFrame() : nullptr;
+            const DataFrameMetadataPtr metadata = df ? df->metadata() : nullptr;
+
+            if (metadata && metadata->columnTypesKnown()) {
+                QToolTip::showText(helpEvent->globalPos(), columnTypeToQString(metadata->columnType(col - 1)), header);
+            } else {
+                QToolTip::hideText();
+            }
+        }
+        return true;
+    }
+    return QFrame::eventFilter(obj, event);
+}
+
+/**
+ * Hookup model events and other things
+ * Should be called after model added in file controller
+ */
+void DataFrameTab::processModelAdded() {
+    const QItemSelectionModel* model = _ui->dataFrameTable->selectionModel();
+    if (model != nullptr) connect(model, &QItemSelectionModel::selectionChanged, this, &DataFrameTab::tableSelectionChanged);
+
+    const QAbstractItemModel* filterModel = _ui->filterTable->model();
+    if (filterModel != nullptr) connect(filterModel, &QAbstractItemModel::dataChanged, this, &DataFrameTab::applyRowFilter);
+}
+
+// resize filter
+void DataFrameTab::resizeAllFilterColumns() const {
+    QTableView* filter = _ui->filterTable;
+    // filterTable mirrors dataFrameTable's columns 1:1, including the row-number column at 0
+    for (int i = 0; i <= _columns; i++) {
+        int frameColWidth = _ui->dataFrameTable->columnWidth(i);
+        filter->setColumnWidth(i, frameColWidth);
+    }
+}
+
+void DataFrameTab::resizeSingleFilterColumn(int column, int oldSize, int newSize) const {
+    if (oldSize == newSize) return;
+
+    QTableView* filter = _ui->filterTable;
+    // filterTable mirrors dataFrameTable's columns 1:1, including the row-number column at 0
+    int frameColWidth = _ui->dataFrameTable->columnWidth(column);
+    filter->setColumnWidth(column, frameColWidth);
+}
+
+DataFrameTab::~DataFrameTab() {
+    delete _ui;
+}
+
+void DataFrameTab::setRows(size32 rows) const {
+    _ui->rowText->setText(thousandsSeparatorInt(rows));
+}
+
+static QString columnWidthKey(const std::string& tabName, int col) {
+    return QString("%1_%2").arg(QString::fromStdString(tabName)).arg(col);
+}
+
+void DataFrameTab::saveColumnWidths() const {
+    QSettings settings;
+    // the row-number column (view index 0) is not part of the dataframe, so it isn't persisted -
+    // real dataframe column i lives at view index i+1
+    for (int i = 0; i < _columns; ++i) {
+        int width = _ui->dataFrameTable->columnWidth(i + 1);
+        QString f = columnWidthKey(_tabName, i);
+        settings.setValue(f, width);
+    }
+    settings.sync();  // save to disk
+    logger->debug("Saved user specified column widths to settings");
+}
+
+// restore column widths from settings. User resized columns - we honor their choice
+void DataFrameTab::restoreUserModifiedColumnWidths() const {
+    QSettings settings;
+    for (int i = 0; i < _columns; ++i) {
+        QString f = columnWidthKey(_tabName, i);
+        QVariant value = settings.value(f);
+        if (value.isValid()) {
+            _ui->dataFrameTable->setColumnWidth(i + 1, value.toInt());
+        }
+    }
+    logger->debug("Restored user specified column widths from settings");
+}
+
+void DataFrameTab::setColumns(size32 cols) {
+    _columns = cols;
+    _ui->columnText->setText(thousandsSeparatorInt(cols));
+}
+
+void DataFrameTab::determineColumnWidths() const {
+    constexpr int padding = 26;
+    constexpr int rowNumberPadding = 26;
+
+    // adjust column size columns by width of column header and column data - whichever is wider
+    if (_ui->dataFrameTable->model()) {
+        const DataFrameQtModel* model = dataframeModel();
+        if (model != nullptr) {
+            const DataFramePtr df = model->dataFrame();
+            const QFontMetrics fm = _ui->dataFrameTable->fontMetrics();
+
+            // row-number column: wide enough for the largest row number that will be shown
+            const QString maxRowNumber = QString::number(df->rowCount());
+            _ui->dataFrameTable->setColumnWidth(ROWNUMBER_COLUMN, fm.horizontalAdvance(maxRowNumber) + rowNumberPadding);
+
+            for (size32 col = 0; col < df->columnCount(); ++col) {
+                const int viewCol = col + 1;  // real dataframe column col sits at view index col+1
+                QVariant headerValue = model->headerData(viewCol, Qt::Horizontal, Qt::DisplayRole);
+                int headerWidth = fm.averageCharWidth() * headerValue.toString().size() + padding;
+                int dataWidth = fm.averageCharWidth() * df->estimateColumnWidth(col) + padding;
+                _ui->dataFrameTable->setColumnWidth(viewCol, (std::max)(headerWidth, dataWidth));
+            }
+            resizeAllFilterColumns();  // this is needed
+        } else {
+            logger->error("No dataframe model so can't determine column widths");
+        }
+    }
+}
+
+// data frame shown in this Tab
+/**
+ *
+ * @return NO_ID id dataframe model not found
+ */
+Id DataFrameTab::dataframeId() const {
+    DataFrameQtModel* model = dataframeModel();
+    if (model == nullptr) {
+        logger->error("Dataframe has no model so no dataframe id found. Major bug.");
+        return NO_ID;
+    }
+    return model->dataFrame()->id();
+}
+
+// convenience method
+DataFrameQtModel* DataFrameTab::dataframeModel() const {
+    const DataFrameQtSortModel* model = sortModel();
+    if (model == nullptr) return nullptr;
+    return dynamic_cast<DataFrameQtModel*>(model->sourceModel());
+}
+
+// convenience method - the data table's model is always a DataFrameQtSortModel proxying a
+// DataFrameQtModel, so this dynamic_cast is repeated in every method that needs the proxy.
+DataFrameQtSortModel* DataFrameTab::sortModel() const {
+    return dynamic_cast<DataFrameQtSortModel*>(_ui->dataFrameTable->model());
+}
+
+// My hack to enable scrollTo to work (Qt 6.8). No need for timer
+// https://stackoverflow.com/questions/50989433/qtableviewscrollto-immediately-after-model-reset-and-after-some-delay
+/*
+ *For some reason, the view needs to enter the event loop after resetting the model
+ *(to handle some event(s)) before calling QTableView::scrollTo() in order for the latter to work
+ *properly. I remember encountering similar situations many times while using Qt.
+ */
+void DataFrameTab::initScrollTo(QTableView* view) {
+    if (_initScroll) {
+        // run once only
+        view->scrollToBottom();
+        view->scrollToTop();
+        _initScroll = false;
+    }
+}
+
+// DataFrameQtModel loads rows lazily in batches (see canFetchMore/fetchMore), so
+// model->index(row, ...) is invalid - and scrollTo() on it a silent no-op - for a row beyond
+// what has been fetched so far. Force-fetch up to the target row before jumping straight to it
+// (as opposed to scrolling incrementally, which triggers Qt's normal lazy-fetch-on-scroll).
+void DataFrameTab::ensureRowLoaded(QAbstractItemModel* model, size32 row) {
+    while (static_cast<size32>(model->rowCount()) <= row && model->canFetchMore(QModelIndex())) {
+        model->fetchMore(QModelIndex());
+    }
+}
+
+//----------------------------------------------------------
+// SLOTS
+//----------------------------------------------------------
+
+void DataFrameTab::tableSelectionChanged(const QItemSelection& selected, const QItemSelection& deselected) {
+    // add selected to our own list of selected, and remove deselected
+
+    if (selected.indexes().size() == 1) {
+        // copy selection to clipboard
+        QClipboard* clipboard = QApplication::clipboard();
+        QString data = selected.indexes().first().data().toString();
+        clipboard->setText(data);
+    }
+    // selection indexes are in the sorted/filtered proxy's coordinate space - map back to the
+    // source DataFrame's row/column, otherwise a sorted table reads the wrong cells below.
+    const DataFrameQtSortModel* proxyModel = sortModel();
+
+    if (proxyModel != nullptr) {
+        for (const QModelIndex& index : selected.indexes()) {
+            const QModelIndex sourceIndex = proxyModel->mapToSource(index);
+            // row number column excluded - it's UI-only, not a dataframe column, so CellPosition.x
+            // stores the real dataframe column index (source column shifted back by the row-number column)
+            if (sourceIndex.column() != ROWNUMBER_COLUMN) {
+                CellPosition p(sourceIndex.column() - 1, sourceIndex.row());
+                _selectedCells[p.hash()] = p;
+            }
+        }
+        // remove these
+        for (const QModelIndex& index : deselected.indexes()) {
+            const QModelIndex sourceIndex = proxyModel->mapToSource(index);
+            if (sourceIndex.column() == ROWNUMBER_COLUMN) continue;
+            _selectedCells.erase(CellPosition::generateHash(sourceIndex.column() - 1, sourceIndex.row()));
+        }
+
+        // mean, min, max, and so on
+        calculateSummaryFields();
+    }
+
+    if (_selectedCells.size() == 1) {
+        const DataFrameQtModel* model = dataframeModel();
+        if (model == nullptr) return;
+        ColumnSelectedMessage msg(model->dataFrame(), _selectedCells.begin()->second.x());
+        PubSub::instance()->publish(msg);
+    }
+}
+
+// mean, min, max etc
+void DataFrameTab::calculateSummaryFields() {
+    std::vector<double> valueList;
+    const DataFrameQtModel* m = dataframeModel();
+    if (m == nullptr) return;
+    const DataFramePtr df = m->dataFrame();
+
+    for (const auto& value : _selectedCells | std::views::values) {
+        const std::string_view cell = df->at(value.x(), value.y());
+
+        std::optional<double> val = strutil::parseNumber<double>(cell);
+        if (val.has_value()) valueList.push_back(val.value());
+    }
+    // now calculate summary details from list of numeric atoms
+    NumericStatistics stats;
+    selectedCellSummary(stats, valueList);
+
+    // update UI
+    updateSummaryFields(stats);
+}
+
+void DataFrameTab::updateSummaryFields(const NumericStatistics& stats) const {
+    if (stats.sum != DTP_DOUBLE_UNDEFINED)
+        _ui->sumText->setText(thousandsSeparator(stats.sum));
+    else
+        _ui->sumText->setText("-");
+
+    if (stats.min != DTP_DOUBLE_UNDEFINED)
+        _ui->minText->setText(thousandsSeparator(stats.min));
+    else
+        _ui->minText->setText("-");
+
+    if (stats.max != DTP_DOUBLE_UNDEFINED)
+        _ui->maxText->setText(thousandsSeparator(stats.max));
+    else
+        _ui->maxText->setText("-");
+
+    if (stats.mean != DTP_DOUBLE_UNDEFINED)
+        _ui->meanText->setText(thousandsSeparator(stats.mean));
+    else
+        _ui->meanText->setText("-");
+
+    if (stats.median != DTP_DOUBLE_UNDEFINED)
+        _ui->medianText->setText(thousandsSeparator(stats.median));
+    else
+        _ui->medianText->setText("-");
+}
+
+void DataFrameTab::navigateToStart() const {
+    QTableView* view = _ui->dataFrameTable;
+    view->scrollToTop();
+}
+
+void DataFrameTab::navigateToMiddle() {
+    QTableView* view = _ui->dataFrameTable;
+    const DataFrameQtModel* dfModel = dataframeModel();
+    if (dfModel == nullptr) return;
+
+    const size32 rows = dfModel->dataFrame()->rowCount();
+    QAbstractItemModel* model = _ui->dataFrameTable->model();
+
+    initScrollTo(view);
+
+    size32 middle = 0;
+    if (rows > MIN_ROWS_IN_DATA) middle = rows / 2;
+
+    ensureRowLoaded(model, middle);
+    // ensureRowLoaded() just drove a burst of beginInsertRows/endInsertRows batches - the view's
+    // row geometry/scrollbar range only catches up once it processes those queued layout events.
+    // Without pumping the event loop here, scrollTo() below computes its target position against
+    // the view's still-stale geometry (as of before this fetch) and lands near whatever was
+    // already laid out, not the true middle - same class of "scrollTo() needs the view to handle
+    // an event first" issue as initScrollTo() above works around for the very first navigation.
+    QApplication::processEvents();
+    view->scrollTo(model->index(middle, 0), QAbstractItemView::PositionAtCenter);
+}
+
+void DataFrameTab::navigateToEnd() const {
+    QTableView* view = _ui->dataFrameTable;
+    QAbstractItemModel* model = _ui->dataFrameTable->model();
+    auto dfModel = dataframeModel();
+    if (dfModel == nullptr) return;
+    const size32 rows = dfModel->dataFrame()->rowCount();
+
+    // scrollToBottom() only scrolls to the bottom of what's already fetched (see
+    // ensureRowLoaded), so force-fetch every row first or it stops at the first batch (~20000
+    // rows) for large dataframes.
+    if (rows > 0) ensureRowLoaded(model, rows - 1);
+    view->scrollToBottom();
+}
+
+void DataFrameTab::navigateToRandom() {
+    QTableView* view = _ui->dataFrameTable;
+    auto dfModel = dataframeModel();
+    if (dfModel == nullptr) return;
+    size32 rows = dfModel->dataFrame()->rowCount();
+    QAbstractItemModel* model = _ui->dataFrameTable->model();
+
+    initScrollTo(view);
+
+    size32 randomRow = 0;
+    if (rows > MIN_ROWS_IN_DATA) randomRow = randomSize32(rows);
+
+    if (rows - randomRow > MIN_ROWS_IN_DATA) {
+        ensureRowLoaded(model, randomRow);
+        view->scrollTo(model->index(static_cast<int>(randomRow), 0));
+    } else
+        view->scrollToBottom();
+}
+
+void DataFrameTab::navigateUp() const {
+    QTableView* view = _ui->dataFrameTable;
+    QAbstractItemModel* model = _ui->dataFrameTable->model();
+    if (model == nullptr) return;
+
+    int firstVisible = view->rowAt(0);
+    int scrollStep = 3;
+    int scrollTo = firstVisible - scrollStep;
+
+    if (scrollTo <= 0)
+        view->scrollToTop();
+    else
+        view->scrollTo(model->index(scrollTo, 0), QAbstractItemView::PositionAtTop);
+}
+
+void DataFrameTab::navigateDown() const {
+    QTableView* view = _ui->dataFrameTable;
+    QAbstractItemModel* model = _ui->dataFrameTable->model();
+    if (model == nullptr) return;
+
+    const int rows = model->rowCount();
+    if (rows == 0) return;
+
+    const int firstVisible = view->rowAt(0);
+    constexpr int scrollStep = 3;
+    const int scrollTo = firstVisible + scrollStep;
+
+    // past the last row there is no valid index to scroll to
+    if (scrollTo >= rows)
+        view->scrollToBottom();
+    else
+        view->scrollTo(model->index(scrollTo, 0), QAbstractItemView::PositionAtTop);
+}
+
+void DataFrameTab::applyQuickFilter() const {
+    applyQuickFilter(_ui->filterText->text().trimmed());
+}
+
+void DataFrameTab::applyQuickFilter(const QString& filter) const {
+    DataFrameQtSortModel* model = sortModel();
+    if (model == nullptr) return;
+
+    if (filter.trimmed().isEmpty())
+        model->setFilterRegularExpression(QRegularExpression());
+    else {
+        const QRegularExpression regex(filter, QRegularExpression::CaseInsensitiveOption);
+        model->setFilterRegularExpression(regex);
+    }
+}
+
+void DataFrameTab::applyRowFilter(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QVector<int>& roles) const {
+    QTableView* filterView = _ui->filterTable;
+    if (filterView == nullptr) return;
+
+    QAbstractItemModel* filterModel = filterView->model();
+    if (filterModel == nullptr) return;
+
+    // filter table ONLY has one row
+    assert(filterModel->rowCount() == 1);
+    assert(filterModel->columnCount() == _ui->dataFrameTable->model()->columnCount());
+
+    DataFrameQtSortModel* dataModel = sortModel();
+    if (dataModel) {
+        // dataChanged can span multiple columns (e.g. FilterQtModel::clearRow() reports the whole
+        // row in one signal) - update every column in range, not just topLeft's.
+        const QRegularExpression noFilter;
+        for (int col = topLeft.column(); col <= bottomRight.column(); col++) {
+            const QModelIndex index = filterModel->index(topLeft.row(), col);
+            const QString text = filterModel->data(index, Qt::DisplayRole).toString().trimmed();
+            // each column has its own pattern so the regex can't be hoisted, but blank ones needn't be compiled
+            if (text.isEmpty())
+                dataModel->setColumnFilter(col, noFilter);
+            else
+                dataModel->setColumnFilter(col, QRegularExpression(text, QRegularExpression::CaseInsensitiveOption));
+        }
+        resizeAllFilterColumns();
+    }
+}
+
+// filter scroll position should match data table position
+void DataFrameTab::handleDataHorizontalScroll(int position) const {
+    _ui->filterTable->horizontalScrollBar()->setValue(position);
+}
+
+void DataFrameTab::clearRowFilter() const {
+    // filter view
+    const QTableView* filterView = _ui->filterTable;
+    FilterQtModel* filterModel = dynamic_cast<FilterQtModel*>(filterView->model());
+    if (filterModel != nullptr) filterModel->clearRow();
+
+    // data view
+    DataFrameQtSortModel* dataModel = sortModel();
+    if (dataModel != nullptr) dataModel->clearFilter();
+}
+
+void DataFrameTab::clearQuickFilter() const {
+    _ui->filterText->clear();
+}
+
+QTableView* DataFrameTab::tableView() const {
+    return _ui->dataFrameTable;
+}
+
+QTableView* DataFrameTab::filterView() const {
+    return _ui->filterTable;
+}
+
+QLabel* DataFrameTab::rowLabel() const {
+    return _ui->rowText;
+}
+
+QLabel* DataFrameTab::columnLabel() const {
+    return _ui->columnText;
+}
+
+QLabel* DataFrameTab::sumLabel() const {
+    return _ui->sumText;
+}
+
+QLabel* DataFrameTab::minLabel() const {
+    return _ui->minText;
+}
+
+QLabel* DataFrameTab::maxLabel() const {
+    return _ui->maxText;
+}
+
+QLabel* DataFrameTab::meanLabel() const {
+    return _ui->meanText;
+}
+
+QLabel* DataFrameTab::medianLabel() const {
+    return _ui->medianText;
+}
+
+QLineEdit* DataFrameTab::quickFilterEdit() const {
+    return _ui->filterText;
+}
+
+const std::string& DataFrameTab::name() const {
+    return _tabName;
+}

@@ -1,0 +1,53 @@
+#ifndef DTP_WORKSPACETREEITEM_H
+#define DTP_WORKSPACETREEITEM_H
+#include <QTreeWidgetItem>
+
+#include "core/Id.h"
+#include "model/SingleReport.h"
+
+struct WorkspaceTreeData {
+    unsigned nodeId;
+    Id itemObjectId;
+    std::string name;
+};
+
+/**
+ * stores more data per node
+ */
+class WorkspaceTreeItem : public QTreeWidgetItem {
+    Id _itemObjectId;
+
+   public:
+    WorkspaceTreeItem() = default;
+
+    // forward every other QTreeWidgetItem constructor as-is - explicitly declaring
+    // WorkspaceTreeItem(const QTreeWidgetItem&) below hides the inherited copy-constructor
+    // signature, so it stays explicit rather than silently becoming a converting constructor.
+    using QTreeWidgetItem::QTreeWidgetItem;
+
+    explicit WorkspaceTreeItem(const QTreeWidgetItem& other);
+
+    ~WorkspaceTreeItem() override = default;
+
+    WorkspaceTreeData workSpaceData() const;
+
+    SingleReportPtr workSpaceReport() const;
+
+    void disableDrag();
+
+    void setWorkspaceData(unsigned nodeId, const Id& objectId);
+
+    void setWorkspaceReport(unsigned nodeId, const SingleReportPtr& report);
+
+    WorkspaceTreeItem(const WorkspaceTreeItem&) = delete;
+
+    WorkspaceTreeItem(WorkspaceTreeItem&&) = delete;
+
+    WorkspaceTreeItem& operator=(const WorkspaceTreeItem&) = delete;
+
+    WorkspaceTreeItem& operator=(WorkspaceTreeItem&&) = delete;
+};
+
+typedef WorkspaceTreeItem* WorkspaceTreeItemRawPtr;
+
+#endif

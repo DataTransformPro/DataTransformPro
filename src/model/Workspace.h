@@ -1,0 +1,109 @@
+#ifndef DTP_WORKSPACE_H
+#define DTP_WORKSPACE_H
+#include <map>
+
+#include "FileGroup.h"
+#include "convert/InputConversion.h"
+#include <filesystem>
+#include "core/Id.h"
+#include "dataframe/DataFrame.h"
+#include "dataframe/DataFrameLoader.h"
+
+// collect background thread results here and use pubsub to propagate to other UI elements in Qt thread
+class Workspace : public QObject, public ISubscriber {
+    Q_OBJECT
+    Id _id = generateId("w");
+    std::string _version = "1";
+    std::string _name = "My Workspace";
+    std::unordered_map<Id, DataFramePtr> _dataframes;
+    std::unordered_map<Id, FileGroupPtr> _fileGroups;
+    UserPreferenceListPtr _preferences = nullptr;  // optional
+    // loader for each file path, keyed by hashPath(). Doubles as the "already loading/loaded" check so the same file is not loaded twice
+    std::unordered_map<size64, std::shared_ptr<DataFrameLoader>> _loaders;
+
+    std::string _lastDirectory = "";
+
+   public:
+    inline static const char* FILE_EXTENSION = ".wk";
+
+    Workspace();
+
+    explicit Workspace(const std::string& name);
+
+    Workspace(const Id& id, const std::string& name);
+
+    ~Workspace() override;
+
+    void addDataFrame(const DataFramePtr& df);
+
+    void addFileGroup(const FileGroupPtr& fg);
+
+    void deleteFileGroup(const Id& groupId);
+
+    void mergePreferences(const UserPreferenceListPtr& globalPrefs);
+
+    static std::shared_ptr<Workspace> load(const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs);
+
+    void loadWorkspaceDataFrame(const nlohmann::json& dfJson, const UserPreferenceListPtr& globalPrefs);
+
+    static DataFrameMetadataPtr loadDataFrameMetadata(const nlohmann::json& dfJson);
+
+    void loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
+                          const std::string& delim, const UserPreferenceListPtr& globalPrefs = nullptr);
+
+    DataFramePtr getDataFrameByName(const std::string& name) const;
+
+    DataFramePtr getDataFrame(const Id& id) const;
+
+    DataFrameLoaderPtr loader(const DataFramePtr& df) const;
+
+    DataFrameVectorPtr allDataFrames() const;
+
+    FileGroupVector allGroups() const;
+
+    int groupCount() const;
+
+    int dataFrameCount() const;
+
+    void removeDataFrame(const Id& id);
+
+    void rename(const std::string& newName);
+
+    const Id& id() const;
+
+    const std::string& version() const;
+
+    const std::string& name() const;
+
+    const std::string& lastDirectory() const;
+
+    void updateLastDirectory(const std::string& directory);
+
+    std::filesystem::path save(const std::filesystem::path& path);
+
+    FileGroupPtr getFileGroup(const Id& id) const;
+
+    UserPreferenceListPtr preferences() const;
+
+    void handleMessage(Message* msg) override;
+
+    Workspace(const Workspace&) = delete;
+
+    Workspace(Workspace&&) = delete;
+
+    Workspace& operator=(const Workspace&) = delete;
+
+    Workspace& operator=(Workspace&&) = delete;
+
+   private:
+    void initSubscribers();
+
+    void initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaData, const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs,
+                        const InputConversionPtr& conversion);
+
+    static size64 hashPath(const std::filesystem::path& path);
+};
+
+using WorkspacePtr = std::shared_ptr<Workspace>;
+
+#endif

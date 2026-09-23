@@ -1,0 +1,13 @@
+<RCC>
+  <qresource prefix="/image">
+    <file>document.png</file>
+    <file>files-and-folders.png</file>
+    <file>folder.png</file>
+    <file>group.png</file>
+    <file>paper.png</file>
+    <file>dataframes.png</file>
+    <file>dtp.qss</file>
+    <file>dark.qss</file>
+    <file>light.qss</file>
+  </qresource>
+</RCC>

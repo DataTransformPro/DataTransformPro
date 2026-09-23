@@ -1,0 +1,282 @@
+#include "StatisticsThread.h"
+
+#include "core/StrUtil.h"
+#include "io/Directory.h"
+#include "math/CategoryAlgorithm.h"
+#include "math/DateAlgorithm.h"
+#include "math/KernelDensityEstimator.h"
+#include "math/MaxAlgorithm.h"
+#include "math/MeanAlgorithm.h"
+#include "math/MedianAlgorithm.h"
+#include "math/MinAlgorithm.h"
+#include "math/StringAlgorithm.h"
+#include "math/SumAlgorithm.h"
+#include "math/Hash.h"
+#include "math/KernelDensityAlgorithm.h"
+#include "math/Rand.h"
+#include <iostream>
+#include <memory>
+#include <spdlog/sinks/basic_file_sink.h>
+
+static auto logger = spdlog::basic_logger_mt("StatisticsThread", LOG_FILE());
+
+// constructor executes in the old thread
+StatisticsThread::StatisticsThread(const DataFramePtr& df, size64 column) : _dataframe(df), _column(column) {
+    _id = id(_dataframe, _column);
+    logger->info("StatisticsThread {} - start: {} - {}", _id, _dataframe->name(), _column);
+}
+
+StatisticsThread::~StatisticsThread() {
+    if (isRunning()) {
+        kill();
+        logger->debug("StatisticsThread {} still running - cancel requested, waiting for cooperative shutdown", _id);
+        if (!wait(5000)) {
+            logger->error("StatisticsThread {} did not stop within 5s of cancel request; continuing to wait rather than terminate()", _id);
+            wait();
+        }
+        logger->info("StatisticsThread {} - destroy OK after wait", _id);
+    } else
+        logger->info("StatisticsThread {} - destroy OK", _id);
+}
+
+size32 StatisticsThread::id() const {
+    return _id;
+}
+
+void StatisticsThread::kill() {
+    _terminateRequested.store(true, std::memory_order_relaxed);
+}
+
+size32 StatisticsThread::id(const DataFramePtr& df, size64 column) {
+    return generateHash(df->id().c_str()) ^ (column * 9127011);
+}
+
+/**
+ *  does not need to be performant, just no collisions, ever
+ * @param dataframeId
+ * @param column
+ * @return
+ */
+Id StatisticsThread::id(const Id& dataframeId, size64 column) {
+    return dataframeId + "-" + std::to_string(column);
+}
+
+// runs in new thread
+void StatisticsThread::run() {
+    // Wait for metadata to be attached AND fully written. A non-null DataFrameMetadataPtr
+    // only proves the loader has attached a metadata object (done up front, before the load
+    // thread even starts) - it says nothing about whether DataFrameDataThread has finished
+    // writing column types/converters into it. isReady() is the actual completion signal,
+    // set by DataFrameDataThread::run() via DataFrameMetadata::markReady() - see the class
+    // comment in DataFrameMetadata.h.
+    DataFrameMetadataPtr meta = _dataframe->metadata();
+
+    bool loggedWait = false;
+    while (meta == nullptr || !meta->isReady()) {
+        // a failed/cancelled load never calls markReady(); honour cancellation so destructors don't block
+        if (_terminateRequested.load(std::memory_order_relaxed)) return;
+        msleep(20);
+        meta = _dataframe->metadata();
+        if (!loggedWait) {  // polls every 20ms - log once, not on every pass
+            logger->debug("StatisticsThread {} waiting for metadata to load...", _id);
+            loggedWait = true;
+        }
+    }
+    ColumnType type = meta->columnType(_column);
+    logger->info("column type {}", std::to_string(type));
+    if (type == integerColumn || type == realColumn)
+        runNumeric();
+    else if (type == characterColumn)
+        runString();
+    else if (type == categoryColumn)
+        runCategory(meta);
+    else if (type == dateColumn)
+        runDate();
+    else if (type == unknownColumn) {
+        logger->error("StatisticsThread {} will do nothing for unknown column {} in dataframe {}", _id, _column, _dataframe->name());
+    } else {
+        // boolean and mixed columns have no statistics yet
+        logger->debug("StatisticsThread {} has no statistics for the type of column {} in dataframe {}", _id, _column, _dataframe->name());
+    }
+    quit();
+}
+
+// Creates and initialises the statistics object for this column, runs compute(stats) and, if it
+// returns true, emits complete(). compute returns false when it was cancelled or could not produce
+// statistics. Exceptions are logged here so a failing column never takes the thread down.
+template <typename StatsT, typename Compute>
+void StatisticsThread::runWithStats(const char* kind, Compute&& compute) {
+    try {
+        const std::shared_ptr<StatsT> stats = std::make_shared<StatsT>();
+        stats->dataframe = _dataframe->id();
+        stats->column = _column;
+        stats->columnName = _dataframe->columnName(_column);
+        stats->naCount = 0;
+
+        if (!compute(stats)) return;
+
+        emit complete(stats);
+        logger->info("StatisticsThread {} completed for {} column {} - {}", _id, kind, _dataframe->name(), _column);
+    } catch (const std::exception& e) {
+        logger->error("Failed to process {} dataframe {} column: {} - {}", kind, _dataframe->name(), _column, e.what());
+    } catch (...) {
+        logger->error("Unexpected error. Failed to process {} dataframe {} column: {}", kind, _dataframe->name(), _column);
+    }
+}
+
+void StatisticsThread::runNumeric() {
+    logger->info("runNumeric started");
+    runWithStats<NumericStatistics>("numeric", [this](const NumericStatisticsPtr& stats) {
+        MeanAlgorithm meanAlgorithm;
+        MinAlgorithm minAlgorithm;
+        MaxAlgorithm maxAlgorithm;
+        MedianAlgorithm medianAlgorithm;
+        SumAlgorithm sumAlgorithm;
+        KernelDensityAlgorithm kdeAlgorithm;
+
+        size32 sampleSize = 256;  // 256 data points for prob density function calculation
+        size64 rows = _dataframe->rowCount();
+        const ColumnType cellType = _dataframe->metadata()->columnType(_column);
+
+        // small dataframes feed every row to the KDE; large ones only a random sample of about sampleSize rows
+        const double probRowSampled = rows < sampleSize ? 1.0 : sampleSize / static_cast<double>(rows);
+        for (size64 i = 0; i < rows; i++) {
+            const std::string_view cell = _dataframe->at(_column, i);
+
+            // parse once and feed the value to every algorithm. cellType is always integerColumn or
+            // realColumn here - run() only dispatches to runNumeric() for those two types
+            if (const std::optional<double> val = parseNumericCell(cellType, cell)) {
+                meanAlgorithm.process(*val);
+                minAlgorithm.process(*val);
+                maxAlgorithm.process(*val);
+                medianAlgorithm.process(*val);
+                sumAlgorithm.process(*val);
+                if (rows < sampleSize || randomProbability() < probRowSampled) kdeAlgorithm.process(*val);
+            }
+            if (_terminateRequested.load(std::memory_order_relaxed)) return false;
+            if (cell == NA_DEFAULT) stats->naCount += 1;  // TODO handle configurable NA
+        }
+        meanAlgorithm.calculate();
+        minAlgorithm.calculate();
+        maxAlgorithm.calculate();
+        medianAlgorithm.calculate();
+        sumAlgorithm.calculate();
+        kdeAlgorithm.calculate();
+
+        stats->n = rows;
+        if (sumAlgorithm.valid()) stats->sum = sumAlgorithm.result();
+        if (minAlgorithm.valid()) stats->min = minAlgorithm.result();
+        if (maxAlgorithm.valid()) stats->max = maxAlgorithm.result();
+        if (meanAlgorithm.valid()) stats->mean = meanAlgorithm.result();
+        if (medianAlgorithm.valid()) stats->median = medianAlgorithm.result();
+        if (kdeAlgorithm.valid()) stats->kde = kdeAlgorithm.result();
+        return true;
+    });
+}
+
+void StatisticsThread::runString() {
+    runWithStats<StringStatistics>("string", [this](const StringStatisticsPtr& stats) {
+        const size64 rows = _dataframe->rowCount();
+        StringAlgorithm stringAlgorithm;
+        stringAlgorithm.setRows(rows);
+
+        for (size64 i = 0; i < rows; i++) {
+            // every row of small dataframe
+            const std::string_view cell = _dataframe->at(_column, i);
+            stringAlgorithm.process(cell);
+            if (_terminateRequested.load(std::memory_order_relaxed)) return false;
+            if (cell == NA_DEFAULT) stats->naCount += 1;  // TODO handle configurable NA
+        }
+
+        stringAlgorithm.calculate();  // find top values
+
+        stats->n = rows;
+        stats->shortest = stringAlgorithm.shortest();
+        stats->longest = stringAlgorithm.longest();
+        stats->emptyCount = stringAlgorithm.emptyCount();
+        stats->commonValues.assign(stringAlgorithm.commonValues().begin(), stringAlgorithm.commonValues().end());
+        return true;
+    });
+}
+
+void StatisticsThread::runDate() {
+    runWithStats<DateStatistics>("date", [this](const DateStatisticsPtr& stats) {
+        DateAlgorithm dateAlgorithm;
+
+        const size64 rows = _dataframe->rowCount();
+
+        for (size64 i = 0; i < rows; i++) {
+            // every row of small dataframe
+            const std::string_view cell = _dataframe->at(_column, i);
+
+            if (cell == NA_DEFAULT) {  // TODO handle configurable NA
+                stats->naCount += 1;
+            } else {
+                // TODO cache dates?????
+                const QString qstr = QString::fromUtf8(cell.data(), cell.size());
+                const QDateTime dt = QDateTime::fromString(qstr, Qt::ISODate);  // TODO parser get date string format
+                dateAlgorithm.process(dt);
+            }
+            if (_terminateRequested.load(std::memory_order_relaxed)) return false;
+        }
+
+        dateAlgorithm.calculate();  // find top values
+
+        stats->n = rows;
+        stats->oldestDate = dateAlgorithm.oldest();
+        stats->newestDate = dateAlgorithm.newest();
+        return true;
+    });
+}
+
+void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
+    runWithStats<CategoryStatistics>("category", [this, &meta](const CategoryStatisticsPtr& stats) {
+        const std::optional<const CategoryPtr> category = meta->columnCategory(_column);
+        if (!category.has_value()) {
+            logger->error("StatisticsThread failed to start for {} dataframe category column: {} - column not a category.", _dataframe->name(), _column);
+            return false;
+        }
+        CategoryAlgorithm algo(*category);
+
+        const size64 rows = _dataframe->rowCount();
+
+        for (size64 i = 0; i < rows; i++) {
+            // every row of small dataframe
+            const std::string_view cell = _dataframe->at(_column, i);
+            algo.process(static_cast<size16>((*category)->getIndex(cell)));
+            if (cell == NA_DEFAULT) stats->naCount += 1;
+            if (_terminateRequested.load(std::memory_order_relaxed)) return false;
+        }
+
+        algo.calculate();  // find top values
+
+        assert(algo.rows() == rows);
+        stats->n = rows;
+        std::vector<StringCount> labelCounts = algo.labelCounts();
+
+        for (auto const& c : labelCounts) {
+            stats->labelCounts.push_back(c.count.value_or(0));
+            stats->labels.push_back(c.value);
+        }
+
+        std::vector<StringPercentage> labelPercent = algo.labelPercentages();
+        for (auto const& p : labelPercent) {
+            stats->labelPercentages.push_back(p.count.value_or(0));
+        }
+        return true;
+    });
+}
+
+std::optional<double> StatisticsThread::parseNumericCell(ColumnType cellType, std::string_view cell) {
+    switch (cellType) {
+        case integerColumn: {
+            const std::optional<int> val = strutil::parseNumber<int>(cell);
+            if (val.has_value()) return static_cast<double>(*val);
+            return std::nullopt;
+        }
+        case realColumn:
+            return strutil::parseNumber<double>(cell);
+        default:
+            return std::nullopt;
+    }
+}
