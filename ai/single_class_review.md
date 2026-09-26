@@ -155,6 +155,11 @@ section K.
   is indirection with no value. (`MemoryMap::valueAt` → `cellRange`, removed.)
 - Do not flag an abstraction merely because it could theoretically be simplified. Establish that
   it adds no useful semantics, validation, ownership, or future contract.
+- Any time a derived class overrides one overload of a function but the base has
+  other overloads of the same name that should stay callable, add a `using Base::functionName;`
+  in the derived class. Declaring one overload in a derived class hides *all* base overloads of
+  that name, not just the one being overridden (`TypedColumnConverter::transformCell` and its
+  concrete subclasses).
 
 ## E. Hot Paths and Allocation
 
