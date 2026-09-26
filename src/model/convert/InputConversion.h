@@ -10,11 +10,17 @@ class InputConversion {
 
    public:
     InputConversion() = default;
+
     ~InputConversion() = default;
+
     InputConversion(const InputConversion&) = default;
+
     InputConversion(InputConversion&&) noexcept = default;
+
     InputConversion& operator=(const InputConversion&) = default;
+
     InputConversion& operator=(InputConversion&&) noexcept = default;
+
     bool operator==(const InputConversion& other) const;
 
     bool empty() const;

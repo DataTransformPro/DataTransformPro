@@ -57,3 +57,13 @@ ColumnConverterPtr ColumnConverter::load(const nlohmann::json& json) {
     logger->warn("Unknown converter type: {} resulted in no converter created", type);
     return nullptr;
 }
+
+const std::string& ColumnConverter::columnName() const
+{
+    return _columnName;
+}
+
+unsigned ColumnConverter::columnIndex() const
+{
+    return _columnIndex;
+}

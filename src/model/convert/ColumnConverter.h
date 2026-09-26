@@ -36,13 +36,9 @@ class ColumnConverter {
     ColumnConverter(const std::string& columnName, unsigned columnIndex);
     virtual ~ColumnConverter() = default;
 
-    const std::string& columnName() const {
-        return _columnName;
-    }
+    const std::string& columnName() const;
 
-    unsigned columnIndex() const {
-        return _columnIndex;
-    }
+    unsigned columnIndex() const;
 
     virtual void save(nlohmann::ordered_json& json) const = 0;
 
