@@ -145,6 +145,10 @@ void DelimiterAnalyzer::findCandidates(size32 expectedFreqDelim) {
             _delimiters.push_back(DELIM_TAB);
         }
     }
+    else if (_delimiters.empty()) {
+        //single column file with no field delimiters - assume CSV
+        _delimiters.push_back(DELIM_COMMA);
+    }
 }
 
 void DelimiterAnalyzer::setDelimiter(char c) {
