@@ -294,5 +294,17 @@ TEST_CASE("analyzeSimply - header-only input does not underflow", "[DelimiterAna
     DelimiterAnalyzer da(data);
     da.analyzeSimply(true);
 
+    REQUIRE(da.isEmptyFile());
+    REQUIRE(da.delimiters().empty());
+}
+
+TEST_CASE("analyzeFully - header-only input does not underflow", "[DelimiterAnalyzer]") {
+    std::vector<std::string> data;
+    data.push_back(std::string("name,age,colour"));
+
+    DelimiterAnalyzer da(data);
+    da.analyzeFully(true);
+
+    REQUIRE(da.isEmptyFile());
     REQUIRE(da.delimiters().empty());
 }

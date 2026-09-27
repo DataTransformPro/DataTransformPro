@@ -4,8 +4,11 @@
 #include "core/StrUtil.h"
 #include "model/dataframe/ColumnTypeAtomVisitor.h"
 #include "model/dataframe/Tokenizer.h"
+#include "spdlog/sinks/basic_file_sink.h"
 
 namespace dtp {
+
+static auto logger = spdlog::basic_logger_mt("DelimiterAnalyzer", LOG_FILE());
 
 static constexpr int GUESS_COLUMN_COUNT = 1000;
 
@@ -41,9 +44,15 @@ void DelimiterAnalyzer::analyzeSimply(bool hasHeader) {
  * Get field types
  */
 void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
+    _hasHeader = hasHeader;
     resetState();
     if (_lines.empty()) return;
 
+    if (hasHeader && _lines.size() == 1) {
+        //empty file
+        logger->warn("Empty file with header - column names only, so nothing to analyze");
+        return;
+    }
     // frequency counting runs over the full sample, header line included - the header is only
     // stripped afterwards, below, once (unlike analyzeSimply, which strips it before counting)
     for (const std::string& line : _lines) {
@@ -54,7 +63,7 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
 
     // header processing - header is skipped, not erased, so _lines stays intact for repeat analysis
     size_t start = 0;
-    if (hasHeader && !_delimiters.empty()) {
+    if (_hasHeader && !_delimiters.empty()) {
         _firstLine = parseCSVLine(_lines.front(), _delimiters.front());
         start = 1;
     }
@@ -93,6 +102,12 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
     for (size32 col = 0; col < _columns.size(); col++) {
         _columns[col] = visitor.columnType(col);
     }
+}
+
+bool DelimiterAnalyzer::isEmptyFile() const {
+    if (_hasHeader)
+        return _lines.size() == 1;
+    return _lines.empty();
 }
 
 // single column of data from sample

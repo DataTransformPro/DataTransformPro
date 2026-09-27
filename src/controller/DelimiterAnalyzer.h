@@ -25,6 +25,7 @@ class DelimiterAnalyzer {
     std::unordered_map<size32, std::set<std::string>> _dateColumns;  // column -> date time
     std::map<char, int> _frequency;
     std::vector<ColumnType> _columns;
+    bool _hasHeader = true;
     std::string _fileExtension;  // sans .
 
    public:
@@ -44,6 +45,8 @@ class DelimiterAnalyzer {
     std::string chosenDelimiter() const;
 
     bool isDateColumn(size32 col) const;
+
+    bool isEmptyFile() const;
 
     std::vector<std::string> columnDateFormats(size32 col) const;
 

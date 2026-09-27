@@ -21,6 +21,8 @@
 #include "qt/tab/TabUtil.h"
 #include "spdlog/fmt/bundled/chrono.h"
 
+#include <QMessageBox>
+
 namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("FileController", LOG_FILE());
@@ -133,12 +135,17 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
     DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(std::move(sample));
     analyzer->analyzeFully();
 
-    FieldAnalyzerDialog dialog(analyzer);
-    if (dialog.exec() == QDialog::Accepted) {
-        InputConversionPtr conv = dialog.results();
-        std::vector<ColumnType> userTypeSelection = dialog.outputTypes();
-        std::string delim = dialog.delimiter();
-        doLoadNewDataFrame(path, conv, globalPrefs, userTypeSelection, delim);
+    if (analyzer->isEmptyFile()) {
+        QMessageBox::warning(_parent, "Empty File", QString("Data file %1 was empty. File load aborted.").arg(path.string().c_str()));
+    }
+    else {
+        FieldAnalyzerDialog dialog(analyzer);
+        if (dialog.exec() == QDialog::Accepted) {
+            InputConversionPtr conv = dialog.results();
+            std::vector<ColumnType> userTypeSelection = dialog.outputTypes();
+            std::string delim = dialog.delimiter();
+            doLoadNewDataFrame(path, conv, globalPrefs, userTypeSelection, delim);
+        }
     }
 }
 
