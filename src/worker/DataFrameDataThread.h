@@ -48,9 +48,6 @@ class DataFrameDataThread : public QThread {
 
    signals:
     void complete(const DataFramePtr& details);
-
-   private:
-    // void loadAllRows();
 };
 
 #endif
