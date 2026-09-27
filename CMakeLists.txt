@@ -445,6 +445,7 @@ add_executable(UnitTests
         test/model/dataframe/DataFrameTest.cpp
         test/model/dataframe/ColumnStatisticsTest.cpp
         test/model/dataframe/RowTest.cpp
+        test/model/dataframe/ColumnTest.cpp
         test/model/dataframe/NumericRowVisitorTest.cpp
         test/model/dataframe/ConversionTest.cpp
         test/model/dataframe/TokenizerTest.cpp
@@ -478,6 +479,7 @@ add_executable(UnitTests
         test/math/StringAlgorithmTest.cpp
         test/math/SingleAlgorithmTest.cpp
         test/controller/DelimiterAnalyzerTest.cpp
+        test/controller/FileControllerTest.cpp
         test/model/FileGroupTest.cpp
         test/model/convert/DateColumnConverterTest.cpp
         test/model/convert/InputMappingTest.cpp
@@ -485,12 +487,14 @@ add_executable(UnitTests
         test/core/DateParserTest.cpp
         test/model/convert/InputConversionTest.cpp
         test/model/convert/BooleanColumnConverterTest.cpp
+        test/model/convert/NAColumnConverterTest.cpp
         test/model/convert/NumericColumnConverterTest.cpp
         test/model/dataframe/CategoryTest.cpp
         test/model/convert/CategoryColumnConverterTest.cpp
         test/math/CategoryAlgorithmTest.cpp
         test/math/MathFunctionTest.cpp
         test/math/RandTest.cpp
+        test/math/CountedItemTest.cpp
         test/model/UserPreferenceTest.cpp
         test/model/UserPreferenceListTest.cpp
         test/model/SingleReportTest.cpp
