@@ -220,3 +220,204 @@ TEST_CASE("header with an embedded, non-wrapping quote is not corrupted", "[Memo
     REQUIRE(columnsNames[1] == "say \"hi\" now");
     REQUIRE(columnsNames[2] == "age");
 }
+
+TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    const bool loaded = map.loadFile(testDataPath("does_not_exist.csv"));
+
+    REQUIRE_FALSE(loaded);
+    REQUIRE(map.rowCount() == 0);
+    REQUIRE(map.columnCount() == 0);
+}
+
+// data/empty.csv is a header-only file (the small.csv header with no data rows), not a
+// zero-byte file. columnCount() (_maxColumns) is only ever updated in the per-data-row loop
+// in buildIndexes(), which never runs here - so columnCount() reports 0 even though the header
+// itself names 3 columns. Documenting that quirk here rather than treating it as "the obvious"
+// behaviour, since columnNames().size() and columnCount() disagree for a header-only file.
+TEST_CASE("loadFile on a header-only file", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    const bool loaded = map.loadFile(testDataPath("empty.csv"));
+
+    REQUIRE(loaded);
+    REQUIRE(map.rowCount() == 0);
+    REQUIRE(map.columnCount() == 3);
+    REQUIRE(map.columnNames() == std::vector<std::string>{"name", "age", "value"});
+}
+
+TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet enabled)", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    REQUIRE_FALSE(map.isDirty());
+}
+
+TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    REQUIRE(map.columnName(0) == "name");
+    REQUIRE(map.columnName(99).empty());
+}
+
+TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    REQUIRE(map.at(0, 99).empty());
+    REQUIRE(map.at(99, 0).empty());
+    REQUIRE(map.at2(99, 0).isEmpty());
+}
+
+TEST_CASE("at2 returns the same content as at, as a QString", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    REQUIRE(map.at2(0, 0) == QString("\"serge\""));
+    REQUIRE(map.at2(1, 0) == QString("58"));
+}
+
+TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    std::vector<std::string_view> row{"leftover"};
+    REQUIRE_FALSE(map.row(row, 99));
+    // row is still cleared even though the lookup failed
+    REQUIRE(row.empty());
+}
+
+TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    RowPtr row = std::make_shared<Row>();
+    REQUIRE_FALSE(map.row(row, 99));
+}
+
+TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("small.csv"));
+
+    // column 2 ("value"): "45.2", "11", "431.123" - widest is "431.123" (7 chars)
+    REQUIRE(map.estimateColumnWidth(2) == 7);
+}
+
+TEST_CASE("estimateColumnWidth is 0 for an empty file", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    map.loadFile(testDataPath("empty.csv"));
+
+    REQUIRE(map.estimateColumnWidth(0) == 0);
+}
+
+TEST_CASE("read a tab-delimited file", "[MemoryMap]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 5;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter("\t");
+
+    MemoryMap map(prefList, meta);
+    const bool loaded = map.loadFile(testDataPath("sample_1.tsv"));
+
+    REQUIRE(loaded);
+    REQUIRE(map.columnCount() == expectedColumns);
+    std::vector<std::string> columnNames = map.columnNames();
+    REQUIRE(columnNames[0] == "Hugo_Symbol");
+    REQUIRE(columnNames[4] == "bcr_patient_barcode");
+    REQUIRE(map.at(0, 0) == "TP53");
+}
+
+TEST_CASE("serializeFieldStd leaves a plain value unchanged", "[MemoryMap][serializeFieldStd]") {
+    std::string value = "hello";
+    serializeFieldStd(value);
+    REQUIRE(value == "hello");
+}
+
+TEST_CASE("serializeFieldStd quotes a value containing a comma", "[MemoryMap][serializeFieldStd]") {
+    std::string value = "a,b";
+    serializeFieldStd(value);
+    REQUIRE(value == "\"a,b\"");
+}
+
+TEST_CASE("serializeFieldStd quotes and doubles an embedded double quote", "[MemoryMap][serializeFieldStd]") {
+    std::string value = "say \"hi\"";
+    serializeFieldStd(value);
+    REQUIRE(value == "\"say \"\"hi\"\"\"");
+}
+
+TEST_CASE("serializeFieldStd quotes a value containing CR or LF", "[MemoryMap][serializeFieldStd]") {
+    std::string withLf = "line1\nline2";
+    serializeFieldStd(withLf);
+    REQUIRE(withLf == "\"line1\nline2\"");
+
+    std::string withCr = "line1\rline2";
+    serializeFieldStd(withCr);
+    REQUIRE(withCr == "\"line1\rline2\"");
+}
+
+TEST_CASE("serializeFieldStd leaves an empty value unchanged", "[MemoryMap][serializeFieldStd]") {
+    std::string value;
+    serializeFieldStd(value);
+    REQUIRE(value.empty());
+}

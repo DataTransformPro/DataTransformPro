@@ -344,7 +344,11 @@ size64 MemoryMap::rowCount() const {
 }
 
 size64 MemoryMap::columnCount() const {
-    return _maxColumns;
+    // if we have data rows _maxColumns is non-zero
+    if (_maxColumns > 0) return _maxColumns;
+
+    //empty file with no data
+    return _columns.size();
 }
 
 // Cell access requires no delimiter scanning — O(1).
