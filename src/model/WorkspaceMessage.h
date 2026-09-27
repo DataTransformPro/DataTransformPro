@@ -4,6 +4,8 @@
 #include "core/Message.h"
 #include "core/MessageTypes.h"
 
+namespace dtp {
+
 class WorkspaceMessage : public Message {
     std::shared_ptr<Workspace> _workspace;
 
@@ -93,5 +95,7 @@ class WorkspaceCreatedMessage : public WorkspaceMessage {
 
     WorkspaceCreatedMessage& operator=(WorkspaceCreatedMessage&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

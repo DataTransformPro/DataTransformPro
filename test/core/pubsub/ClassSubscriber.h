@@ -5,6 +5,8 @@
 #include "core/ISubscriber.h"
 #include "core/Message.h"
 
+namespace dtp {
+
 class ClassSubscriber : public ISubscriber {
    public:
     ClassSubscriber() = default;
@@ -21,5 +23,7 @@ class ClassSubscriber : public ISubscriber {
 
     void processNumber(NumberMessage* m);
 };
+
+}  // namespace dtp
 
 #endif

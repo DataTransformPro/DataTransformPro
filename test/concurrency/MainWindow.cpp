@@ -2,6 +2,8 @@
 
 #include "ThreadController.h"
 
+namespace dtp {
+
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     _runButton = new QPushButton("Spawn Worker", this);
     _runButton->move(10, 10);
@@ -20,3 +22,5 @@ void MainWindow::spawnWorker() {
 void MainWindow::killWorker() {
     _controller.killWorker();
 }
+
+}  // namespace dtp

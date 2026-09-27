@@ -13,6 +13,8 @@ class FieldDelimiterDialog;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class FieldDelimiterDialog : public QDialog {
     Q_OBJECT
     Ui::FieldDelimiterDialog* _ui;
@@ -39,5 +41,7 @@ class FieldDelimiterDialog : public QDialog {
 
     FieldDelimiterDialog& operator=(FieldDelimiterDialog&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <locale>  // tolower
 
+namespace dtp {
+
 constexpr std::string_view DIR_DTP = ".DataTransformPro";
 
 constexpr std::string_view DIR_WORKSPACE = "workspace";
@@ -58,5 +60,7 @@ const std::string& FATAL_ERROR_LOG_FILE();
 // relaunched --crash-report process (main.cpp) resolves and appends it to FATAL_ERROR_LOG_FILE(),
 // then deletes it.
 const std::string& CRASH_RAW_DUMP_FILE();
+
+}  // namespace dtp
 
 #endif

@@ -8,6 +8,8 @@
 #include "core/Global.h"
 #include "model/convert/InputConversion.h"
 
+namespace dtp {
+
 struct RowStats {
     size32 rows = 0;
     size32 rowBytes = 0;
@@ -59,5 +61,7 @@ class DataFrameLoader : public QObject {
 };
 
 using DataFrameLoaderPtr = std::shared_ptr<DataFrameLoader>;
+
+}  // namespace dtp
 
 #endif

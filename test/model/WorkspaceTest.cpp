@@ -12,6 +12,8 @@
 #include "../helper/ScopedFileCleanup.h"
 #include "model/convert/DateColumnConverter.h"
 
+using namespace dtp;
+
 namespace {
 // returns false on timeout so callers can REQUIRE completion
 bool waitForCompletion(DataFrameLoader& loader, int maxWaitMs = 5000) {

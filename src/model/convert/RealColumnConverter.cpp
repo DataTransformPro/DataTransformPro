@@ -2,6 +2,8 @@
 
 #include <charconv>
 
+namespace dtp {
+
 RealColumnConverter::RealColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
 }
 
@@ -44,3 +46,5 @@ RealColumnConverterPtr RealColumnConverter::loadInstance(const nlohmann::json& j
     RealColumnConverterPtr converter = std::make_shared<RealColumnConverter>(columnName, index);
     return converter;
 }
+
+}  // namespace dtp

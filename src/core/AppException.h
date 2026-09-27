@@ -6,6 +6,8 @@
 
 #include "core/Format.h"
 
+namespace dtp {
+
 // common base for the simple message-carrying exceptions
 class AppException : public std::exception {
     std::string _message;
@@ -35,5 +37,7 @@ class AppException : public std::exception {
         return _message.c_str();
     }
 };
+
+}  // namespace dtp
 
 #endif

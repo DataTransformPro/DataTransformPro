@@ -1,6 +1,8 @@
 #include "FastParser.h"
 #include "core/Global.h"
 
+namespace dtp {
+
 namespace csv {
 
 namespace {
@@ -68,3 +70,5 @@ size64 parseLine(std::span<const unsigned char> map, size64 pos, char delimiter,
 }
 
 }  // namespace csv
+
+}  // namespace dtp

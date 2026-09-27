@@ -4,6 +4,8 @@
 
 #include <limits>
 
+namespace dtp {
+
 // UNDEFINED
 constexpr double DTP_DOUBLE_UNDEFINED = std::numeric_limits<double>::infinity();
 
@@ -50,5 +52,7 @@ constexpr int8_t DTP_BYTE_MAX = std::numeric_limits<int8_t>::max();
 constexpr int8_t DTP_BYTE_MIN = std::numeric_limits<int8_t>::lowest();
 
 double roundTo(double value, double precision = 0.1);
+
+}  // namespace dtp
 
 #endif

@@ -2,6 +2,8 @@
 #define DTP_FILTERTABLEDELEGATE_H
 #include <qstyleditemdelegate.h>
 
+namespace dtp {
+
 class FilterTableDelegate : public QStyledItemDelegate {
    public:
     explicit FilterTableDelegate(QObject* parent = nullptr);
@@ -10,5 +12,7 @@ class FilterTableDelegate : public QStyledItemDelegate {
 
     void setEditorData(QWidget* editor, const QModelIndex& index) const override;
 };
+
+}  // namespace dtp
 
 #endif

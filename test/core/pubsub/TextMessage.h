@@ -4,6 +4,8 @@
 
 #include <string>
 
+namespace dtp {
+
 static constexpr MessageId TEXT_ID = 1;
 
 class TextMessage : public Message {
@@ -17,5 +19,7 @@ class TextMessage : public Message {
    private:
     std::string _data;
 };
+
+}  // namespace dtp
 
 #endif

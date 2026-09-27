@@ -3,6 +3,8 @@
 #include "math/Hash.h"
 #include <filesystem>
 
+using namespace dtp;
+
 TEST_CASE("generate crc32 hash", "[hash]") {
     const size32 crc = crc32(std::string("serge"));
     REQUIRE(crc == 0x34b9beba);

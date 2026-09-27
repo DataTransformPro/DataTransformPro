@@ -7,6 +7,8 @@
 #include "helper/PreferenceHelper.h"
 #include "worker/DataFrameDataThread.h"
 
+using namespace dtp;
+
 TEST_CASE("Row Count Small No subscribers", "[DataFrameDataThread]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 

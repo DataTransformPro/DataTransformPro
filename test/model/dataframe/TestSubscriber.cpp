@@ -5,6 +5,8 @@
 
 #include <iostream>
 
+namespace dtp {
+
 TestSubscriber::TestSubscriber() {
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
 }
@@ -28,3 +30,5 @@ void TestSubscriber::handleMessage(Message* msg) {
         }
     }
 }
+
+}  // namespace dtp

@@ -1,12 +1,12 @@
 #ifndef DTP_FILTERTABLE_H
 #define DTP_FILTERTABLE_H
-#include <QString>
 #include <vector>
 
 #include "model/convert/StringColumnConverter.h"
 
 #include "core/Global.h"
 
+namespace dtp {
 /**
  * Use this for for filter table view rather than DataFrame, as it only has a single row
  */
@@ -14,7 +14,7 @@ class FilterTable {
     std::vector<QString> _header;
     std::vector<QString> _data;
 
-   public:
+public:
     explicit FilterTable(const std::vector<std::string>& columnNames);
     ~FilterTable() = default;
 
@@ -42,5 +42,5 @@ class FilterTable {
 };
 
 using FilterTablePtr = std::shared_ptr<FilterTable>;
-
+}
 #endif

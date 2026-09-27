@@ -6,6 +6,8 @@
 
 #include "core/Id.h"
 
+namespace dtp {
+
 class SingleReport {
     Id _id;
     std::string _name;
@@ -42,5 +44,7 @@ class SingleReport {
 };
 
 using SingleReportPtr = std::shared_ptr<SingleReport>;
+
+}  // namespace dtp
 
 #endif

@@ -11,6 +11,8 @@
 #include <stdexcept>
 #include <vector>
 
+namespace dtp {
+
 namespace {
 
 // Robust spread of `data` for the normal-reference and plug-in bandwidth rules: min(sd, IQR / iqrDivisor).
@@ -341,3 +343,5 @@ double KernelDensityEstimator::bandwidthScott(const std::vector<double>& data) {
     const double iqr = interquartileRange(data);
     return 1.06 * robustScale(sd, iqr, 1.34, data) * std::pow(n, -1.0 / 5.0);
 }
+
+}  // namespace dtp

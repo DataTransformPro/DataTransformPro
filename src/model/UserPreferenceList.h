@@ -3,6 +3,8 @@
 #include "UserPreference.h"
 #include <filesystem>
 
+namespace dtp {
+
 enum class Merge { LOCAL_OVERRIDES, GLOBAL_OVERRIDES };
 
 /**
@@ -67,5 +69,7 @@ class UserPreferenceList {
 };
 
 using UserPreferenceListPtr = std::shared_ptr<UserPreferenceList>;
+
+}  // namespace dtp
 
 #endif

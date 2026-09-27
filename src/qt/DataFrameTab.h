@@ -20,6 +20,8 @@ class DataFrameTab;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class DataFrameQtSortModel;
 
 /**
@@ -126,5 +128,7 @@ class DataFrameTab : public QFrame {
 
     void resizeSingleFilterColumn(int column, int oldSize, int newSize) const;
 };
+
+}  // namespace dtp
 
 #endif

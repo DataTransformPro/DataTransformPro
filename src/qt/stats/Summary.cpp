@@ -6,6 +6,8 @@
 #include "math/MinAlgorithm.h"
 #include "math/SumAlgorithm.h"
 
+namespace dtp {
+
 // atom -> numeric value
 void processItem(VectorAlgorithm& algo, double value) {
     algo.process(value);
@@ -41,3 +43,5 @@ void selectedCellSummary(NumericStatistics& statistics, const std::vector<double
     if (meanAlgorithm.valid()) statistics.mean = meanAlgorithm.result();
     if (medianAlgorithm.valid()) statistics.median = medianAlgorithm.result();
 }
+
+}  // namespace dtp

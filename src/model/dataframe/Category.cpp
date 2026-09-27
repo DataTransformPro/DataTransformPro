@@ -1,5 +1,7 @@
 #include "Category.h"
 
+namespace dtp {
+
 Category::Category(const std::string& name) : _name(name) {
 }
 
@@ -34,3 +36,5 @@ size32 Category::getIndex(std::string_view label) const {
 size32 Category::size() const {
     return _count;
 }
+
+}  // namespace dtp

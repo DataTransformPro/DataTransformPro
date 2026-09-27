@@ -5,6 +5,8 @@
 #include "../../src/qt/FieldAnalyzerDialog.h"
 #include "../../src/system/CrashHelper.h"
 
+using namespace dtp;
+
 std::shared_ptr<FieldAnalyzerDialog> loadFile(const std::string& fileName) {
     std::filesystem::path path(fileName);
     std::vector<std::string> lines;
@@ -13,7 +15,6 @@ std::shared_ptr<FieldAnalyzerDialog> loadFile(const std::string& fileName) {
     analyzer->analyzeFully();
     return std::make_shared<FieldAnalyzerDialog>(analyzer);
 }
-
 
 int main(int argc, char* argv[]) {
     installCrashHandler();

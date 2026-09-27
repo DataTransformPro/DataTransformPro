@@ -6,6 +6,8 @@
 #include "model/SingleReport.h"
 #include "qt/tree/WorkspaceTreeItem.h"
 
+using namespace dtp;
+
 TEST_CASE("WorkspaceTreeItem disableDrag clears only the drag flag", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 

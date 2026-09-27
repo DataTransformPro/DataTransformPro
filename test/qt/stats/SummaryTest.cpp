@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <qt/stats/Summary.h>
 
+using namespace dtp;
+
 TEST_CASE("basic stats", "[selectedCellSummary]") {
     NumericStatistics stats;
     std::vector<double> items{10, 20, 30};

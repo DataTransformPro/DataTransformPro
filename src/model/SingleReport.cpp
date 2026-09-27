@@ -1,5 +1,7 @@
 #include "SingleReport.h"
 
+namespace dtp {
+
 SingleReport::SingleReport() : _id(generateId("rp")), _name("My Report") {
 }
 
@@ -45,3 +47,5 @@ const std::string& SingleReport::name() const {
 size32 SingleReport::lines() const {
     return _content.size();
 }
+
+}  // namespace dtp

@@ -4,6 +4,8 @@
 
 #include "math/CategoryAlgorithm.h"
 
+using namespace dtp;
+
 CategoryPtr createCategory() {
     CategoryPtr animal = std::make_shared<Category>("animal");
 
@@ -15,19 +17,18 @@ CategoryPtr createCategory() {
 }
 
 TEST_CASE("CategoryAlgorithm - label counts", "[CategoryAlgorithm]") {
-    CategoryPtr animals = createCategory();
-    CategoryAlgorithm algo(animals);
+    CategoryAlgorithm algo("animals");
 
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("cat"));
-    algo.process(animals->getIndex("cat"));
-    algo.process(animals->getIndex("fish"));
-    algo.process(animals->getIndex("goat"));
-    algo.process(animals->getIndex("goat"));
-    algo.process(animals->getIndex("goat"));
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("cat");
+    algo.process("cat");
+    algo.process("fish");
+    algo.process("goat");
+    algo.process("goat");
+    algo.process("goat");
 
     algo.calculate();
     std::vector<StringCount> counts = algo.labelCounts();
@@ -41,19 +42,18 @@ TEST_CASE("CategoryAlgorithm - label counts", "[CategoryAlgorithm]") {
 }
 
 TEST_CASE("CategoryAlgorithm - label percenatges", "[CategoryAlgorithm]") {
-    CategoryPtr animals = createCategory();
-    CategoryAlgorithm algo(animals);
+    CategoryAlgorithm algo("animals");
 
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("dog"));
-    algo.process(animals->getIndex("cat"));
-    algo.process(animals->getIndex("cat"));
-    algo.process(animals->getIndex("fish"));
-    algo.process(animals->getIndex("goat"));
-    algo.process(animals->getIndex("goat"));
-    algo.process(animals->getIndex("goat"));
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("dog");
+    algo.process("cat");
+    algo.process("cat");
+    algo.process("fish");
+    algo.process("goat");
+    algo.process("goat");
+    algo.process("goat");
 
     algo.calculate();
     std::vector<StringPercentage> percent = algo.labelPercentages();

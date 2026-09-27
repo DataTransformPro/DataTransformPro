@@ -4,6 +4,8 @@
 #include "model/dataframe/ColumnStatistics.h"
 #include "core/MessageTypes.h"
 
+namespace dtp {
+
 /*
  * stats for a single column
  * TODO not a data frame message subclass?
@@ -20,5 +22,7 @@ class StringStatisticsMessage final : public ColumnDataMessage<StringStatisticsP
 
     static constexpr unsigned typeID = STRING_STATISTICS_MESSAGE;
 };
+
+}  // namespace dtp
 
 #endif

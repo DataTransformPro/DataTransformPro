@@ -4,6 +4,8 @@
 #include "core/Message.h"
 #include "core/MessageTypes.h"
 
+namespace dtp {
+
 class ThemeUpdatedMessage : public Message {
     ThemePtr _theme;
 
@@ -20,5 +22,7 @@ class ThemeUpdatedMessage : public Message {
     ThemeUpdatedMessage& operator=(const ThemeUpdatedMessage&) = delete;
     ThemeUpdatedMessage& operator=(ThemeUpdatedMessage&&) noexcept = delete;
 };
+
+}  // namespace dtp
 
 #endif

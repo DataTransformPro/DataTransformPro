@@ -7,7 +7,7 @@
 
 #include "core/Global.h"
 
-
+namespace dtp {
 
 // lets the label map be searched with a std::string_view without building a std::string
 struct TransparentStringHash {
@@ -57,5 +57,7 @@ class Category {
 };
 
 using CategoryPtr = std::shared_ptr<Category>;
+
+}  // namespace dtp
 
 #endif

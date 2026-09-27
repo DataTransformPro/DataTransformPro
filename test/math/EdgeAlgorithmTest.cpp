@@ -8,6 +8,8 @@
 #include "math/MinAlgorithm.h"
 #include "math/SumAlgorithm.h"
 
+using namespace dtp;
+
 // edge cases
 TEST_CASE("Max - single zero", "[MaxAlgorithm]") {
     MaxAlgorithm algo;

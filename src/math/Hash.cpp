@@ -3,6 +3,8 @@
 #include <string_view>
 #include <boost/crc.hpp>
 
+namespace dtp {
+
 size32 generateHash(std::string_view s) {
     size32 hash = static_cast<size32>(s.size());
     for (const char c : s) {
@@ -30,3 +32,5 @@ size64 crc64(std::string_view bytes) {
     crc.process_bytes(bytes.data(), bytes.size());
     return crc.checksum();
 }
+
+}  // namespace dtp

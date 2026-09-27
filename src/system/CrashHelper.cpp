@@ -12,6 +12,8 @@
 
 extern char** environ;
 
+namespace dtp {
+
 namespace {
 char s_crashReportExePath[PATH_MAX] = {};
 char s_rawCrashDumpPath[PATH_MAX] = {};
@@ -181,3 +183,5 @@ void drainTerminationSignal() {
     while (::read(s_terminationPipe[0], buf, sizeof(buf)) > 0) {
     }
 }
+
+}  // namespace dtp

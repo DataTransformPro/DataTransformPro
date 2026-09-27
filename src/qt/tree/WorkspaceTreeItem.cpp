@@ -1,5 +1,7 @@
 #include "WorkspaceTreeItem.h"
 
+namespace dtp {
+
 WorkspaceTreeItem::WorkspaceTreeItem(const QTreeWidgetItem& other) : QTreeWidgetItem(other) {
 }
 
@@ -30,3 +32,5 @@ void WorkspaceTreeItem::setWorkspaceReport(unsigned nodeId, const SingleReportPt
 SingleReportPtr WorkspaceTreeItem::workSpaceReport() const {
     return data(1, Qt::UserRole).value<SingleReportPtr>();
 }
+
+}  // namespace dtp

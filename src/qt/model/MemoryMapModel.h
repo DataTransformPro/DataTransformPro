@@ -5,6 +5,8 @@
 #include "core/ISubscriber.h"
 #include "model/dataframe/MemoryMap.h"
 
+namespace dtp {
+
 class MemoryMapModel : public QAbstractTableModel {
     Q_OBJECT
     MemoryMapPtr _map;
@@ -30,5 +32,7 @@ class MemoryMapModel : public QAbstractTableModel {
 
     MemoryMapModel& operator=(MemoryMapModel&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

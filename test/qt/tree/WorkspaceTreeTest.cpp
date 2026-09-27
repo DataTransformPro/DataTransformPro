@@ -16,6 +16,8 @@
 #include "qt/tree/WorkspaceNode.h"
 #include "qt/tree/WorkspaceTree.h"
 
+using namespace dtp;
+
 namespace {
 
 DataFramePtr makeDataFrame(const std::string& name) {

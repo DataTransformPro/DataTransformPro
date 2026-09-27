@@ -2,6 +2,8 @@
 
 #include "model/dataframe/ColumnStatistics.h"
 
+using namespace dtp;
+
 TEST_CASE("NumericStatistics - type", "[ColumnStatistics]") {
     NumericStatistics stats;
 

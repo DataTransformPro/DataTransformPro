@@ -13,6 +13,8 @@
 #include "model/convert/ColumnConverter.h"
 #include "model/dataframe/Column.h"
 
+namespace dtp {
+
 // analyze some lines from a file to determine the possible delimiters
 // SKIP HEADER - always give it data lines
 class DelimiterAnalyzer {
@@ -70,5 +72,7 @@ class DelimiterAnalyzer {
 };
 
 using DelimiterAnalyzerPtr = std::shared_ptr<DelimiterAnalyzer>;
+
+}  // namespace dtp
 
 #endif

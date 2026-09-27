@@ -9,6 +9,8 @@
 #include "model/convert/ColumnConverter.h"
 #include "model/convert/InputConversion.h"
 
+namespace dtp {
+
 class DataFrameMetadata {
     // column -> column type
     // column 0 is row id and is kept here, even if not used - TODO later
@@ -86,5 +88,7 @@ class DataFrameMetadata {
 };
 
 using DataFrameMetadataPtr = std::shared_ptr<DataFrameMetadata>;
+
+}  // namespace dtp
 
 #endif

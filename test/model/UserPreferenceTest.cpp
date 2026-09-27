@@ -4,6 +4,8 @@
 
 #include "model/UserPreference.h"
 
+using namespace dtp;
+
 TEST_CASE("UserPreference - default constructor", "[UserPreference]") {
     UserPreference pref;
 

@@ -3,6 +3,8 @@
 #include <QMessageBox>
 #include <iostream>
 
+namespace dtp {
+
 namespace {
 void logAndShow(const std::string& logMessage, const std::string& titleDetail, const std::string& dialogText, const std::shared_ptr<spdlog::logger>& logger) {
     if (logger) {
@@ -23,3 +25,5 @@ void showErrorDialog(const std::exception& ex, const std::string& titleDetail, c
 void showUnexpectedErrorDialog(const std::string& titleDetail, const std::string& errorMessage, const std::shared_ptr<spdlog::logger>& logger) {
     logAndShow("Unknown exception caught " + titleDetail + ". Further details: " + errorMessage, titleDetail, errorMessage, logger);
 }
+
+}  // namespace dtp

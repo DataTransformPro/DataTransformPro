@@ -4,6 +4,8 @@
 
 #include "core/StrUtil.h"
 
+namespace dtp {
+
 static constexpr const char* UNKNOWN_LABEL = "Unknown";
 static constexpr const char* BOOLEAN_LABEL = "Boolean";
 static constexpr const char* INTEGER_LABEL = "Integer";
@@ -87,3 +89,5 @@ ColumnType determineColumnType(std::string_view value, DateParser& dateParser) {
 ColumnType determineColumnType(const std::string& value, DateParser& dateParser) {
     return determineColumnType(std::string_view(value), dateParser);
 }
+
+}  // namespace dtp

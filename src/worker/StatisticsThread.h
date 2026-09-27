@@ -8,6 +8,8 @@
 #include "model/dataframe/ColumnStatistics.h"
 #include "math/VectorAlgorithm.h"
 
+namespace dtp {
+
 /**
  * For a single column
  */
@@ -65,5 +67,7 @@ class StatisticsThread : public QThread {
 };
 
 using StatisticsThreadPtr = std::shared_ptr<StatisticsThread>;
+
+}  // namespace dtp
 
 #endif

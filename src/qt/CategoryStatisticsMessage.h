@@ -4,6 +4,8 @@
 #include "core/MessageTypes.h"
 #include "model/dataframe/ColumnStatistics.h"
 
+namespace dtp {
+
 class CategoryStatisticsMessage final : public ColumnDataMessage<CategoryStatisticsPtr> {
    public:
     CategoryStatisticsMessage(const Id& dataframe, size32 column, const CategoryStatisticsPtr& s);
@@ -14,5 +16,7 @@ class CategoryStatisticsMessage final : public ColumnDataMessage<CategoryStatist
 
     static constexpr unsigned typeID = CATEGORY_STATISTICS_MESSAGE;
 };
+
+}  // namespace dtp
 
 #endif

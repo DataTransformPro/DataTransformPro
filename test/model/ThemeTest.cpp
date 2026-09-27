@@ -6,6 +6,8 @@
 #include "core/Id.h"
 #include "model/Theme.h"
 
+using namespace dtp;
+
 TEST_CASE("Theme - default constructed theme is not valid", "[Theme]") {
     Theme theme;
 

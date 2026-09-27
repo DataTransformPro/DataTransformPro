@@ -6,8 +6,12 @@
 #define DTP_CONVERSION_H
 #include "core/DateParser.h"
 
+namespace dtp {
+
 bool doubleIsInteger(double value);
 
 bool doubleIsLong(double value);
+
+}  // namespace dtp
 
 #endif

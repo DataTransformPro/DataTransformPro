@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+using namespace dtp;
+
 /*
 
 exact match to R:
@@ -266,11 +268,11 @@ int main() {
     printKdeSample("bw.nrd", data, bandwidthScott(data));
     printKdeSample("bw.SJ", data, bandwidthSheatherJones(data));
 
-    std::vector<KdePoint> kde;
-    KernelDensityEstimator::estimateDensityFunction(Scott, data, kde);
-    printKdeSample2("Scott", kde);
-    KernelDensityEstimator::estimateDensityFunction(SheatherJones, data, kde);
-    printKdeSample2("Sheather", kde);
+    auto kde = std::make_shared<DensityVector>();
+    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, data, kde);
+    printKdeSample2("Scott", *kde);
+    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, data, kde);
+    printKdeSample2("Sheather", *kde);
 
     return 0;
 }

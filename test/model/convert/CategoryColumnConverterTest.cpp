@@ -5,6 +5,8 @@
 
 #include "model/convert/CategoryColumnConverter.h"
 
+using namespace dtp;
+
 // run thrugh a few values and make sure converters resident category works
 TEST_CASE("basic category", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
@@ -43,7 +45,6 @@ TEST_CASE("basic category - duplicates", "[CategoryColumnConverter]") {
     REQUIRE(result.data == 2);
 }
 
-
 // run thrugh a few values and make sure converters resident category works
 TEST_CASE("basic category - empty values", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
@@ -56,7 +57,6 @@ TEST_CASE("basic category - empty values", "[CategoryColumnConverter]") {
     REQUIRE(result.isNA == true);
     REQUIRE(result.data == Category::EMPTY_INDEX);
 }
-
 
 TEST_CASE("CategoryColumnConverter - transformCell from char* and length", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);

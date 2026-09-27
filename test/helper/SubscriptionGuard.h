@@ -7,6 +7,8 @@
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
 
+namespace dtp {
+
 // RAII guard for a test subscriber's PubSub registration - guarantees clearSubscribers()
 // runs even when a REQUIRE fails and unwinds the TEST_CASE, so a dangling pointer to the
 // (about to be destroyed) stack-allocated subscriber never lingers in the PubSub singleton
@@ -33,5 +35,7 @@ class SubscriptionGuard {
     std::shared_ptr<PubSub> _ps;
     std::vector<MessageId> _ids;
 };
+
+}  // namespace dtp
 
 #endif

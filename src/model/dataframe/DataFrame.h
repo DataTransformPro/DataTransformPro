@@ -10,7 +10,8 @@
 #include "model/UserPreferenceList.h"
 #include "MemoryMap.h"
 #include "core/ISubscriber.h"
-#include "qt/FilterTable.h"
+
+namespace dtp {
 
 class DataFrame;
 
@@ -58,9 +59,9 @@ class DataFrame : public ISubscriber {
 
     static void setHeader(const std::vector<std::string>& hdr);
 
-    FilterTablePtr filterTable() const;
-
     const std::string& columnName(size64 col) const;
+
+    const std::vector<std::string>& columnNames() const;
 
     void addRow(const RowPtr& row) const;
 
@@ -97,8 +98,11 @@ class DataFrame : public ISubscriber {
     void handleMessage(Message* msg) override;
 
     DataFrame(const DataFrame&) = delete;
+
     DataFrame(DataFrame&&) = delete;
+
     DataFrame& operator=(const DataFrame&) = delete;
+
     DataFrame& operator=(DataFrame&&) = delete;
 
    private:
@@ -111,5 +115,7 @@ class DataFrame : public ISubscriber {
     // only for filters to do this
     void setMemoryMap(MemoryMapPtr map);
 };
+
+}  // namespace dtp
 
 #endif

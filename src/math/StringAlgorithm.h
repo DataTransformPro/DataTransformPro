@@ -9,6 +9,8 @@
 #include "Math.h"
 #include "core/Global.h"
 
+namespace dtp {
+
 static constexpr size32 STRING_ALGO_MAX_COMMON_VALUES = 5;
 
 class StringAlgorithm : public ColumnAlgorithm {
@@ -53,5 +55,7 @@ class StringAlgorithm : public ColumnAlgorithm {
 
     void calculate() override;
 };
+
+}  // namespace dtp
 
 #endif

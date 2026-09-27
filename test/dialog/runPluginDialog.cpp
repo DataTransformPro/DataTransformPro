@@ -8,6 +8,8 @@
 #include <iostream>
 #include <regex>
 
+using namespace dtp;
+
 PluginEntry createEntry() {
     PluginEntry entry;
     entry.name = "R Code Generator Plugin";

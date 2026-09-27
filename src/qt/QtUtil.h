@@ -4,8 +4,12 @@
 
 #include "core/Global.h"
 
+namespace dtp {
+
 QString thousandsSeparatorInt(size32 s);
 
 QString thousandsSeparator(double s);
+
+}  // namespace dtp
 
 #endif

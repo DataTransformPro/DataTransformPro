@@ -3,6 +3,8 @@
 #include "Math.h"
 #include "VectorAlgorithm.h"
 
+namespace dtp {
+
 class MeanAlgorithm : public ReduceAlgorithm {
     size32 _n = 0;
     double _sum = 0.0;
@@ -31,5 +33,7 @@ class MeanAlgorithm : public ReduceAlgorithm {
 
     bool valid() const override;
 };
+
+}  // namespace dtp
 
 #endif

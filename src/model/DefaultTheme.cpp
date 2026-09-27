@@ -2,6 +2,8 @@
 
 #include "core/Preference.h"
 
+namespace dtp {
+
 // light - created if no themes found on file - which is an error
 ThemePtr defaultTheme() {
     ThemePtr theme = std::make_shared<Theme>();
@@ -20,3 +22,5 @@ ThemePtr defaultTheme() {
 
     return theme;
 }
+
+}  // namespace dtp

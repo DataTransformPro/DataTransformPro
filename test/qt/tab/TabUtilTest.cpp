@@ -6,6 +6,8 @@
 #include "qt/DataFrameTab.h"
 #include "qt/tab/TabUtil.h"
 
+using namespace dtp;
+
 TEST_CASE("findTabByName finds the DataFrameTab whose name matches", "[TabUtil]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 

@@ -7,6 +7,8 @@
 
 #include "KdePoint.h"
 
+namespace dtp {
+
 class KernelDensityAlgorithm : public VectorAlgorithm {
     std::vector<double> _sample;
     DensityVectorPtr _curve;
@@ -34,5 +36,7 @@ class KernelDensityAlgorithm : public VectorAlgorithm {
 
     DensityVectorPtr result() const;
 };
+
+}  // namespace dtp
 
 #endif

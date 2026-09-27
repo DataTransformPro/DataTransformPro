@@ -6,6 +6,8 @@
 #include "ColumnConverter.h"
 #include "ConvertValue.h"
 
+namespace dtp {
+
 class StringColumnConverter;
 using StringColumnConverterPtr = std::shared_ptr<StringColumnConverter>;
 
@@ -38,5 +40,7 @@ class StringColumnConverter : public ColumnConverter {
 
     StringColumnConverter& operator=(StringColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

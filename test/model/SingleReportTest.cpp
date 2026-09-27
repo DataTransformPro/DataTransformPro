@@ -4,6 +4,8 @@
 
 #include "model/SingleReport.h"
 
+using namespace dtp;
+
 TEST_CASE("basic SingleReport", "[SingleReport]") {
     SingleReport report("report 1");
     report.appendLine("line1");

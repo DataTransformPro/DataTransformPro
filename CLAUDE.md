@@ -30,6 +30,16 @@ RAII; no raw new/delete; `std::filesystem` over Qt APIs where Qt isn't required;
 correctness; early returns; keep functions focused; avoid unnecessary virtual interfaces;
 `std::` prefix on all std types.
 
+Namespace — all code in `src/` (except `main.cpp` and third-party `src/ext/`) lives in `namespace dtp`:
+- Open `namespace dtp {` after the includes, close with `}  // namespace dtp`; includes stay outside.
+- Sub-namespaces nest (`dtp::strutil`, `dtp::csv`, `dtp::tree`, `dtp::combo`).
+- Keep at global scope: uic `namespace Ui { class X; }` forward decls (inside `QT_BEGIN/END_NAMESPACE`),
+  `Q_DECLARE_METATYPE(dtp::...)` (qualified), forward decls of `plugin_api` interfaces (global,
+  separate repo), and C globals like `extern char** environ`. Promoted widgets in `.ui` files use
+  the qualified class name (`dtp::WorkspaceTree`).
+- `using namespace dtp;` only in `.cpp` files (tests, tools, `main.cpp`), never in headers. Test/tool
+  headers and their paired `.cpp` are wrapped in `dtp` instead.
+
 Special members — for every class added/modified, verify copy/move ctors and assignment are
 correct, not just declared:
 - Move ctor param must be `T&&`, not `const T&&` (the latter is a rare, distinct overload).
@@ -59,6 +69,7 @@ correct, not just declared:
   manually — these are visual harnesses; compiling is the bar.
 - Plugins → run `UnitTests [PluginLibrary]`.
 - Don't mark work complete unless relevant tests compile.
+- ignore regression tests in `test/regression` folder. These will be updated later.
 
 ## Build
 

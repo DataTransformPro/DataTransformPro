@@ -11,6 +11,8 @@
 #include "math/KdePoint.h"
 #include "math/Math.h"
 
+namespace dtp {
+
 struct ColumnStatistics {
     virtual ~ColumnStatistics() = default;
 
@@ -42,7 +44,6 @@ struct NumericStatistics : ColumnStatistics {
 };
 
 using NumericStatisticsPtr = std::shared_ptr<NumericStatistics>;
-Q_DECLARE_METATYPE(NumericStatisticsPtr);
 
 struct StringStatistics : ColumnStatistics {
     // 5 visible properties
@@ -61,7 +62,6 @@ struct StringStatistics : ColumnStatistics {
 };
 
 using StringStatisticsPtr = std::shared_ptr<StringStatistics>;
-Q_DECLARE_METATYPE(StringStatisticsPtr);
 
 struct CategoryStatistics : ColumnStatistics {
     size16 categories = DTP_SIZE16_UNDEFINED;
@@ -80,7 +80,6 @@ struct CategoryStatistics : ColumnStatistics {
 };
 
 using CategoryStatisticsPtr = std::shared_ptr<CategoryStatistics>;
-Q_DECLARE_METATYPE(CategoryStatisticsPtr);
 
 struct DateStatistics : ColumnStatistics {
     size32 naCount = DTP_SIZE32_UNDEFINED;
@@ -96,6 +95,12 @@ struct DateStatistics : ColumnStatistics {
 };
 
 using DateStatisticsPtr = std::shared_ptr<DateStatistics>;
-Q_DECLARE_METATYPE(DateStatisticsPtr);
+
+}  // namespace dtp
+
+Q_DECLARE_METATYPE(dtp::NumericStatisticsPtr)
+Q_DECLARE_METATYPE(dtp::StringStatisticsPtr)
+Q_DECLARE_METATYPE(dtp::CategoryStatisticsPtr)
+Q_DECLARE_METATYPE(dtp::DateStatisticsPtr)
 
 #endif

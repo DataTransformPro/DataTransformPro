@@ -1,6 +1,8 @@
 #include "TreeHelper.h"
 #include <QTreeWidget>
 
+namespace dtp {
+
 namespace tree {
 
 std::string itemText(QTreeWidgetItem* item) {
@@ -22,3 +24,5 @@ QTreeWidgetItem* findItem(QTreeWidget* tree, const char* text) {
 }
 
 }  // namespace tree
+
+}  // namespace dtp

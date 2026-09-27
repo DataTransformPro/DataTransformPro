@@ -6,6 +6,8 @@
 
 #include <nlohmann/json.hpp>
 
+namespace dtp {
+
 constexpr const char* CONVERTER_TYPE = "converter";
 
 class ColumnConverter;
@@ -54,5 +56,7 @@ class ColumnConverter {
     ColumnConverter& operator=(const ColumnConverter&) = delete;
     ColumnConverter& operator=(ColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

@@ -11,6 +11,8 @@
 #include "model/dataframe/DataFrameLoader.h"
 #include "worker/StatisticsThread.h"
 
+using namespace dtp;
+
 TEST_CASE("DataFrameLoader load small", "[DataFrameLoader]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
     InputConversionPtr input = std::make_shared<InputConversion>();

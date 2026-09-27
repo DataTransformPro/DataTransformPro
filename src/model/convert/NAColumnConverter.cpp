@@ -1,5 +1,7 @@
 #include "NAColumnConverter.h"
 
+namespace dtp {
+
 NAColumnConverter::NAColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex){
 }
 
@@ -13,8 +15,9 @@ NAColumnConverterPtr NAColumnConverter::loadInstance(const nlohmann::json& json)
     return converter;
 }
 
-
 ColumnType NAColumnConverter::cellType() const {
     if (_value.isNA) return NAColumn;
     return characterColumn;
 }
+
+}  // namespace dtp

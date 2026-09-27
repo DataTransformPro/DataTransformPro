@@ -36,6 +36,8 @@
 #include <windows.h>
 #endif
 
+using namespace dtp;
+
 static auto logger = spdlog::basic_logger_mt("Application", LOG_FILE());
 static auto fatalLogger = spdlog::basic_logger_mt("FatalError", FATAL_ERROR_LOG_FILE());
 

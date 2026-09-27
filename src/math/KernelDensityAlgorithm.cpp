@@ -2,6 +2,8 @@
 
 #include "KernelDensityEstimator.h"
 
+namespace dtp {
+
 KernelDensityAlgorithm::KernelDensityAlgorithm() {
     _curve = std::make_shared<std::vector<KdePoint> >();
 }
@@ -27,3 +29,5 @@ DensityVectorPtr KernelDensityAlgorithm::result() const {
 bool KernelDensityAlgorithm::valid() const {
     return _sample.size() > 1;  // at least 2 observations required
 }
+
+}  // namespace dtp

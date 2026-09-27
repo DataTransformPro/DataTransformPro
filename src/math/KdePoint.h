@@ -4,6 +4,8 @@
 #include <memory>
 #include <vector>
 
+namespace dtp {
+
 struct KdePoint {
     double x = 0.0;
     double estimate = 0.0;
@@ -11,5 +13,7 @@ struct KdePoint {
 
 using DensityVectorPtr = std::shared_ptr<std::vector<KdePoint>>;
 using DensityVector = std::vector<KdePoint>;
+
+}  // namespace dtp
 
 #endif

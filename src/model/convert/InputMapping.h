@@ -6,6 +6,8 @@
 #include "core/Global.h"
 #include "model/dataframe/Column.h"
 
+namespace dtp {
+
 class InputMapping {
     size32 _column;
     ColumnType _input;
@@ -39,5 +41,7 @@ class InputMapping {
 };
 
 using InputMappingPtr = std::shared_ptr<InputMapping>;
+
+}  // namespace dtp
 
 #endif

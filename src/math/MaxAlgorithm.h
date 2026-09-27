@@ -4,6 +4,8 @@
 #include "Math.h"
 #include "VectorAlgorithm.h"
 
+namespace dtp {
+
 class MaxAlgorithm : public ReduceAlgorithm {
     double _max = DTP_DOUBLE_NEG_INFINITY;
     size32 _n = 0;
@@ -28,5 +30,7 @@ class MaxAlgorithm : public ReduceAlgorithm {
 
     bool valid() const override;
 };
+
+}  // namespace dtp
 
 #endif

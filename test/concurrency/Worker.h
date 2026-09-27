@@ -5,6 +5,8 @@
 #include <mutex>
 #include <string>
 
+namespace dtp {
+
 // this has all the logic to run in the thread - key stuff goes here
 
 // you should NEVER allocate heap objects (using new) in the constructor here
@@ -37,5 +39,7 @@ class Worker : public QObject {
 
     void finished();
 };
+
+}  // namespace dtp
 
 #endif

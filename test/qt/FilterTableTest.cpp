@@ -3,6 +3,10 @@
 
 #include "qt/FilterTable.h"
 
+using namespace dtp;
+
+using dtp::FilterTable;
+
 TEST_CASE("FilterTable - stores column headers", "[FilterTable]") {
     FilterTable table({"name", "age", "value"});
 

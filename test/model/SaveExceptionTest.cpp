@@ -2,6 +2,8 @@
 
 #include "model/SaveException.h"
 
+using namespace dtp;
+
 TEST_CASE("SaveException - const char* constructor stores message", "[SaveException]") {
     SaveException ex("cannot write file");
 

@@ -14,6 +14,8 @@
 #include "RealColumnConverter.h"
 #include "StringColumnConverter.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("ColumnConverter", LOG_FILE());
 
 ColumnConverter::ColumnConverter(const std::string& columnName, unsigned columnIndex) : _columnName(columnName), _columnIndex(columnIndex) {
@@ -67,3 +69,5 @@ unsigned ColumnConverter::columnIndex() const
 {
     return _columnIndex;
 }
+
+}  // namespace dtp

@@ -6,6 +6,8 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("ClassSubscriber", LOG_FILE());
 
 void ClassSubscriber::handleMessage(Message* msg) {
@@ -38,3 +40,5 @@ void ClassSubscriber::processNumber(NumberMessage*) {
     numberMessagesReceived++;
     std::cout << "number Messages Received " << numberMessagesReceived << std::endl;
 }
+
+}  // namespace dtp

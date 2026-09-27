@@ -4,6 +4,8 @@
 
 #include "ui_PluginDialog.h"
 
+namespace dtp {
+
 PluginDialog::PluginDialog(const PluginLibraryPtr& pluginLibrary, QWidget* parent) : QDialog(parent), _ui(new Ui::PluginDialog), _pluginLibrary(pluginLibrary) {
     _ui->setupUi(this);
     loadLibrary();
@@ -34,3 +36,5 @@ void PluginDialog::loadLibrary() {
         row++;
     }
 }
+
+}  // namespace dtp

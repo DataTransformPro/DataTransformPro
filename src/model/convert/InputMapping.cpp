@@ -10,6 +10,8 @@
 #include "RealColumnConverter.h"
 #include "StringColumnConverter.h"
 
+namespace dtp {
+
 InputMapping::InputMapping(size32 col, ColumnType input, ColumnType output, const std::string& dateFormat)
     : _column(col), _input(input), _output(output), _dateFormat(QString::fromStdString(dateFormat)) {
 }
@@ -38,3 +40,5 @@ ColumnConverterPtr InputMapping::converter() const {
 bool InputMapping::operator==(const InputMapping& other) const {
     return _column == other._column && _input == other._input && _output == other._output && _dateFormat == other._dateFormat;
 }
+
+}  // namespace dtp

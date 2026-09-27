@@ -1,5 +1,7 @@
 #include "WorkspaceMessage.h"
 
+namespace dtp {
+
 WorkspaceMessage::WorkspaceMessage(const std::shared_ptr<Workspace>& w) : _workspace(w) {
 }
 
@@ -28,3 +30,5 @@ const std::string& RenamedWorkspaceMessage::oldName() const {
 const std::string& RenamedWorkspaceMessage::newName() const {
     return _newName;
 }
+
+}  // namespace dtp

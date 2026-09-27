@@ -1,6 +1,8 @@
 #include "PreferenceHelper.h"
 #include "core/Preference.h"
 
+namespace dtp {
+
 static std::vector<std::string> dataDomains = {"load", "field"};
 static std::vector<std::string> dateDomains = {"date", "format"};
 
@@ -53,3 +55,5 @@ UserPreferenceListPtr stripQuotesPref() {
     list->addPreference(makeDelimiterPref(","));
     return list;
 }
+
+}  // namespace dtp

@@ -6,6 +6,8 @@
 
 #include "model/convert/CategoryColumnConverter.h"
 
+using namespace dtp;
+
 TEST_CASE("Category - basic", "[Category]") {
     Category animal("animal");
 

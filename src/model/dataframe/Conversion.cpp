@@ -1,5 +1,7 @@
 #include "Conversion.h"
 
+namespace dtp {
+
 /**
  *
  * @param value static_cast<int>/static_cast<long> from a floating-point value that does not fit in the target integer type is undefined
@@ -24,3 +26,5 @@ bool doubleIsLong(double value) {
     const double reverse = i;
     return reverse == value;
 }
+
+}  // namespace dtp

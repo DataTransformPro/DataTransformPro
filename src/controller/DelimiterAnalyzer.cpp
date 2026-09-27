@@ -5,6 +5,8 @@
 #include "model/dataframe/ColumnTypeAtomVisitor.h"
 #include "model/dataframe/Tokenizer.h"
 
+namespace dtp {
+
 static constexpr int GUESS_COLUMN_COUNT = 1000;
 
 DelimiterAnalyzer::DelimiterAnalyzer(std::vector<std::string> sampleLines, std::string_view extension)
@@ -182,3 +184,5 @@ bool DelimiterAnalyzer::isDelim(char c) {
 
     return c == '\t' || c == ' ' || std::ispunct(static_cast<unsigned char>(c)) != 0;
 }
+
+}  // namespace dtp

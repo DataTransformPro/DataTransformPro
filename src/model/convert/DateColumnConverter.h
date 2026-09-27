@@ -7,6 +7,8 @@
 #include <QDateTime>
 #include <QString>
 
+namespace dtp {
+
 class DateColumnConverter;
 
 using DateColumnConverterPtr = std::shared_ptr<DateColumnConverter>;
@@ -55,5 +57,7 @@ class DateColumnConverter : public ColumnConverter {
     DateColumnConverter& operator=(const DateColumnConverter&) = delete;
     DateColumnConverter& operator=(DateColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

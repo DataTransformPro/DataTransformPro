@@ -1,6 +1,7 @@
 #include "FilterQtModel.h"
 #include "TableUI.h"
 
+namespace dtp {
 FilterQtModel::FilterQtModel(const FilterTablePtr& filterTable, QObject* parent) : QAbstractTableModel(parent), _filterTable(filterTable) {
 }
 
@@ -46,3 +47,4 @@ Qt::ItemFlags FilterQtModel::flags(const QModelIndex& index) const {
     if (index.isValid() && index.column() != ROWNUMBER_COLUMN) flags |= Qt::ItemIsEditable | Qt::ItemIsSelectable;
     return flags;
 }
+}  // namespace dtp

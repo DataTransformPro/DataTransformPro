@@ -9,6 +9,8 @@
 #include "core/Global.h"
 #include "model/convert/InputConversion.h"
 
+namespace dtp {
+
 // read entire dataframe and get row and column count
 // requires DF object with metadata
 class DataFrameDataThread : public QThread {
@@ -49,5 +51,7 @@ class DataFrameDataThread : public QThread {
    signals:
     void complete(const DataFramePtr& details);
 };
+
+}  // namespace dtp
 
 #endif

@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+namespace dtp {
+
 bool InputConversion::empty() const {
     return _mappings.empty();
 }
@@ -22,3 +24,5 @@ void InputConversion::addMapping(const InputMapping& mapping) {
 bool InputConversion::operator==(const InputConversion& other) const {
     return _mappings.size() == other._mappings.size() && std::equal(_mappings.begin(), _mappings.end(), other._mappings.begin());
 }
+
+}  // namespace dtp

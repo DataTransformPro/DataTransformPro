@@ -4,6 +4,8 @@
 #include <string>
 #include <utility>
 
+namespace dtp {
+
 // compile-time checked format string
 template <typename... Args>
 using format_string_t = std::format_string<Args...>;
@@ -13,5 +15,7 @@ template <typename... Args>
 std::string formatString(format_string_t<Args...> fmt, Args&&... args) {
     return std::vformat(fmt.get(), std::make_format_args(args...));
 }
+
+}  // namespace dtp
 
 #endif

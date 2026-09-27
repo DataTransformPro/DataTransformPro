@@ -5,6 +5,8 @@
 #include "core/Global.h"
 #include <QDateTime>
 
+namespace dtp {
+
 // we need Qt import here - deliberate exception to rules
 
 // this is used on a known date column, after its loaded
@@ -35,5 +37,7 @@ class DateAlgorithm : public ColumnAlgorithm {
 
     DateAlgorithm& operator=(DateAlgorithm&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

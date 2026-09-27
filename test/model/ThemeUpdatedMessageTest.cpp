@@ -2,6 +2,8 @@
 
 #include "model/ThemeUpdatedMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("ThemeUpdatedMessage - stores theme", "[ThemeUpdatedMessage]") {
     ThemePtr theme = std::make_shared<Theme>();
     theme->setName("Dark");

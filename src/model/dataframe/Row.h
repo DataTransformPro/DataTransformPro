@@ -11,6 +11,8 @@
 
 #include <string_view>
 
+namespace dtp {
+
 /**
  * read only view of a row of data.
  * Writing a row is not done for now due to messiness of
@@ -67,5 +69,7 @@ class Row {
 
 using RowPtr = std::shared_ptr<Row>;
 using RowData = std::vector<RowPtr>;
+
+}  // namespace dtp
 
 #endif

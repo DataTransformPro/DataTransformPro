@@ -13,6 +13,8 @@
 #include "helper/LoadHelper.h"
 #include "helper/PreferenceHelper.h"
 
+using namespace dtp;
+
 /**
 * From R Code:
 

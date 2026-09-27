@@ -10,6 +10,8 @@
 #include "model/convert/InputConversion.h"
 #include "model/dataframe/DataFrameLoader.h"
 
+namespace dtp {
+
 // Poll until the loader completes; fail the test (rather than hang) if it never does
 inline void waitForLoad(DataFrameLoader& loader, std::chrono::milliseconds timeout = std::chrono::seconds(30)) {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -45,5 +47,7 @@ inline DataFramePtr loadSmallCsv() {
 
     return dfl.dataFrame();
 }
+
+}  // namespace dtp
 
 #endif

@@ -2,6 +2,8 @@
 
 #include "model/dataframe/Tokenizer.h"
 
+using namespace dtp;
+
 TEST_CASE("parseCSVLine - simple comma separated fields", "[Tokenizer]") {
     std::vector<std::string> result = parseCSVLine("a,b,c", ',');
     REQUIRE(result.size() == 3);

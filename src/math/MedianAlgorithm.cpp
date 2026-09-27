@@ -4,6 +4,8 @@
 
 #include "Math.h"
 
+namespace dtp {
+
 MedianAlgorithm::~MedianAlgorithm() {
 }
 
@@ -43,3 +45,5 @@ double MedianAlgorithm::result() const {
 bool MedianAlgorithm::valid() const {
     return !_data.empty();
 }
+
+}  // namespace dtp

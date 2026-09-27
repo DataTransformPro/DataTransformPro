@@ -2,6 +2,8 @@
 
 #include "qt/QtUtil.h"
 
+using namespace dtp;
+
 TEST_CASE("format double as string", "[format numbers]") {
     double n = 1.1234;
     QString s = thousandsSeparator(n);

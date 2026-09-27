@@ -10,6 +10,8 @@
 
 #include "core/Preference.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("UserPreferenceList", LOG_FILE());
 
 constexpr std::string_view PREFERENCE_VERSION = "version";
@@ -244,3 +246,5 @@ void UserPreferenceList::createDefaultPreferences() {
         std::make_shared<UserPreference>(PREF_FIELD_STRIP_QUOTES, PREF_CAT_DATA_PROCESS, "strip quotes", "true", dataDomains, UserPreferenceType::Boolean);
     addPreference(std::move(quotes));
 }
+
+}  // namespace dtp

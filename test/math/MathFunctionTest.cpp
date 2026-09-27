@@ -5,6 +5,8 @@
 #include "catch2/matchers/catch_matchers_floating_point.hpp"
 #include "math/Math.h"
 
+using namespace dtp;
+
 static double MARGIN = 0.000001;
 
 TEST_CASE("roundTo 1 - no decimal places", "[roundTo]") {

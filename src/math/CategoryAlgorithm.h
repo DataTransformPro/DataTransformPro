@@ -8,34 +8,40 @@
 #include "core/Global.h"
 #include "model/dataframe/Category.h"
 
+namespace dtp {
+
 // this is used on a known category column, after its loaded so differs from CategoryConverter
 // count lables
 class CategoryAlgorithm : public ColumnAlgorithm {
     CategoryPtr _category;
     size32 _rows = 0;
-    std::unordered_map<std::string, size32> _labelCounts;
-    std::unordered_map<std::string, double> _labelPercentages;
+    std::unordered_map<std::string_view, size32> _labelCounts;
+    std::unordered_map<std::string_view, double> _labelPercentages;
 
    public:
-    explicit CategoryAlgorithm(const CategoryPtr& category);
+    explicit CategoryAlgorithm(const std::string& columnName);
 
-    void process(size16 index);
+    void process(std::string_view cell);
 
     void calculate() override;
 
-    size32 rows() const {
-        return _rows;
-    }
+    size32 rows() const ;
+
+    CategoryPtr category() const;
 
     std::vector<StringCount> labelCounts() const;
 
     std::vector<StringPercentage> labelPercentages() const;
 
-   public:
     CategoryAlgorithm(const CategoryAlgorithm&) = delete;
+
     CategoryAlgorithm(CategoryAlgorithm&&) = delete;
+
     CategoryAlgorithm& operator=(const CategoryAlgorithm&) = delete;
+
     CategoryAlgorithm& operator=(CategoryAlgorithm&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

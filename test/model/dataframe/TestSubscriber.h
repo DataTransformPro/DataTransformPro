@@ -3,6 +3,8 @@
 #include "core/Global.h"
 #include "core/ISubscriber.h"
 
+namespace dtp {
+
 class TestSubscriber : public ISubscriber {
    public:
     TestSubscriber();
@@ -13,5 +15,7 @@ class TestSubscriber : public ISubscriber {
     size32 _rows = 0;
     size32 _columns = 0;
 };
+
+}  // namespace dtp
 
 #endif

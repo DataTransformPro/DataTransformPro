@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include "core/StrUtil.h"
 
+using namespace dtp;
+
 TEST_CASE("basic str copy", "[Str Util]") {
     char buf[20];
     strutil::charToBuffer(20, "hello", buf);

@@ -2,6 +2,8 @@
 
 #include <charconv>
 
+namespace dtp {
+
 IntegerColumnConverter::IntegerColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
 }
 
@@ -38,3 +40,5 @@ IntegerColumnConverterPtr IntegerColumnConverter::loadInstance(const nlohmann::j
     IntegerColumnConverterPtr converter = std::make_shared<IntegerColumnConverter>(columnName, index);
     return converter;
 }
+
+}  // namespace dtp

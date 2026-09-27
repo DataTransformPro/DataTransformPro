@@ -11,9 +11,9 @@
 #include "model/PreferenceUpdatedMessage.h"
 #include "qt/FilterTable.h"
 
-static auto logger = spdlog::basic_logger_mt("DataFrame", LOG_FILE());
+namespace dtp {
 
-constexpr std::string EMPTY_NAME = "";
+static auto logger = spdlog::basic_logger_mt("DataFrame", LOG_FILE());
 
 DataFrame::DataFrame(const Id& id, const std::filesystem::path& path,
                      UserPreferenceListPtr preferences)  // NOLINT(performance-unnecessary-value-param)
@@ -102,17 +102,6 @@ DataFrame::~DataFrame() {
     logger->debug("dataframe destroyed: {}", _niceName);
 }
 
-// return header and single empty row
-FilterTablePtr DataFrame::filterTable() const {
-    // column 0 is the UI-only row-number column (see DataFrameQtModel) - not part of the
-    // dataframe itself, so it has no filter value, just a placeholder to keep column counts
-    // aligned with dataFrameTable.
-    std::vector<std::string> names = _map->columnNames();
-    names.insert(names.begin(), EMPTY_NAME);
-    FilterTablePtr filter = std::make_shared<FilterTable>(names);
-    return filter;
-}
-
 bool DataFrame::row(size64 rowIdx, std::vector<std::string_view>& rows) const {
     return _map->row(rows, rowIdx);
 }
@@ -129,9 +118,13 @@ void DataFrame::setMemoryMap(MemoryMapPtr map) {
 
 const std::string& DataFrame::columnName(size64 col) const {
     if (_map->columnCount() <= col) {
-        return EMPTY_NAME;
+        return EMPTY_STRING;
     }
     return _map->columnName(col);
+}
+
+const std::vector<std::string>& DataFrame::columnNames() const {
+    return _map->columnNames();
 }
 
 void DataFrame::addRow(const RowPtr& row) const {
@@ -201,3 +194,5 @@ const std::filesystem::path& DataFrame::filePath() const {
 const Id& DataFrame::id() const {
     return _id;
 }
+
+}  // namespace dtp

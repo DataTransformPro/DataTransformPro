@@ -3,6 +3,8 @@
 #include "Math.h"
 #include "VectorAlgorithm.h"
 
+namespace dtp {
+
 class MinAlgorithm : public ReduceAlgorithm {
     double _min = DTP_DOUBLE_MAX;
     size32 _n = 0;
@@ -27,5 +29,7 @@ class MinAlgorithm : public ReduceAlgorithm {
 
     bool valid() const override;
 };
+
+}  // namespace dtp
 
 #endif

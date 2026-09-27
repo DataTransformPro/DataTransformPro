@@ -4,11 +4,15 @@
 
 #include "core/Global.h"
 
+namespace dtp {
+
 // accepts std::string, const char* and string_view alike without copying
 size32 generateHash(std::string_view s);
 
 size32 crc32(std::string_view bytes);
 
 size64 crc64(std::string_view bytes);
+
+}  // namespace dtp
 
 #endif

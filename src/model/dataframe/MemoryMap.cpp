@@ -9,6 +9,8 @@
 #include "model/dataframe/FastParser.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("MemoryMap", LOG_FILE());
 
 // -- Serialization helpers --
@@ -475,3 +477,5 @@ bool MemoryMap::rewriteFromData(const char* data, qint64 size) {
 
     return remapFile();
 }
+
+}  // namespace dtp

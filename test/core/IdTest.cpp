@@ -2,6 +2,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include "core/Id.h"
 
+using namespace dtp;
+
 TEST_CASE("generate id", "[Id]") {
     Id id = generateId("g");
     Id id2 = generateId("g");

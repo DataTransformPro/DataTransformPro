@@ -3,6 +3,8 @@
 
 #include <utility>
 
+namespace dtp {
+
 template <typename T>
 struct ConvertValue {
     T data{};
@@ -47,5 +49,7 @@ struct ConvertValue {
         return isNA == false;
     }
 };
+
+}  // namespace dtp
 
 #endif

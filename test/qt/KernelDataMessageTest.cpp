@@ -2,6 +2,8 @@
 
 #include "qt/KernelDataMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("KernelDataMessage - stores constructor values", "[KernelDataMessage]") {
     DensityVectorPtr kde = std::make_shared<DensityVector>();
     kde->push_back(KdePoint{1.0, 2.0});

@@ -8,12 +8,13 @@
 
 #include "DataFrameQtSortModel.h"
 #include "TableUI.h"
-#include "QtLoadException.h"
 #include "core/Preference.h"
 #include "core/PubSub.h"
 #include "io/Directory.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "qt/QtUtil.h"
+
+namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataFrameQtModel", LOG_FILE());
 
@@ -50,7 +51,7 @@ Qt::ItemFlags DataFrameQtModel::flags(const QModelIndex& index) const {
     Qt::ItemFlags flags = QAbstractTableModel::flags(index);
     // only real dataframe cells of an editable model are editable; the UI-only row-number
     // column and the invalid (root) index never are
-    if (_editable && index.isValid() && index.column() != ROWNUMBER_COLUMN) flags |= Qt::ItemIsEditable;
+    if (_editable && index.isValid() && index.column() != dtp::ROWNUMBER_COLUMN) flags |= Qt::ItemIsEditable;
     return flags;
 }
 
@@ -66,7 +67,7 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
     // DisplayRole is by far the most frequently requested role (every visible cell, every
     // repaint), so it's checked first.
     if (role == Qt::DisplayRole) {
-        if (index.column() == ROWNUMBER_COLUMN) {
+        if (index.column() == dtp::ROWNUMBER_COLUMN) {
             // 1-based, display only - matches the source row (insertion) order regardless of
             // the proxy's current sort, so it stays stable while sorting/filtering. Formatted
             // with the locale's thousands separator since large files can have millions of rows;
@@ -79,7 +80,7 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
     }
 
     if (role == Qt::ForegroundRole) {
-        if (index.column() == ROWNUMBER_COLUMN) {
+        if (index.column() == dtp::ROWNUMBER_COLUMN) {
             return _rowNumberColor;
         }
 
@@ -100,7 +101,7 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
 
     // first Row number column center aligned
     if (role == Qt::TextAlignmentRole) {
-        if (index.column() == ROWNUMBER_COLUMN) {
+        if (index.column() == dtp::ROWNUMBER_COLUMN) {
             return Qt::AlignCenter;
         }
     }
@@ -143,7 +144,7 @@ QVariant DataFrameQtModel::headerData(int section, Qt::Orientation orientation, 
         }
 
         // row-number column has no dataframe-backed header - it isn't part of the dataframe
-        if (section == ROWNUMBER_COLUMN) {
+        if (section == dtp::ROWNUMBER_COLUMN) {
             return QVariant("");
         }
 
@@ -194,3 +195,5 @@ void DataFrameQtModel::handleMessage(Message* msg) {
         }
     }
 }
+
+}  // namespace dtp

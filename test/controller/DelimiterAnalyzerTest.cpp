@@ -6,6 +6,8 @@
 #include "catch2/internal/catch_stdstreams.hpp"
 #include "../../src/controller/DelimiterAnalyzer.h"
 
+using namespace dtp;
+
 TEST_CASE("comma", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("serge,57,blue"));

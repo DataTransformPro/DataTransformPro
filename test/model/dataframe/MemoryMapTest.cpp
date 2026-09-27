@@ -8,6 +8,8 @@
 #include "core/Preference.h"
 #include "model/dataframe/MemoryMap.h"
 
+using namespace dtp;
+
 static QString testDataPath(const char* name) {
     return QString::fromStdString((std::filesystem::path(REPO_DIR) / "data" / name).string());
 }

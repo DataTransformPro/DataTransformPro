@@ -6,6 +6,8 @@
 
 #include "Worker.h"
 
+namespace dtp {
+
 class ThreadController : public QObject {
     Q_OBJECT
     // The thread deletes itself (deleteLater, from its own finished signal - see ctor) once it
@@ -34,5 +36,7 @@ class ThreadController : public QObject {
 
     void handleResults() const;
 };
+
+}  // namespace dtp
 
 #endif

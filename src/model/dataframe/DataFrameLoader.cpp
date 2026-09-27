@@ -8,6 +8,8 @@
 #include "worker/DataFrameDataThread.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto loaderlog = spdlog::basic_logger_mt("DataFrameLoader", LOG_FILE());
 
 namespace fs = std::filesystem;
@@ -88,3 +90,5 @@ bool DataFrameLoader::hasCompleted() const {
 void DataFrameLoader::setCompleted() {
     _hasCompleted.store(true);  // Explicitly store the value
 }
+
+}  // namespace dtp

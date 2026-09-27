@@ -1,6 +1,8 @@
 #ifndef DTP_PREFERENCE_H
 #define DTP_PREFERENCE_H
 
+namespace dtp {
+
 // CATEGORIES
 
 // constexpr const char* PREF_CAT_DATA_LOAD = "dataLoad";
@@ -24,5 +26,7 @@ constexpr const char* PREF_FIELD_COLOUR_STRING = "stringColour";
 constexpr const char* PREF_FIELD_COLOUR_BOOL = "boolColour";
 constexpr const char* PREF_FIELD_COLOUR_CATEGORY = "categoryColour";
 constexpr const char* PREF_FIELD_COLOUR_DATE = "dateColour";
+
+}  // namespace dtp
 
 #endif

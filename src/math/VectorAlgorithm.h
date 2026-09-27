@@ -7,6 +7,8 @@
 #include "ColumnAlgorithm.h"
 #include "core/Global.h"
 
+namespace dtp {
+
 class VectorAlgorithm : public ColumnAlgorithm {
    public:
     virtual ~VectorAlgorithm() = default;
@@ -24,5 +26,7 @@ class ReduceAlgorithm : public VectorAlgorithm {
 
     virtual double result() const = 0;
 };
+
+}  // namespace dtp
 
 #endif

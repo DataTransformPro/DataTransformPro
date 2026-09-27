@@ -7,6 +7,8 @@
 
 #include "io/Directory.h"
 
+namespace dtp {
+
 constexpr std::string_view THEME_ID = "id";
 constexpr std::string_view THEME_NAME = "name";
 constexpr std::string_view THEME_STYLE_SHEET = "stylesheet";
@@ -136,3 +138,5 @@ void Theme::setColour(const std::string& name, const QColor& color) {
 void Theme::setChartPen(const QColor& color) {
     _chartPen = color;
 }
+
+}  // namespace dtp

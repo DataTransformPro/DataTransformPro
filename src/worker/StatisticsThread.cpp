@@ -18,6 +18,8 @@
 #include <memory>
 #include <spdlog/sinks/basic_file_sink.h>
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("StatisticsThread", LOG_FILE());
 
 // constructor executes in the old thread
@@ -231,20 +233,27 @@ void StatisticsThread::runDate() {
 
 void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
     runWithStats<CategoryStatistics>("category", [this, &meta](const CategoryStatisticsPtr& stats) {
-        const std::optional<const CategoryPtr> category = meta->columnCategory(_column);
-        if (!category.has_value()) {
-            logger->error("StatisticsThread failed to start for {} dataframe category column: {} - column not a category.", _dataframe->name(), _column);
-            return false;
-        }
-        CategoryAlgorithm algo(*category);
+        // const std::optional<const CategoryPtr> category = meta->columnCategory(_column);
+        // if (!category.has_value()) {
+        //     logger->error("StatisticsThread failed to start for {} dataframe category column: {} - column not a category.", _dataframe->name(), _column);
+        //     return false;
+        // }
+
+        // calculate categories as we go
+        CategoryAlgorithm algo(_dataframe->columnName(_column));
 
         const size64 rows = _dataframe->rowCount();
 
         for (size64 i = 0; i < rows; i++) {
             // every row of small dataframe
             const std::string_view cell = _dataframe->at(_column, i);
-            algo.process(static_cast<size16>((*category)->getIndex(cell)));
-            if (cell == NA_DEFAULT) stats->naCount += 1;
+            if (cell != NA_DEFAULT) {
+                algo.process(cell);
+            }
+            else {
+                stats->naCount += 1;
+            }
+
             if (_terminateRequested.load(std::memory_order_relaxed)) return false;
         }
 
@@ -252,11 +261,11 @@ void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
 
         assert(algo.rows() == rows);
         stats->n = rows;
-        std::vector<StringCount> labelCounts = algo.labelCounts();
+        const std::vector<StringCount> labelCounts = algo.labelCounts();
 
         for (auto const& c : labelCounts) {
             stats->labelCounts.push_back(c.count.value_or(0));
-            stats->labels.push_back(c.value);
+            stats->labels.push_back(std::string(c.value));
         }
 
         std::vector<StringPercentage> labelPercent = algo.labelPercentages();
@@ -280,3 +289,5 @@ std::optional<double> StatisticsThread::parseNumericCell(ColumnType cellType, st
             return std::nullopt;
     }
 }
+
+}  // namespace dtp

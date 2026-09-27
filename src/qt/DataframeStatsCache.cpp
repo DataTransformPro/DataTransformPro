@@ -1,6 +1,5 @@
 #include "DataframeStatsCache.h"
 
-
 #include "NumericStatisticsMessage.h"
 #include "StringStatisticsMessage.h"
 #include "core/PubSub.h"
@@ -10,6 +9,8 @@
 #include "DateStatisticsMessage.h"
 #include "KernelDataMessage.h"
 #include "io/Directory.h"
+
+namespace dtp {
 
 static const auto logger = spdlog::basic_logger_mt("DataframeStatsCache", LOG_FILE());
 
@@ -191,3 +192,5 @@ void DataframeStatsCache::processNewDateStatistics(const DateStatisticsPtr& stat
     cacheStatistics(stats);
     publishStatistics<DateStatisticsMessage>(stats);
 }
+
+}  // namespace dtp

@@ -2,6 +2,8 @@
 #include "ui_ThemeDialog.h"
 #include "../model/Theme.h"
 
+namespace dtp {
+
 constexpr int THEME_DATA_ROLE = Qt::UserRole + 1;
 
 ThemeDialog::ThemeDialog(const std::vector<ThemePtr>& themes, QWidget* parent) : QDialog(parent), _ui(new Ui::ThemeDialog) {
@@ -25,3 +27,5 @@ Id ThemeDialog::selectedThemeId() const {
     if (sel.size() == 0) return NO_ID;
     return sel.at(0)->data(THEME_DATA_ROLE).toString().toStdString();
 }
+
+}  // namespace dtp

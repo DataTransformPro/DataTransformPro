@@ -13,11 +13,15 @@
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/DataFrameTab.h"
 #include "qt/FieldAnalyzerDialog.h"
+#include "qt/FilterTable.h"
 #include "qt/model/DataFrameQtSortModel.h"
 #include "qt/model/DataFrameQtModel.h"
 #include "qt/model/FilterQtModel.h"
+#include "qt/model/TableUI.h"
 #include "qt/tab/TabUtil.h"
 #include "spdlog/fmt/bundled/chrono.h"
+
+namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("FileController", LOG_FILE());
 
@@ -220,8 +224,8 @@ void FileController::addDataFrameUI(const DataFramePtr& dataframe) const {
     // DataFrameLoadedMessage) and not here.
 
     // filter table has single row always and sits above data table
-    const FilterTablePtr filterTable = dataframe->filterTable();
-    FilterQtModel* filter = new FilterQtModel(filterTable, dataFrameTab);
+    const dtp::FilterTablePtr filterTable = dtp::filterTable(dataframe->columnNames());
+    dtp::FilterQtModel* filter = new dtp::FilterQtModel(filterTable, dataFrameTab);
     QTableView* filterView = dataFrameTab->filterView();
     filterView->setModel(filter);
 
@@ -256,3 +260,5 @@ void FileController::saveWorkspace() const {
     _workspace->save(workspacePath);
     logger->info("workspace saved: {} ", _workspace->id());
 }
+
+}  // namespace dtp

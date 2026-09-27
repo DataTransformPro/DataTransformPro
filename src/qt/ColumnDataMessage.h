@@ -3,6 +3,8 @@
 #include "core/Id.h"
 #include "core/Message.h"
 
+namespace dtp {
+
 /**
  * Common storage/ctor for the per-column result messages published by
  * DataframeStatsCache (statistics/KDE results for a single dataframe column).
@@ -43,5 +45,7 @@ class ColumnDataMessage : public Message {
 
     ColumnDataMessage& operator=(ColumnDataMessage&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

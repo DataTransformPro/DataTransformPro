@@ -2,6 +2,8 @@
 #define DTP_CELL_H
 #include "Global.h"
 
+namespace dtp {
+
 // cell in table
 class CellPosition {
     size32 _x = 0;
@@ -41,5 +43,7 @@ class CellPosition {
 
     static size64 generateHash(size32 x, size32 y);
 };
+
+}  // namespace dtp
 
 #endif

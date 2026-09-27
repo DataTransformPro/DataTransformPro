@@ -1,5 +1,7 @@
 #include "DataFrameMessage.h"
 
+namespace dtp {
+
 DataFrameMessage::DataFrameMessage(const DataFramePtr& df) : _dataFrame(df) {
     setId(DATAFRAME_MESSAGE);
 }
@@ -40,3 +42,5 @@ const Id& DataFramePrepareDeleteMessage::dataFrame() const {
 size32 ColumnSelectedMessage::column() const {
     return _column;
 }
+
+}  // namespace dtp

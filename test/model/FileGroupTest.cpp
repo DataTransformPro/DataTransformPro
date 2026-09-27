@@ -10,6 +10,8 @@
 #include "io/Directory.h"
 #include "model/FileGroup.h"
 
+using namespace dtp;
+
 TEST_CASE("add to group", "[FileGroup]") {
     FileGroup grp("serge");
     auto name = std::string("serge");

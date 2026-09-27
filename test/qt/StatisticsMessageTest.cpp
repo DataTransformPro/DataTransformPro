@@ -5,6 +5,8 @@
 #include "qt/DateStatisticsMessage.h"
 #include "qt/CategoryStatisticsMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("StringStatisticsMessage - stores constructor values", "[StringStatisticsMessage]") {
     StringStatisticsPtr stats = std::make_shared<StringStatistics>();
     stats->shortest = 2;

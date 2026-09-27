@@ -6,6 +6,8 @@
 #include "ColumnConverter.h"
 #include "ConvertValue.h"
 
+namespace dtp {
+
 class RealColumnConverter;
 using RealColumnConverterPtr = std::shared_ptr<RealColumnConverter>;
 
@@ -37,5 +39,7 @@ class RealColumnConverter : public ColumnConverter {
 
     RealColumnConverter& operator=(RealColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

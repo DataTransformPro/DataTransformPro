@@ -15,6 +15,8 @@ class FieldAnalyzerDialog;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class FieldAnalyzerDialog : public QDialog {
     Q_OBJECT
 
@@ -44,5 +46,7 @@ class FieldAnalyzerDialog : public QDialog {
     void initFields(bool hasHeader) const;
     void fillFieldData(const QTableWidgetItem* item) const;
 };
+
+}  // namespace dtp
 
 #endif

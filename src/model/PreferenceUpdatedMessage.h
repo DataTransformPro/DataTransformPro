@@ -4,6 +4,8 @@
 #include "core/Message.h"
 #include "core/MessageTypes.h"
 
+namespace dtp {
+
 class PreferenceUpdatedMessage : public Message {
     std::vector<UserPreferencePtr> _updatedPreferences;
 
@@ -22,5 +24,7 @@ class PreferenceUpdatedMessage : public Message {
     PreferenceUpdatedMessage& operator=(const PreferenceUpdatedMessage&) = delete;
     PreferenceUpdatedMessage& operator=(PreferenceUpdatedMessage&&) noexcept = delete;
 };
+
+}  // namespace dtp
 
 #endif

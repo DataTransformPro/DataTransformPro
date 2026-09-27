@@ -9,6 +9,8 @@
 #include "model/convert/RealColumnConverter.h"
 #include "model/convert/StringColumnConverter.h"
 
+using namespace dtp;
+
 TEST_CASE("InputMapping - constructor and accessors", "[InputMapping]") {
     InputMapping mapping(2, characterColumn, integerColumn, "dd/MM/yyyy");
 

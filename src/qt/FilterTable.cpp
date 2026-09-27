@@ -1,5 +1,6 @@
 #include "FilterTable.h"
 
+namespace dtp {
 FilterTable::FilterTable(const std::vector<std::string>& columnNames) {
     for (const auto& name : columnNames) {
         _header.push_back(QString::fromStdString(name));
@@ -23,3 +24,4 @@ QString FilterTable::filterValue(size32 col) const {
 
     return _data[col];
 }
+}  // namespace dtp

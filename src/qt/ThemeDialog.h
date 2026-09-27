@@ -13,6 +13,8 @@ class ThemeDialog;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class ThemeDialog : public QDialog {
     Q_OBJECT
 
@@ -25,5 +27,7 @@ class ThemeDialog : public QDialog {
    private:
     Ui::ThemeDialog* _ui;
 };
+
+}  // namespace dtp
 
 #endif

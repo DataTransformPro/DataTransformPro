@@ -18,6 +18,8 @@
 #include "model/UserPreferenceList.h"
 #include "model/dataframe/Row.h"
 
+namespace dtp {
+
 // Serializes a single field value IN PLACE to RFC 4180 CSV: unchanged unless it contains a comma,
 // double quote, CR or LF, in which case it is wrapped in quotes with embedded quotes doubled.
 void serializeFieldStd(std::string& value);
@@ -130,5 +132,7 @@ class MemoryMap {
 };
 
 using MemoryMapPtr = std::shared_ptr<MemoryMap>;
+
+}  // namespace dtp
 
 #endif

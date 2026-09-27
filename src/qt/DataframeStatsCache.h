@@ -6,6 +6,8 @@
 
 #include "worker/StatisticsThread.h"
 
+namespace dtp {
+
 // manages all threads for caller
 // owns all stats objects
 class DataframeStatsCache : public QObject {
@@ -46,5 +48,7 @@ class DataframeStatsCache : public QObject {
 };
 
 using DataframeStatsCachePtr = std::shared_ptr<DataframeStatsCache>;
+
+}  // namespace dtp
 
 #endif

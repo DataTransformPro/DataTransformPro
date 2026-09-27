@@ -63,7 +63,7 @@
           <property name="childrenCollapsible">
            <bool>false</bool>
           </property>
-          <widget class="WorkspaceTree" name="workspaceTree">
+          <widget class="dtp::WorkspaceTree" name="workspaceTree">
            <property name="contextMenuPolicy">
             <enum>Qt::ContextMenuPolicy::CustomContextMenu</enum>
            </property>
@@ -324,7 +324,7 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>WorkspaceTree</class>
+   <class>dtp::WorkspaceTree</class>
    <extends>QTreeWidget</extends>
    <header>qt/tree/WorkspaceTree.h</header>
    <slots>

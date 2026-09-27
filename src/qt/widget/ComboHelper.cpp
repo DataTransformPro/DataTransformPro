@@ -4,6 +4,8 @@
 #include <qfontdatabase.h>
 #include <QLineEdit>
 
+namespace dtp {
+
 namespace combo {
 /**
  *
@@ -39,3 +41,5 @@ void resizeToFitContents(QComboBox* combo) {
     combo->setMaximumWidth(maxItemWidth + 40);  // padding for dropdown arrow/frame
 }
 }  // namespace combo
+
+}  // namespace dtp

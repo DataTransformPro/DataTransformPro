@@ -5,6 +5,8 @@
 #include "Math.h"
 #include "VectorAlgorithm.h"
 
+namespace dtp {
+
 // return as double for simplicity
 class MedianAlgorithm : public ReduceAlgorithm {
     std::vector<double> _data;
@@ -30,5 +32,7 @@ class MedianAlgorithm : public ReduceAlgorithm {
 
     bool valid() const override;
 };
+
+}  // namespace dtp
 
 #endif

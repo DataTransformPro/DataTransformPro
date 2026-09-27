@@ -16,6 +16,8 @@ class PreferenceDialog;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class PreferenceDialog : public QDialog {
     Q_OBJECT
     UserPreferenceListPtr _preferenceList;
@@ -77,6 +79,9 @@ class PreferenceDialog : public QDialog {
 };
 
 // Enable serialize to QVariant
-Q_DECLARE_METATYPE(PreferenceDialog::DisplayValue);
+
+}  // namespace dtp
+
+Q_DECLARE_METATYPE(dtp::PreferenceDialog::DisplayValue)
 
 #endif

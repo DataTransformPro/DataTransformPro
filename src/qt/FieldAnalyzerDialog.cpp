@@ -7,6 +7,8 @@
 #include "ui_FieldAnalyzerDialog.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+namespace dtp {
+
 static constexpr size32 COLUMN_FIELD_NAME = 0;
 static constexpr size32 COLUMN_INPUT_TYPE = 1;
 static constexpr size32 COLUMN_OUTPUT_TYPE = 2;
@@ -230,3 +232,5 @@ void FieldAnalyzerDialog::initFields(bool hasHeader) const {
     _ui->dateFormatLabel->setVisible(false);
     _ui->dateCombo->setVisible(false);
 }
+
+}  // namespace dtp

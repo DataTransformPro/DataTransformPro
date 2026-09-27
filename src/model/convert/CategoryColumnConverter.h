@@ -4,6 +4,8 @@
 #include "ConvertValue.h"
 #include "model/dataframe/Category.h"
 
+namespace dtp {
+
 class CategoryColumnConverter;
 using CategoryColumnConverterPtr = std::shared_ptr<CategoryColumnConverter>;
 
@@ -38,5 +40,7 @@ class CategoryColumnConverter : public ColumnConverter {
 
     static constexpr const char* CONVERTER_CATEGORY = "category";
 };
+
+}  // namespace dtp
 
 #endif

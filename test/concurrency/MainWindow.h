@@ -5,6 +5,8 @@
 
 #include "ThreadController.h"
 
+namespace dtp {
+
 class MainWindow : public QMainWindow {
     ThreadController _controller;
     QPushButton* _runButton;
@@ -21,5 +23,7 @@ class MainWindow : public QMainWindow {
 
     void killWorker();
 };
+
+}  // namespace dtp
 
 #endif

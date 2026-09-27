@@ -3,6 +3,8 @@
 
 #include "core/DateParser.h"
 
+using namespace dtp;
+
 TEST_CASE("special date - length 8", "[DateParser]") {
     DateParser parser;
 

@@ -4,6 +4,8 @@
 #include "model/convert/InputConversion.h"
 #include "model/convert/InputMapping.h"
 
+using namespace dtp;
+
 TEST_CASE("InputConversion basics", "[InputConversion]") {
     InputMapping map1(1, characterColumn, characterColumn);
     InputMapping map2(2, characterColumn, dateColumn, "yyyy-MM-dd HH:mm:ss");

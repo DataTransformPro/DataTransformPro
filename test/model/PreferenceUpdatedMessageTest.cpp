@@ -3,6 +3,8 @@
 
 #include "model/PreferenceUpdatedMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("PreferenceUpdatedMessage - stores updated preferences", "[PreferenceUpdatedMessage]") {
     std::vector<std::string> domains = {"date", "format"};
     UserPreferencePtr pref = std::make_shared<UserPreference>("Date Format", "Formatting", "Date Look", "dd-MM-yyyy", domains, UserPreferenceType::String);

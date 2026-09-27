@@ -7,7 +7,6 @@
 
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
-#include "core/Preference.h"
 #include "model/DefaultTheme.h"
 #include "qt/DataFrameTab.h"
 #include "qt/QtUtil.h"
@@ -15,6 +14,9 @@
 #include "qt/model/DataFrameQtSortModel.h"
 #include "qt/model/FilterQtModel.h"
 #include "qt/model/TableUI.h"
+#include "qt/FilterTable.h"
+
+using namespace dtp;
 
 namespace {
 
@@ -45,7 +47,8 @@ WiredTab createWiredTab(const std::string& tabName) {
     tab->setRows(df->rowCount());
     tab->setColumns(df->columnCount());
 
-    auto* filter = new FilterQtModel(df->filterTable(), tab.get());
+    const dtp::FilterTablePtr ft = dtp::filterTable(df->columnNames());
+    auto* filter = new dtp::FilterQtModel(ft, tab.get());
     tab->filterView()->setModel(filter);
 
     tab->processModelAdded();
@@ -158,7 +161,7 @@ TEST_CASE("DataFrameTab - determineColumnWidths sizes the row-number and data co
 
     wired.tab->determineColumnWidths();
 
-    REQUIRE(wired.tab->tableView()->columnWidth(ROWNUMBER_COLUMN) > 0);
+    REQUIRE(wired.tab->tableView()->columnWidth(dtp::ROWNUMBER_COLUMN) > 0);
     for (int col = NAME_VIEW_COL; col <= VALUE_VIEW_COL; ++col) {
         REQUIRE(wired.tab->tableView()->columnWidth(col) > 0);
         REQUIRE(wired.tab->filterView()->columnWidth(col) == wired.tab->tableView()->columnWidth(col));

@@ -3,6 +3,8 @@
 #include "core/Global.h"
 #include "core/StrUtil.h"
 
+namespace dtp {
+
 BooleanColumnConverter::BooleanColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
 }
 
@@ -55,3 +57,5 @@ BooleanColumnConverterPtr BooleanColumnConverter::loadInstance(const nlohmann::j
 ColumnType BooleanColumnConverter::cellType() const {
     return booleanColumn;
 }
+
+}  // namespace dtp

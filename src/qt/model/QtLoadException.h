@@ -3,6 +3,8 @@
 #include <stdexcept>
 #include <string>
 
+namespace dtp {
+
 class QtLoadException : public std::runtime_error {
     std::string _error;
 
@@ -13,5 +15,7 @@ class QtLoadException : public std::runtime_error {
 
     const char* what() const noexcept override;
 };
+
+}  // namespace dtp
 
 #endif

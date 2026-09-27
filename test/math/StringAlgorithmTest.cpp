@@ -4,6 +4,8 @@
 
 #include "math/StringAlgorithm.h"
 
+using namespace dtp;
+
 TEST_CASE("string algo basic", "[StringAlgorithm]") {
     StringAlgorithm algo;
 

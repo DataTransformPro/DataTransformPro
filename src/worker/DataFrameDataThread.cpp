@@ -5,6 +5,8 @@
 #include "model/dataframe/DataFrameLoader.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("DataFrameDataThread", LOG_FILE());
 
 DataFrameDataThread::DataFrameDataThread(const std::filesystem::path& path, const InputConversionPtr& conversion) : _path(path), _conversion(conversion) {
@@ -81,3 +83,5 @@ void DataFrameDataThread::run() {
         logger->error("Unexpected error processing data files {}", _path.string());
     }
 }
+
+}  // namespace dtp

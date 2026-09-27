@@ -7,6 +7,8 @@
 #include <string>
 #include <filesystem>
 
+namespace dtp {
+
 class Theme {
     Id _id = NO_ID;
     std::string _name;
@@ -56,5 +58,7 @@ class Theme {
 };
 
 using ThemePtr = std::shared_ptr<Theme>;
+
+}  // namespace dtp
 
 #endif

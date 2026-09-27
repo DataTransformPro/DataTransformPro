@@ -5,6 +5,8 @@
 #include "model/convert/IntegerColumnConverter.h"
 #include "model/convert/RealColumnConverter.h"
 
+using namespace dtp;
+
 TEST_CASE("basic numeric", "[IntegerColumnConverter][RealColumnConverter]") {
     IntegerColumnConverter converter("col1", 0);
 

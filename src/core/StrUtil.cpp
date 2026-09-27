@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+namespace dtp {
+
 namespace strutil {
 
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
@@ -105,7 +107,6 @@ int levenshteinDistanceImpl(std::string_view s1, std::string_view s2) {
     return previousRow[n];
 }
 
-
 /**
  * Not optimized for very large strings
  * The Levenshtein distance between a zero-length (empty) string and any other string is always equal to the length of the non-empty string
@@ -181,3 +182,5 @@ std::string toLower(const std::string& s) {
 }
 
 }
+
+}  // namespace dtp

@@ -5,6 +5,8 @@
 
 #include "core/Global.h"
 
+namespace dtp {
+
 namespace csv {
 
 // Parses one CSV line from a memory-mapped buffer starting at `pos`.
@@ -15,5 +17,7 @@ namespace csv {
 size64 parseLine(std::span<const unsigned char> map, size64 pos, char delimiter, std::vector<size64>& startCols);
 
 }  // namespace csv
+
+}  // namespace dtp
 
 #endif

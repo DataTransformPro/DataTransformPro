@@ -9,6 +9,8 @@
 #include "core/Format.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 constexpr std::string_view GROUP_ID = "id";
 constexpr std::string_view GROUP_NAME = "name";
 constexpr std::string_view GROUP_FILES = "groupFiles";
@@ -128,3 +130,5 @@ const std::string& FileGroup::name() const {
 const Id& FileGroup::id() const {
     return _id;
 }
+
+}  // namespace dtp

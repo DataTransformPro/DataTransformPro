@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+namespace dtp {
+
 StringAlgorithm::StringAlgorithm(size32 topN) : _maxCommonValues(topN) {
 }
 
@@ -39,3 +41,5 @@ void StringAlgorithm::calculate() {
     // return top 5
     if (_commonValues.size() > _maxCommonValues) _commonValues.resize(_maxCommonValues);
 }
+
+}  // namespace dtp

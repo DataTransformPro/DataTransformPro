@@ -1,5 +1,7 @@
 #include "Message.h"
 
+namespace dtp {
+
 Message::Message() : _id(0) {
 }
 
@@ -13,3 +15,5 @@ MessageId Message::id() const {
 void Message::setId(MessageId id) {
     _id = id;
 }
+
+}  // namespace dtp

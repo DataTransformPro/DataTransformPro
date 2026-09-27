@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <variant>
 
+namespace dtp {
+
 struct PluginEntry {
     // Add all new plugin interfaces here. There will a few of these
 
@@ -28,5 +30,7 @@ struct PluginEntry {
 
     bool operator==(const PluginEntry& rhs) const;
 };
+
+}  // namespace dtp
 
 #endif

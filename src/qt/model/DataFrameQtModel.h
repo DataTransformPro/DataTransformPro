@@ -9,6 +9,8 @@
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
 
+namespace dtp {
+
 /**
  * One of the issues is that this model needs to know current UI theme to
  * draw columns with correct color. We need colors:
@@ -64,5 +66,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     std::array<QColor, NAColumn + 1> _cachedColumnColors;
     QColor _rowNumberColor;
 };
+
+}  // namespace dtp
 
 #endif

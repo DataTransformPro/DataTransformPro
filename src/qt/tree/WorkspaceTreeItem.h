@@ -5,6 +5,8 @@
 #include "core/Id.h"
 #include "model/SingleReport.h"
 
+namespace dtp {
+
 struct WorkspaceTreeData {
     unsigned nodeId;
     Id itemObjectId;
@@ -49,5 +51,7 @@ class WorkspaceTreeItem : public QTreeWidgetItem {
 };
 
 typedef WorkspaceTreeItem* WorkspaceTreeItemRawPtr;
+
+}  // namespace dtp
 
 #endif

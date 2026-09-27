@@ -9,6 +9,8 @@
 #include "model/dataframe/ColumnTypeAtomVisitor.h"
 #include "model/dataframe/DataFrameMetadata.h"
 
+using namespace dtp;
+
 TEST_CASE("setupColumnTypes does not create new _columnTypes entries", "[DataFrameMetaData]") {
     size32 columns = 2;
     DataFrameMetadata meta(columns);

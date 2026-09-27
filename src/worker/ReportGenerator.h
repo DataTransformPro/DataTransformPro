@@ -5,6 +5,8 @@
 #include "model/dataframe/ColumnStatistics.h"
 #include "model/dataframe/DataFrame.h"
 
+namespace dtp {
+
 class ReportGenerator : public QObject {
     Q_OBJECT
     Id _id = generateId("rg");
@@ -43,5 +45,7 @@ class ReportGenerator : public QObject {
 };
 
 using ReportGeneratorPtr = std::shared_ptr<ReportGenerator>;
+
+}  // namespace dtp
 
 #endif

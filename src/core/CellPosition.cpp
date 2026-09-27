@@ -1,5 +1,7 @@
 #include "CellPosition.h"
 
+namespace dtp {
+
 CellPosition::CellPosition() {
     _hash = generateHash(_x, _y);
 }
@@ -43,3 +45,5 @@ size64 CellPosition::generateHash(size32 x, size32 y) {
     hash = (hash ^ (hash >> 27)) * 0x94d049bb133111ebu;
     return hash ^ (hash >> 31);
 }
+
+}  // namespace dtp

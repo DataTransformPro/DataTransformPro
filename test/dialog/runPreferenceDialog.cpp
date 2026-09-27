@@ -4,6 +4,8 @@
 #include "../../src/qt/PreferenceDialog.h"
 #include "../../src/system/CrashHelper.h"
 
+using namespace dtp;
+
 int main(int argc, char* argv[]) {
     installCrashHandler();
     std::shared_ptr<QApplication> app = std::make_shared<QApplication>(argc, argv);

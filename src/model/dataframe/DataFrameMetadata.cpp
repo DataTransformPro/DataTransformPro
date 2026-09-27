@@ -5,6 +5,8 @@
 #include "io/Directory.h"
 #include "model/LoadException.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("DataFrameMetadata", LOG_FILE());
 
 constexpr std::string_view COLUMN_CONVERTERS = "columnConverters";
@@ -207,3 +209,5 @@ size32 DataFrameMetadata::columnConverters() const
 {
     return _columnConverters.size();
 }
+
+}  // namespace dtp

@@ -6,6 +6,8 @@
 #include "helper/ApplicationHelper.h"
 #include "qt/tree/TreeHelper.h"
 
+using namespace dtp;
+
 TEST_CASE("tree::itemText returns column 0's text", "[TreeHelper]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 

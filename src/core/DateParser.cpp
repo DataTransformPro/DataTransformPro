@@ -11,6 +11,8 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("DateParser", LOG_FILE());
 
 /**
@@ -367,3 +369,5 @@ void DateParser::reset() {
     _state = DateParserState::Start;
     _dateFormats.clear();
 }
+
+}  // namespace dtp

@@ -5,6 +5,8 @@
 #include "core/MessageTypes.h"
 #include "math/Math.h"
 
+namespace dtp {
+
 /**
  * All messages where a DataFrame is impacted
  */
@@ -150,5 +152,7 @@ class ColumnSelectedMessage final : public DataFrameMessage {
 
     ColumnSelectedMessage& operator=(ColumnSelectedMessage&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

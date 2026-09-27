@@ -16,6 +16,11 @@ class DataTransformPro;
 
 QT_END_NAMESPACE
 
+// plugin_api interfaces live in the global namespace (separate repo)
+class KernelDensityPluginInterface;
+
+namespace dtp {
+
 class DataframeStatsCache;
 using DataframeStatsCachePtr = std::shared_ptr<DataframeStatsCache>;
 
@@ -27,8 +32,6 @@ using PluginLibraryPtr = std::shared_ptr<PluginLibrary>;
 
 class Theme;
 using ThemePtr = std::shared_ptr<Theme>;
-
-class KernelDensityPluginInterface;
 
 class DataTransformPro : public QMainWindow, public ISubscriber {
     Q_OBJECT
@@ -115,5 +118,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     static size32 addPropertyRow(const QString& name, const QString& value, size32 row, QTableWidget* table);
 };
+
+}  // namespace dtp
 
 #endif

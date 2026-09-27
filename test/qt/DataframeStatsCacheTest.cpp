@@ -17,6 +17,8 @@
 #include "qt/NumericStatisticsMessage.h"
 #include "qt/StringStatisticsMessage.h"
 
+using namespace dtp;
+
 namespace {
 
 // captures the messages DataframeStatsCache publishes, so tests can observe cache

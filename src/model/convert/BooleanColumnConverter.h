@@ -3,6 +3,8 @@
 #include "ColumnConverter.h"
 #include "ConvertValue.h"
 
+namespace dtp {
+
 class BooleanColumnConverter;
 using BooleanColumnConverterPtr = std::shared_ptr<BooleanColumnConverter>;
 
@@ -31,5 +33,7 @@ class BooleanColumnConverter : public ColumnConverter {
     BooleanColumnConverter& operator=(const BooleanColumnConverter&) = delete;
     BooleanColumnConverter& operator=(BooleanColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

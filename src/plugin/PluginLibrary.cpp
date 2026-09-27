@@ -16,6 +16,8 @@
 #include <type_traits>
 #include <utility>
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("PluginLibrary", LOG_FILE());
 
 // The helpers below have internal linkage: each translation unit that defines them gets its own private copy,
@@ -123,3 +125,5 @@ const QString& PluginLibrary::pluginPath() {
     static const QString path = QCoreApplication::applicationDirPath() + "/plugins";
     return path;
 }
+
+}  // namespace dtp

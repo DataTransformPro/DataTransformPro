@@ -3,6 +3,8 @@
 
 #include "math/KernelDensityAlgorithm.h"
 
+using namespace dtp;
+
 TEST_CASE("KernelDensityAlgorithm - valid is false with fewer than 2 samples", "[KernelDensityAlgorithm]") {
     KernelDensityAlgorithm algo;
     REQUIRE_FALSE(algo.valid());

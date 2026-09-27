@@ -5,6 +5,8 @@
 
 #include "model/convert/StringColumnConverter.h"
 
+using namespace dtp;
+
 TEST_CASE("StringColumnConverter - transformCell from char* and length", "[StringColumnConverter]") {
     StringColumnConverter converter("col1", 0);
 

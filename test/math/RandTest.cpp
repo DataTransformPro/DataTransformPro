@@ -4,6 +4,8 @@
 
 #include "math/Rand.h"
 
+using namespace dtp;
+
 TEST_CASE("randomProbability stays within the half-open range 0 to 1", "[Rand]") {
     for (int i = 0; i < 1000; i++) {
         double p = randomProbability();

@@ -1,5 +1,7 @@
 #include "MinAlgorithm.h"
 
+namespace dtp {
+
 MinAlgorithm::~MinAlgorithm() {
 }
 
@@ -21,3 +23,5 @@ double MinAlgorithm::result() const {
 bool MinAlgorithm::valid() const {
     return _n > 0;
 }
+
+}  // namespace dtp

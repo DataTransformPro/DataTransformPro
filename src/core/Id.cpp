@@ -9,6 +9,8 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("Id", LOG_FILE());
 
 Id generateId(const char* prefix, unsigned randseed) {
@@ -34,3 +36,5 @@ std::string generateUuid() {
     logger->error("Failed to generate UUID, generating a simpler random id base on 64 bit random integer");
     return std::to_string(randomSize64(DTP_SIZE64_MAX));
 }
+
+}  // namespace dtp

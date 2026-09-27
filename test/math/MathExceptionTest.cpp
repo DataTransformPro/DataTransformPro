@@ -2,6 +2,8 @@
 
 #include "math/MathException.h"
 
+using namespace dtp;
+
 TEST_CASE("MathException - const char* constructor stores message", "[MathException]") {
     MathException ex("bad input");
 

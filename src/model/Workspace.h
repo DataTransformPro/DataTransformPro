@@ -9,6 +9,8 @@
 #include "dataframe/DataFrame.h"
 #include "dataframe/DataFrameLoader.h"
 
+namespace dtp {
+
 // collect background thread results here and use pubsub to propagate to other UI elements in Qt thread
 class Workspace : public QObject, public ISubscriber {
     Q_OBJECT
@@ -105,5 +107,7 @@ class Workspace : public QObject, public ISubscriber {
 };
 
 using WorkspacePtr = std::shared_ptr<Workspace>;
+
+}  // namespace dtp
 
 #endif

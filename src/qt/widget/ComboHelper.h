@@ -7,6 +7,8 @@
 #include <functional>
 #include <utility>
 
+namespace dtp {
+
 namespace combo {
 
 // given the raw text the user typed, returns the {displayText, itemData} pair to insert.
@@ -25,4 +27,7 @@ void addCustomItemHandler(const QWidget* parent, QComboBox* combo, const CustomI
 // make combo just wide enough to fit its contents
 void resizeToFitContents(QComboBox* combo);
 }  // namespace combo
+
+}  // namespace dtp
+
 #endif

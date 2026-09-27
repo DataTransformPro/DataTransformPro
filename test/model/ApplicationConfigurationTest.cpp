@@ -6,6 +6,8 @@
 #include "io/Directory.h"
 #include "model/DefaultTheme.h"
 
+using namespace dtp;
+
 TEST_CASE("defaultPath", "[ApplicationConfiguration]") {
     const std::filesystem::path expected = std::filesystem::path(homeDirectory()) / ".DataTransformPro" / "application.conf";
 

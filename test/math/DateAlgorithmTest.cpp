@@ -5,6 +5,8 @@
 #include "math/DateAlgorithm.h"
 #include <QDateTime>
 
+using namespace dtp;
+
 TEST_CASE("DateAlgorithm - basic", "[DateAlgorithm]") {
     DateAlgorithm algo;
 

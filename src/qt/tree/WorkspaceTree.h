@@ -8,6 +8,8 @@
 #include "model/Workspace.h"
 #include "qt/DataframeStatsCache.h"
 
+namespace dtp {
+
 class WorkspaceTree : public QTreeWidget, public ISubscriber {
     Q_OBJECT
 
@@ -110,5 +112,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void processDataFrameContextMenu(QMainWindow* parent, QMenu& menu, const QPoint& menuPos, bool testMode) const;
 };
+
+}  // namespace dtp
 
 #endif

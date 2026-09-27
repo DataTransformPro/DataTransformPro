@@ -5,6 +5,8 @@
 
 #include "Global.h"
 
+namespace dtp {
+
 typedef std::string Id;
 
 inline constexpr Id BAD_ID = "BAD_ID";
@@ -23,5 +25,7 @@ Id generateId(const char* prefix, unsigned randseed = 0);
 size32 generateSimpleId(const std::string& value);
 
 std::string generateUuid();
+
+}  // namespace dtp
 
 #endif

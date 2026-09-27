@@ -2,6 +2,8 @@
 
 #include <random>
 
+namespace dtp {
+
 // thread_local local variables are only constructed once per thread, not once per call.
 // The engine is shared between randomProbability()/randomSize32() (rather than each having
 // its own) so a single seedRandom() call on a given thread reseeds both.
@@ -33,3 +35,5 @@ size64 randomSize64(size64 max) {
 void seedRandom(unsigned seed) {
     re.seed(seed);
 }
+
+}  // namespace dtp

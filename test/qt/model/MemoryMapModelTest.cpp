@@ -6,6 +6,8 @@
 #include "catch2/matchers/catch_matchers.hpp"
 #include "helper/PreferenceHelper.h"
 
+using namespace dtp;
+
 static QString testDataPath(const char* name) {
     return QString::fromStdString((std::filesystem::path(REPO_DIR) / "data" / name).string());
 }

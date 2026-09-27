@@ -10,6 +10,8 @@
 #include "model/dataframe/DataFrameLoader.h"
 #include "model/dataframe/NumericRowVisitor.h"
 
+using namespace dtp;
+
 TEST_CASE("Mean Column Visitor", "[Visitor]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 

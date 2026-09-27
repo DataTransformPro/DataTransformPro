@@ -5,6 +5,8 @@
 #include "core/StrUtil.h"
 #include "math/VectorAlgorithm.h"
 
+namespace dtp {
+
 NumericRowVisitor::NumericRowVisitor(std::shared_ptr<ReduceAlgorithm> algorithm) : _algorithm(std::move(algorithm)) {
     if (_algorithm == nullptr) throw std::invalid_argument("NumericRowVisitor requires a non-null algorithm");
 }
@@ -38,3 +40,5 @@ void NumericRowVisitor::scan(const DataFrame& df, size32 column) const {
 double NumericRowVisitor::result() const {
     return _algorithm->result();
 }
+
+}  // namespace dtp

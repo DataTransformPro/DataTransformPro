@@ -5,6 +5,8 @@
 #include "model/dataframe/FastParser.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("MemoryMapModel", LOG_FILE());
 
 MemoryMapModel::MemoryMapModel(const MemoryMapPtr& map, QObject* parent) : QAbstractTableModel(parent), _map(map) {
@@ -47,3 +49,5 @@ int MemoryMapModel::columnCount(const QModelIndex& parent) const {
 const std::vector<std::string>& MemoryMapModel::columnNames() const {
     return _map->columnNames();
 }
+
+}  // namespace dtp

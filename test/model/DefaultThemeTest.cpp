@@ -3,6 +3,8 @@
 #include "core/Preference.h"
 #include "model/DefaultTheme.h"
 
+using namespace dtp;
+
 TEST_CASE("defaultTheme - returns a valid non-null theme", "[DefaultTheme]") {
     ThemePtr theme = defaultTheme();
 

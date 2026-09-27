@@ -3,6 +3,8 @@
 #include <QLocale>
 #include <QRegularExpression>
 
+namespace dtp {
+
 // If we ever added a runtime "change display language" feature (QLocale::setDefault()), this static would go stale until restart.
 static const QLocale locale;
 static const QRegularExpression trailingZero = QRegularExpression("0+$");
@@ -22,3 +24,5 @@ QString thousandsSeparator(double s) {
     fixed.remove(trailingPoint);
     return fixed;
 }
+
+}  // namespace dtp

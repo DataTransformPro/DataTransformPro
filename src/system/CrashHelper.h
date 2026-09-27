@@ -2,6 +2,8 @@
 #define DTP_APP_CRASH_HELPER_H
 #include "core/Global.h"
 
+namespace dtp {
+
 // Human-readable name for a signal number, e.g. "SIGSEGV (Segmentation fault)". Pure/allocation-free,
 // so it's safe to call both from crashHandler() (signal context) and from the relaunched
 // --crash-report process (main.cpp) when formatting the resolved crash entry.
@@ -31,5 +33,7 @@ void setCrashReportExePath(const char* path);
 // handler - a fixed-size buffer so no allocation is needed in signal context. Shared with the
 // relaunched reporter in main.cpp, which clamps the frame count read back from the dump to it.
 constexpr size32 MAX_RAW_CRASH_FRAMES = 128;
+
+}  // namespace dtp
 
 #endif

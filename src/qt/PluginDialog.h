@@ -14,6 +14,8 @@ class PluginDialog;
 
 QT_END_NAMESPACE
 
+namespace dtp {
+
 class PluginDialog : public QDialog {
     Q_OBJECT
     Ui::PluginDialog* _ui;
@@ -26,5 +28,7 @@ class PluginDialog : public QDialog {
    private:
     void loadLibrary();
 };
+
+}  // namespace dtp
 
 #endif

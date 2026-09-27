@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <utility>
 
+namespace dtp {
+
 namespace fs = std::filesystem;
 
 static auto logger = spdlog::basic_logger_mt("Directory", LOG_FILE());
@@ -72,3 +74,5 @@ const std::string& CRASH_RAW_DUMP_FILE() {
     static const std::string path = FATAL_ERROR_LOG_FILE() + ".raw";
     return path;
 }
+
+}  // namespace dtp

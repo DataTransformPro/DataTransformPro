@@ -11,6 +11,7 @@
 
 #include "math/KernelDensityEstimator.h"
 
+using namespace dtp;
 
 constexpr std::array MIXED_SAMPLE = {1.0,  1.0, 1.0,  1.0,  1.0,  1.0,  1.0,  1.0,  1.0, 1.0,  2.0,  2.4,  3.1,  1.02, 2.02, 2.44,
                                  3.12, 2.7, 1.64, 2.61, 1.76, 2.13, 2.32, 2.49, 4.1, 4.11, 4.02, 4.02, 4.02, 4.02, 4.03, 4.109};
@@ -225,7 +226,6 @@ std::vector<double> makeBimodalSample(std::size_t n) {
     return data;
 }
 }  // namespace
-
 
 // Samples above 1000 points take the binned path (1000 bins, as in R's bw.SJ). Reference bandwidths are R's
 // bw.SJ() on the sample above; the binned approximations differ from R's by up to ~0.6% (observed), so allow 1%.

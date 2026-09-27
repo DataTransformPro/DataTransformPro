@@ -13,6 +13,8 @@
 #include "core/ContainerHelper.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("ApplicationConfiguration", LOG_FILE());
 
 constexpr std::string_view WORKSPACE_CURRENT = "workspace";
@@ -195,3 +197,5 @@ const std::string& ApplicationConfiguration::currentWorkspace() const {
 const UserPreferenceListPtr& ApplicationConfiguration::globalPreferences() const {
     return _globalPreferences;
 }
+
+}  // namespace dtp

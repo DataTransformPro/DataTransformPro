@@ -4,6 +4,8 @@
 #include <random>
 #include <thread>
 
+namespace dtp {
+
 namespace {
 std::string gen_random(const int len) {
     static constexpr char alphanum[] =
@@ -45,3 +47,5 @@ void Worker::process() {
     setResult(gen_random(5));
     emit finished();
 }
+
+}  // namespace dtp

@@ -2,6 +2,8 @@
 
 #include "model/dataframe/Conversion.h"
 
+using namespace dtp;
+
 TEST_CASE("doubleIsInteger - yes", "[Convert]") {
     bool result = doubleIsInteger(123.0000);
     REQUIRE(true == result);

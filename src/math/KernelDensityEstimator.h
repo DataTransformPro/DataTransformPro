@@ -6,6 +6,8 @@
 #include <optional>
 #include <vector>
 
+namespace dtp {
+
 enum class BandwidthSelector { Scott, SheatherJones };
 
 class KernelDensityEstimator {
@@ -63,5 +65,7 @@ class KernelDensityEstimator {
 
     static double bandwidthScott(const std::vector<double>& data);
 };
+
+}  // namespace dtp
 
 #endif

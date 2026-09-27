@@ -4,6 +4,8 @@
 #include <optional>
 #include <string>
 
+namespace dtp {
+
 template <typename T, typename C = size32>
 struct CountedItem {
     T value;
@@ -41,7 +43,9 @@ struct CountedItem {
     }
 };
 
-typedef CountedItem<std::string, int> StringCount;
-typedef CountedItem<std::string, double> StringPercentage;
+typedef CountedItem<std::string_view, int> StringCount;
+typedef CountedItem<std::string_view, double> StringPercentage;
+
+}  // namespace dtp
 
 #endif

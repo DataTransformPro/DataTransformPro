@@ -2,6 +2,8 @@
 
 #include "model/dataframe/Row.h"
 
+using namespace dtp;
+
 TEST_CASE("row read string", "[Row]") {
     Row r;
     r.appendAtom("78");

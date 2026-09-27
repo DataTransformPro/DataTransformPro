@@ -11,6 +11,8 @@
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/tree/WorkspaceTree.h"
 
+namespace dtp {
+
 class FileController : public QObject, public ISubscriber {
     Q_OBJECT
     QMainWindow* _parent;
@@ -63,5 +65,7 @@ class FileController : public QObject, public ISubscriber {
 
     void deleteDataFrameUI(const Id& id) const;
 };
+
+}  // namespace dtp
 
 #endif

@@ -12,6 +12,8 @@
 #include "widget/ComboHelper.h"
 #include <QCheckBox>
 
+namespace dtp {
+
 static constexpr int COMBO_MIN_HEIGHT = 26;
 static const QString TAB_DESCRIPTION = "TAB";
 
@@ -312,3 +314,5 @@ PreferenceDialog::DisplayValue::DisplayValue(const QString& descriptor, const QS
 QString PreferenceDialog::DisplayValue::toString() const {
     return descriptor + " (" + value + ")";
 }
+
+}  // namespace dtp

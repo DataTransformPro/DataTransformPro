@@ -4,6 +4,8 @@
 
 #include <QString>
 
+namespace dtp {
+
 class PluginLibrary {
     std::vector<PluginEntry> _plugins;
 
@@ -44,5 +46,7 @@ class PluginLibrary {
 };
 
 using PluginLibraryPtr = std::shared_ptr<PluginLibrary>;
+
+}  // namespace dtp
 
 #endif

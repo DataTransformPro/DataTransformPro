@@ -7,6 +7,8 @@
 
 #include <iostream>
 
+using namespace dtp;
+
 class QtFixture {
    protected:
     QtFixture() {

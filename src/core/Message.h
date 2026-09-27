@@ -2,6 +2,8 @@
 #define DTP_MESSAGE_H
 #include "Global.h"
 
+namespace dtp {
+
 using MessageId = size32;
 
 class Message {
@@ -28,5 +30,7 @@ class Message {
 
     Message& operator=(Message&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

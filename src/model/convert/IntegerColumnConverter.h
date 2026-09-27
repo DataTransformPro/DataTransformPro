@@ -5,6 +5,8 @@
 #include "ColumnConverter.h"
 #include "ConvertValue.h"
 
+namespace dtp {
+
 class IntegerColumnConverter;
 using IntegerColumnConverterPtr = std::shared_ptr<IntegerColumnConverter>;
 
@@ -37,5 +39,7 @@ class IntegerColumnConverter : public ColumnConverter {
 
     IntegerColumnConverter& operator=(IntegerColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

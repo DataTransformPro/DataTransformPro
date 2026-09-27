@@ -1,5 +1,7 @@
 #include "SumAlgorithm.h"
 
+namespace dtp {
+
 SumAlgorithm::~SumAlgorithm() {
 }
 
@@ -21,3 +23,5 @@ double SumAlgorithm::result() const {
 bool SumAlgorithm::valid() const {
     return _n > 0;
 }
+
+}  // namespace dtp

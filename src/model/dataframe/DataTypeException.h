@@ -3,6 +3,8 @@
 #include <exception>
 #include <string>
 
+namespace dtp {
+
 class DataTypeException : public std::exception {
     std::string _message;
 
@@ -21,5 +23,7 @@ class DataTypeException : public std::exception {
         return _message;
     }
 };
+
+}  // namespace dtp
 
 #endif

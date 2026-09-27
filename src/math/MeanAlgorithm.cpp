@@ -1,6 +1,8 @@
 #include "MeanAlgorithm.h"
 #include "Math.h"
 
+namespace dtp {
+
 MeanAlgorithm::~MeanAlgorithm() {
 }
 
@@ -26,3 +28,5 @@ double MeanAlgorithm::result() const {
 bool MeanAlgorithm::valid() const {
     return _n > 0;
 }
+
+}  // namespace dtp

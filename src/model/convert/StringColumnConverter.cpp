@@ -1,5 +1,7 @@
 #include "StringColumnConverter.h"
 
+namespace dtp {
+
 StringColumnConverter::StringColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
 }
 
@@ -26,3 +28,5 @@ StringColumnConverterPtr StringColumnConverter::loadInstance(const nlohmann::jso
     StringColumnConverterPtr converter = std::make_shared<StringColumnConverter>(columnName, index);
     return converter;
 }
+
+}  // namespace dtp

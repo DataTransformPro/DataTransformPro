@@ -4,6 +4,8 @@
 
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("DateColumnConverter", LOG_FILE());
 
 constexpr std::string_view CONVERTER_DATE_INPUT = "dateFormat";
@@ -61,3 +63,5 @@ DateColumnConverterPtr DateColumnConverter::loadInstance(const nlohmann::json& j
     DateColumnConverterPtr converter = std::make_shared<DateColumnConverter>(columnName, index, inputFormat);
     return converter;
 }
+
+}  // namespace dtp

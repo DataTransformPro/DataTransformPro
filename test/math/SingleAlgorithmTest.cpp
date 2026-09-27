@@ -5,6 +5,8 @@
 #include "math/MeanAlgorithm.h"
 #include "math/MedianAlgorithm.h"
 
+using namespace dtp;
+
 namespace {
 template <typename Algorithm>
 void processAll(Algorithm& algo, std::list<int> values) {

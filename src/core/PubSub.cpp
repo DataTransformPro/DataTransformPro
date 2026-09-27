@@ -7,6 +7,8 @@
 
 #include <ranges>
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("PubSub", LOG_FILE());
 
 // exclusive upper bound of the random id given to a PubSub instance - it only tells instances apart in the log
@@ -95,3 +97,5 @@ void PubSub::publish(Message& msg) {
     auto subscriberCopy = it->second;
     for (auto* h : subscriberCopy) h->handleMessage(&msg);
 }
+
+}  // namespace dtp

@@ -4,6 +4,8 @@
 
 #include "InputMapping.h"
 
+namespace dtp {
+
 // mapping for each column
 class InputConversion {
     std::vector<InputMapping> _mappings;
@@ -33,5 +35,7 @@ class InputConversion {
 };
 
 using InputConversionPtr = std::shared_ptr<InputConversion>;
+
+}  // namespace dtp
 
 #endif

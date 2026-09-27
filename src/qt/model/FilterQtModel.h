@@ -1,13 +1,15 @@
 #ifndef DTP_FILTERQTMODEL_H
 #define DTP_FILTERQTMODEL_H
 #include "DataFrameQtModel.h"
+#include "qt/FilterTable.h"
 
+namespace dtp {
 // Used for row filters. Has single row. All data stored as strings and converted to search filter on focus lost
 class FilterQtModel : public QAbstractTableModel {
-    FilterTablePtr _filterTable;
+    dtp::FilterTablePtr _filterTable;
 
    public:
-    explicit FilterQtModel(const FilterTablePtr& filterTable, QObject* parent = nullptr);
+    explicit FilterQtModel(const dtp::FilterTablePtr& filterTable, QObject* parent = nullptr);
 
     bool setData(const QModelIndex& index, const QVariant& value, int role) override;
 
@@ -26,5 +28,5 @@ class FilterQtModel : public QAbstractTableModel {
 
     FilterQtModel& operator=(FilterQtModel&&) = delete;
 };
-
+}  // namespace dtp
 #endif

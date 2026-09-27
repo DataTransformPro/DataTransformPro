@@ -2,6 +2,8 @@
 
 #include "plugin/PluginEntry.h"
 
+using namespace dtp;
+
 static PluginEntry makeEntry() {
     PluginEntry entry;
     entry.iid = "com.dtp.Widget";

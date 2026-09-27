@@ -2,6 +2,8 @@
 #define NUMBERMESSAGE_H
 #include "core/Message.h"
 
+namespace dtp {
+
 static constexpr MessageId NUMBER_ID = 2;
 
 class NumberMessage : public Message {
@@ -15,5 +17,7 @@ class NumberMessage : public Message {
    private:
     int _data;
 };
+
+}  // namespace dtp
 
 #endif

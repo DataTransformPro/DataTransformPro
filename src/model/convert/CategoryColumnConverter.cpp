@@ -1,5 +1,7 @@
 #include "CategoryColumnConverter.h"
 
+namespace dtp {
+
 CategoryColumnConverter::CategoryColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
     _category = std::make_shared<Category>(columnName);
 }
@@ -51,3 +53,5 @@ ColumnType CategoryColumnConverter::cellType() const {
 CategoryPtr CategoryColumnConverter::category() const {
     return _category;
 }
+
+}  // namespace dtp

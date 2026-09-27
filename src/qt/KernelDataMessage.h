@@ -5,6 +5,8 @@
 #include "core/MessageTypes.h"
 #include "math/KdePoint.h"
 
+namespace dtp {
+
 /*
  * stats for a single column
  * TODO not a data frame message subclass?
@@ -27,5 +29,7 @@ class KernelDataMessage final : public ColumnDataMessage<DensityVectorPtr> {
 
     static constexpr unsigned typeID = KERNEL_DATA_MESSAGE;
 };
+
+}  // namespace dtp
 
 #endif

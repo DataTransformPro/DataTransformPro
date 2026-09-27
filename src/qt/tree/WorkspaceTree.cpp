@@ -15,6 +15,8 @@
 #include "model/dataframe/DataFrameMessage.h"
 #include "worker/ReportGenerator.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("WorkspaceTree", LOG_FILE());
 
 // qDeleteAll() only deletes the items in the list handed to it -- it does not walk
@@ -611,3 +613,5 @@ void WorkspaceTree::deleteGroupAction() const {
 // TODO create a transform - the "Create Transform" menu entry is wired up but nothing is created yet
 void WorkspaceTree::createTransformAction() {
 }
+
+}  // namespace dtp

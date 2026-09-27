@@ -9,6 +9,8 @@
 #include "ISubscriber.h"
 #include "Message.h"
 
+namespace dtp {
+
 class PubSub;
 
 using PubSubPtr = std::shared_ptr<PubSub>;
@@ -57,5 +59,7 @@ class PubSub {
 
     PubSub& operator=(PubSub&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

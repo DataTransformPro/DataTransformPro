@@ -5,6 +5,8 @@
 
 #include "model/convert/BooleanColumnConverter.h"
 
+using namespace dtp;
+
 TEST_CASE("true", "[BooleanColumnConverter]") {
     BooleanColumnConverter converter("col1", 0);
 

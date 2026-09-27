@@ -3,6 +3,8 @@
 #include "model/dataframe/Column.h"
 #include "model/dataframe/ColumnTypeAtomVisitor.h"
 
+using namespace dtp;
+
 TEST_CASE("100% integer column", "[ColumnTypeAtomVisitor]") {
     std::vector types = {integerColumn, integerColumn, integerColumn, integerColumn, integerColumn,
                          integerColumn, integerColumn, integerColumn, integerColumn, integerColumn};

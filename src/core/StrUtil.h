@@ -8,6 +8,8 @@
 
 #include "Global.h"
 
+namespace dtp {
+
 namespace strutil {
 
 constexpr size_t MAX_LEVENSHTEIN_LENGTH = 8192;
@@ -59,4 +61,7 @@ std::optional<T> parseNumber(std::string_view str) {
 }
 
 }  // namespace strutil
+
+}  // namespace dtp
+
 #endif

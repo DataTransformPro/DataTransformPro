@@ -7,6 +7,8 @@
 
 #include "core/Global.h"
 
+namespace dtp {
+
 enum class UserPreferenceType {
     String,
     Boolean,
@@ -101,5 +103,7 @@ class UserPreference {
 };
 
 using UserPreferencePtr = std::shared_ptr<UserPreference>;
+
+}  // namespace dtp
 
 #endif

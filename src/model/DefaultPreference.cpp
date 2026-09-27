@@ -3,6 +3,8 @@
 #include "core/DateParser.h"
 #include "core/Preference.h"
 
+namespace dtp {
+
 UserPreferenceListPtr defaultPreferences() {
     UserPreferenceListPtr list = std::make_shared<UserPreferenceList>();
 
@@ -64,3 +66,5 @@ UserPreferenceListPtr defaultPreferences() {
 
     return list;
 }
+
+}  // namespace dtp

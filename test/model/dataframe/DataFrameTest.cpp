@@ -11,6 +11,8 @@
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
 
+using namespace dtp;
+
 static UserPreferenceListPtr showQuotesDisplayPref() {
     UserPreferenceListPtr prefList = stripQuotesPref();
     UserPreferencePtr displayPref =

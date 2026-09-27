@@ -4,6 +4,8 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("ThreadController", LOG_FILE());
 
 ThreadController::ThreadController() : _workerThread(nullptr), _worker(nullptr) {
@@ -86,3 +88,5 @@ void ThreadController::killWorker() const {
 void ThreadController::handleResults() const {
     // std::cout << "DONE with result '" << worker->getResult() << "'\n";
 }
+
+}  // namespace dtp

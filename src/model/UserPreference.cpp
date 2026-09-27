@@ -5,6 +5,8 @@
 #include "LoadException.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("UserPreference", LOG_FILE());
 
 constexpr std::string_view NAME = "name";
@@ -276,3 +278,5 @@ double UserPreference::valueAsDouble() const {
         return 0;
     }
 }
+
+}  // namespace dtp

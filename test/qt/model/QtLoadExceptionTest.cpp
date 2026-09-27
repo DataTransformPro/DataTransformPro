@@ -3,6 +3,8 @@
 
 #include "qt/model/QtLoadException.h"
 
+using namespace dtp;
+
 TEST_CASE("QtLoadException - const char* message includes cause", "[QtLoadException]") {
     std::runtime_error cause("disk full");
     QtLoadException ex("load failed", cause);

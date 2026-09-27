@@ -4,6 +4,8 @@
 #include "DataFrame.h"
 #include "math/VectorAlgorithm.h"
 
+namespace dtp {
+
 // visits one column across all rows of a dataframe, feeding each numeric cell to a reduce algorithm
 class NumericRowVisitor {
     std::shared_ptr<ReduceAlgorithm> _algorithm;
@@ -28,5 +30,7 @@ class NumericRowVisitor {
 
     NumericRowVisitor& operator=(NumericRowVisitor&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

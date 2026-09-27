@@ -2,6 +2,8 @@
 
 #include "model/dataframe/DataFrameMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("DataFrameMessage - stores dataframe and sets type id", "[DataFrameMessage]") {
     DataFramePtr df = std::make_shared<DataFrame>(std::string("df1"), nullptr);
 

@@ -27,6 +27,7 @@
 
 #include <qevent.h>
 
+namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataFrameTab", LOG_FILE());
 
@@ -207,7 +208,7 @@ void DataFrameTab::determineColumnWidths() const {
 
             // row-number column: wide enough for the largest row number that will be shown
             const QString maxRowNumber = QString::number(df->rowCount());
-            _ui->dataFrameTable->setColumnWidth(ROWNUMBER_COLUMN, fm.horizontalAdvance(maxRowNumber) + rowNumberPadding);
+            _ui->dataFrameTable->setColumnWidth(dtp::ROWNUMBER_COLUMN, fm.horizontalAdvance(maxRowNumber) + rowNumberPadding);
 
             for (size32 col = 0; col < df->columnCount(); ++col) {
                 const int viewCol = col + 1;  // real dataframe column col sits at view index col+1
@@ -298,7 +299,7 @@ void DataFrameTab::tableSelectionChanged(const QItemSelection& selected, const Q
             const QModelIndex sourceIndex = proxyModel->mapToSource(index);
             // row number column excluded - it's UI-only, not a dataframe column, so CellPosition.x
             // stores the real dataframe column index (source column shifted back by the row-number column)
-            if (sourceIndex.column() != ROWNUMBER_COLUMN) {
+            if (sourceIndex.column() != dtp::ROWNUMBER_COLUMN) {
                 CellPosition p(sourceIndex.column() - 1, sourceIndex.row());
                 _selectedCells[p.hash()] = p;
             }
@@ -306,7 +307,7 @@ void DataFrameTab::tableSelectionChanged(const QItemSelection& selected, const Q
         // remove these
         for (const QModelIndex& index : deselected.indexes()) {
             const QModelIndex sourceIndex = proxyModel->mapToSource(index);
-            if (sourceIndex.column() == ROWNUMBER_COLUMN) continue;
+            if (sourceIndex.column() == dtp::ROWNUMBER_COLUMN) continue;
             _selectedCells.erase(CellPosition::generateHash(sourceIndex.column() - 1, sourceIndex.row()));
         }
 
@@ -519,7 +520,7 @@ void DataFrameTab::handleDataHorizontalScroll(int position) const {
 void DataFrameTab::clearRowFilter() const {
     // filter view
     const QTableView* filterView = _ui->filterTable;
-    FilterQtModel* filterModel = dynamic_cast<FilterQtModel*>(filterView->model());
+    dtp::FilterQtModel* filterModel = dynamic_cast<dtp::FilterQtModel*>(filterView->model());
     if (filterModel != nullptr) filterModel->clearRow();
 
     // data view
@@ -574,3 +575,5 @@ QLineEdit* DataFrameTab::quickFilterEdit() const {
 const std::string& DataFrameTab::name() const {
     return _tabName;
 }
+
+}  // namespace dtp

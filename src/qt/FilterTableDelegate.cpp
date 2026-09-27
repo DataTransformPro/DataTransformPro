@@ -3,6 +3,8 @@
 #include <QLineEdit>
 #include <qstyleditemdelegate.h>
 
+namespace dtp {
+
 FilterTableDelegate::FilterTableDelegate(QObject* parent) : QStyledItemDelegate(parent) {
 }
 
@@ -22,3 +24,5 @@ void FilterTableDelegate::setEditorData(QWidget* editor, const QModelIndex& inde
         lineEdit->setCursorPosition(value.length());
     }
 }
+
+}  // namespace dtp

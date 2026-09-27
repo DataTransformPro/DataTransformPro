@@ -2,11 +2,13 @@
 
 #include "TableUI.h"
 
+namespace dtp {
+
 DataFrameQtSortModel::DataFrameQtSortModel(QObject* parent) : QSortFilterProxyModel(parent) {
 }
 
 void DataFrameQtSortModel::sort(int column, Qt::SortOrder order) {
-    if (column == ROWNUMBER_COLUMN && this->sortRole() == Qt::InitialSortOrderRole)
+    if (column == dtp::ROWNUMBER_COLUMN && this->sortRole() == Qt::InitialSortOrderRole)
         QSortFilterProxyModel::sort(column, Qt::AscendingOrder);
     else
         QSortFilterProxyModel::sort(column, order);
@@ -16,7 +18,7 @@ void DataFrameQtSortModel::sort(int column, Qt::SortOrder order) {
 // lexicographically once row counts span multiple digit groups - compare the underlying source
 // row instead, since that's exactly what the row number is derived from.
 bool DataFrameQtSortModel::lessThan(const QModelIndex& sourceLeft, const QModelIndex& sourceRight) const {
-    if (sourceLeft.column() == ROWNUMBER_COLUMN && sourceRight.column() == ROWNUMBER_COLUMN) {
+    if (sourceLeft.column() == dtp::ROWNUMBER_COLUMN && sourceRight.column() == dtp::ROWNUMBER_COLUMN) {
         return sourceLeft.row() < sourceRight.row();
     }
     return QSortFilterProxyModel::lessThan(sourceLeft, sourceRight);
@@ -43,7 +45,7 @@ bool DataFrameQtSortModel::filterAcceptsRow(int sourceRow, const QModelIndex& so
     // and stop scanning the row entirely once the outcome is decided either way.
     for (int col = 0; col < columnCount; ++col) {
         // row-number column is display-only, not part of the dataframe - never search/filter on it
-        if (col == ROWNUMBER_COLUMN) continue;
+        if (col == dtp::ROWNUMBER_COLUMN) continue;
 
         bool needQuickCheck = hasQuickFilter && !quickFilterMatched;
         bool needColumnCheck = hasColumnFilters && allColumnFiltersMatched && _columnFilters.contains(col);
@@ -87,3 +89,5 @@ void DataFrameQtSortModel::clearFilter() {
     _columnFilters.clear();
     endFilterChange();
 }
+
+}  // namespace dtp

@@ -6,6 +6,8 @@
 #include "dataframe/DataFrame.h"
 #include <nlohmann/json.hpp>
 
+namespace dtp {
+
 // A named set of dataframes within a workspace, shown as a group node in the workspace tree.
 class FileGroup {
     Id _id;
@@ -54,5 +56,7 @@ class FileGroup {
 
 using FileGroupPtr = std::shared_ptr<FileGroup>;
 using FileGroupVector = std::vector<FileGroupPtr>;
+
+}  // namespace dtp
 
 #endif

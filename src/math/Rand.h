@@ -2,6 +2,8 @@
 #define DTP_RAND_H
 #include "core/Global.h"
 
+namespace dtp {
+
 double randomProbability();
 
 size32 randomSize32(size32 max);
@@ -13,5 +15,7 @@ size64 randomSize64(size64 max);
 // same thread afterwards - call it once per thread that needs deterministic output
 // (e.g. in a test's setup).
 void seedRandom(unsigned seed);
+
+}  // namespace dtp
 
 #endif

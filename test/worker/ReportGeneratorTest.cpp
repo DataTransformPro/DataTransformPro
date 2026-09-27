@@ -3,6 +3,8 @@
 #include "model/dataframe/ColumnStatistics.h"
 #include "worker/ReportGenerator.h"
 
+using namespace dtp;
+
 // ReportGenerator::run() currently has its per-column loop stubbed out, so these tests
 // exercise the statistics slots that run() is meant to dispatch to.
 TEST_CASE("ReportGenerator string statistics appends a STR line", "[ReportGenerator]") {

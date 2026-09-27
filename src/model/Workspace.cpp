@@ -14,6 +14,8 @@
 #include "math/Hash.h"
 #include "io/Directory.h"
 
+namespace dtp {
+
 constexpr std::string_view WORKSPACE_ID = "id";
 constexpr std::string_view WORKSPACE_VERSION = "version";
 constexpr std::string_view WORKSPACE_NAME = "workspace";
@@ -439,3 +441,5 @@ size64 Workspace::hashPath(const std::filesystem::path& path) {
     // we should accept paths that do not exist (yet)
     return crc64(weakly_canonical(path).string());
 }
+
+}  // namespace dtp

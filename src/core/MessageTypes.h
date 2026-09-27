@@ -1,6 +1,8 @@
 #ifndef DTP_MESSAGETYPES_H
 #define DTP_MESSAGETYPES_H
 
+namespace dtp {
+
 enum MessageTypeID : unsigned {
     WORKSPACE_MESSAGE = 1,
     RENAME_WORKSPACE_MESSAGE,
@@ -25,5 +27,7 @@ enum MessageTypeID : unsigned {
     PREFERENCE_UPDATED_MESSAGE,
     THEME_UPDATED_MESSAGE,
 };
+
+}  // namespace dtp
 
 #endif

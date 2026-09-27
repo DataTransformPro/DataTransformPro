@@ -5,6 +5,8 @@
 #include <QDateTime>
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("Row", LOG_FILE());
 
 Row::Row(size32 colCount) {
@@ -92,3 +94,5 @@ std::string Row::str(size_t i) const {
 void Row::appendAtom(std::string_view atom) {
     _fields.emplace_back(atom);
 }
+
+}  // namespace dtp

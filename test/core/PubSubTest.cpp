@@ -6,6 +6,8 @@
 #include "pubsub/NumberMessage.h"
 #include "pubsub/TextMessage.h"
 
+using namespace dtp;
+
 TEST_CASE("multisub check", "[PubSub]") {
     size32 TEST_MSG_ID = 23;
     ClassSubscriber sub = ClassSubscriber();

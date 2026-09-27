@@ -3,6 +3,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include "io/Directory.h"
 
+using namespace dtp;
+
 namespace {
 const std::vector<std::string>& expectedCnv60HeadRows() {
     static const std::vector<std::string> rows = {

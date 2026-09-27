@@ -1,5 +1,7 @@
 #include "ColumnStatistics.h"
 
+namespace dtp {
+
 size32 NumericStatistics::summaryRowCount() {
     return 7;
 }
@@ -31,3 +33,5 @@ size32 DateStatistics::summaryRowCount() {
 ColumnType DateStatistics::type() const {
     return dateColumn;
 }
+
+}  // namespace dtp

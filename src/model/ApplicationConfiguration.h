@@ -7,6 +7,8 @@
 
 #include <filesystem>
 
+namespace dtp {
+
 std::filesystem::path defaultPath();
 
 class ApplicationConfiguration;
@@ -63,5 +65,7 @@ class ApplicationConfiguration {
 
     ApplicationConfiguration& operator=(ApplicationConfiguration&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

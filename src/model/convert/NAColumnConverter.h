@@ -3,6 +3,8 @@
 #include "ColumnConverter.h"
 #include "ConvertValue.h"
 
+namespace dtp {
+
 class NAColumnConverter;
 using NAColumnConverterPtr = std::shared_ptr<NAColumnConverter>;
 
@@ -30,5 +32,7 @@ class NAColumnConverter : public ColumnConverter {
 
     NAColumnConverter& operator=(NAColumnConverter&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

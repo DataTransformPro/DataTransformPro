@@ -4,6 +4,8 @@
 #include "catch2/matchers/catch_matchers.hpp"
 #include "model/convert/DateColumnConverter.h"
 
+using namespace dtp;
+
 namespace {
 void requireDate20250225_091232(const ConvertValue<QDateTime>& qdt) {
     REQUIRE(qdt.isNA == false);

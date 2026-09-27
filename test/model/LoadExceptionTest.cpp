@@ -2,6 +2,8 @@
 
 #include "model/LoadException.h"
 
+using namespace dtp;
+
 TEST_CASE("LoadException - const char* constructor stores message", "[LoadException]") {
     LoadException ex("cannot read file");
 

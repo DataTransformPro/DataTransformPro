@@ -5,6 +5,8 @@
 
 #include "io/Directory.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("ReportGenerator", LOG_FILE());
 
 ReportGenerator::ReportGenerator(const DataFramePtr& dataframe) : _dataframe(dataframe) {
@@ -56,3 +58,5 @@ void ReportGenerator::processNewDateStatistics(const SingleReportPtr& report, co
 void ReportGenerator::appendRealProperty(std::string& report, const std::string& property, double value) {
     report += " " + property + ": " + std::to_string(value) + ", ";
 }
+
+}  // namespace dtp

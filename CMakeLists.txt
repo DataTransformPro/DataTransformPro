@@ -173,6 +173,8 @@ set(PROJECT_SOURCES
         src/worker/StatisticsThread.h
         src/qt/DataframeStatsCache.cpp
         src/qt/DataframeStatsCache.h
+        src/qt/model/TableUI.cpp
+        src/qt/model/TableUI.h
         src/math/Hash.h
         src/math/Hash.cpp
         src/qt/NumericStatisticsMessage.cpp
@@ -289,6 +291,10 @@ add_executable(PreferenceFileGenerator
         src/core/Preference.h
         src/core/DateParser.cpp
         src/core/DateParser.h
+        src/io/Directory.cpp
+        src/io/Directory.h
+        src/model/DefaultPreference.cpp
+        src/model/DefaultPreference.h
         src/model/UserPreference.cpp
         src/model/UserPreference.h
         src/model/UserPreferenceList.cpp

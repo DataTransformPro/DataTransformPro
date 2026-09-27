@@ -7,6 +7,10 @@
 #include "model/dataframe/DataFrameLoader.h"
 #include "worker/StatisticsThread.h"
 
+#include "core/ContainerHelper.h"
+
+using namespace dtp;
+
 static UserPreferenceListPtr stripQuotesPref() {
     UserPreferenceListPtr prefList = std::make_shared<UserPreferenceList>();
 
@@ -35,9 +39,9 @@ static DataFrameMetadataPtr categoryFileMetadata() {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
     meta->setDelimiter(",");
     meta->setColumnType(0, categoryColumn);
+   // HERE meta->setColumnCategory(0, "name");
     return meta;
 }
-
 
 static DataFramePtr loadTestCsv(const char* name, const DataFrameMetadataPtr& meta) {
     UserPreferenceListPtr prefList = stripQuotesPref();
@@ -109,6 +113,11 @@ TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
     thread.start();
     thread.wait();
     REQUIRE(result != nullptr);
-    REQUIRE(result->n == 3);
+    REQUIRE(result->n == 9);
+    REQUIRE(!result->labels.empty());
+    REQUIRE(result->labels.size() == 3);
+    REQUIRE(vectorContains<std::string>(result->labels, "strawberry"));
+    REQUIRE(vectorContains<std::string>(result->labels, "vanilla"));
+    REQUIRE(vectorContains<std::string>(result->labels, "chocolate"));
     REQUIRE(result->naCount == 0);
 }

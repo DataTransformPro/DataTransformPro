@@ -2,6 +2,8 @@
 
 #include "core/ContainerHelper.h"
 
+using namespace dtp;
+
 TEST_CASE("setContains", "[ContainerHelper]") {
     std::set<int> s = {1, 2, 3};
     REQUIRE(setContains(s, 2) == true);

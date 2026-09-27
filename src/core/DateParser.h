@@ -6,6 +6,8 @@
 #include <string_view>
 #include <vector>
 
+namespace dtp {
+
 enum class DateParserState { Start, ProcessChar, ProcessDigit, ProcessSeparator, End };
 
 enum class DateFragment { Nil, Year, Month, Day, Hour, Minute, Second };
@@ -63,5 +65,7 @@ class DateParser {
 };
 
 using DateParserPtr = std::shared_ptr<DateParser>;
+
+}  // namespace dtp
 
 #endif

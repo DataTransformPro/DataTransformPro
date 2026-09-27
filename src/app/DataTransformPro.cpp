@@ -28,6 +28,8 @@
 
 #include "ErrorDialog.h"
 
+namespace dtp {
+
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
@@ -572,3 +574,5 @@ void DataTransformPro::updateTheme(const Id& themeId) const {
     ThemeUpdatedMessage m(currentTheme);
     PubSub::instance()->publish(m);
 }
+
+}  // namespace dtp

@@ -1,5 +1,7 @@
 #include "MaxAlgorithm.h"
 
+namespace dtp {
+
 MaxAlgorithm::~MaxAlgorithm() {
 }
 
@@ -21,3 +23,5 @@ double MaxAlgorithm::result() const {
 bool MaxAlgorithm::valid() const {
     return _n > 0;
 }
+
+}  // namespace dtp

@@ -3,6 +3,8 @@
 #include <ostream>
 #include <utility>
 
+namespace dtp {
+
 std::vector<std::string> parseCSVLine(const std::string& line, char delimiter) {
     std::vector<std::string> result;
     std::string token;
@@ -24,3 +26,5 @@ std::vector<std::string> parseCSVLine(const std::string& line, char delimiter) {
     result.push_back(std::move(token));  // Add last field
     return result;
 }
+
+}  // namespace dtp

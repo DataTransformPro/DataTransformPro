@@ -7,6 +7,8 @@
 #include "model/UserPreference.h"
 #include "model/UserPreferenceList.h"
 
+using namespace dtp;
+
 TEST_CASE("UserPreferenceList - basic", "[UserPreferenceList]") {
     UserPreferenceList list;
 

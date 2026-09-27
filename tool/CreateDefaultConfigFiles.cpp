@@ -9,6 +9,8 @@
 #include "model/DefaultPreference.h"
 #include "model/Theme.h"
 
+using namespace dtp;
+
 void generatePreferences() {
     UserPreferenceListPtr list = defaultPreferences();
 

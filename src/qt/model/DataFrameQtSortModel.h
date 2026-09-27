@@ -2,6 +2,8 @@
 #define DTP_DATAFRAMEQTFILTERMODEL_H
 #include <qsortfilterproxymodel.h>
 
+namespace dtp {
+
 /**
  * sorting and filtering eventually
  */
@@ -32,5 +34,7 @@ class DataFrameQtSortModel : public QSortFilterProxyModel {
 
     DataFrameQtSortModel& operator=(DataFrameQtSortModel&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

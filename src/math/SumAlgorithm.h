@@ -3,6 +3,8 @@
 #include "Math.h"
 #include "VectorAlgorithm.h"
 
+namespace dtp {
+
 class SumAlgorithm : public ReduceAlgorithm {
     size32 _n = 0;
     double _sum = 0.0;
@@ -27,5 +29,7 @@ class SumAlgorithm : public ReduceAlgorithm {
 
     bool valid() const override;
 };
+
+}  // namespace dtp
 
 #endif

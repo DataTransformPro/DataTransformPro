@@ -5,6 +5,8 @@
 
 #include "core/Global.h"
 
+namespace dtp {
+
 enum ColumnType : unsigned char;
 
 /* Traverse Atoms
@@ -36,5 +38,7 @@ class ColumnTypeAtomVisitor {
     ColumnTypeAtomVisitor& operator=(const ColumnTypeAtomVisitor&) = delete;
     ColumnTypeAtomVisitor& operator=(ColumnTypeAtomVisitor&&) = delete;
 };
+
+}  // namespace dtp
 
 #endif

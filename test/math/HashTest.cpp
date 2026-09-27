@@ -3,6 +3,8 @@
 #include "core/Global.h"
 #include "math/Hash.h"
 
+using namespace dtp;
+
 TEST_CASE("string", "[generateHash]") {
     std::string s("hello");
     size32 h1 = generateHash(s);

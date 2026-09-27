@@ -5,6 +5,8 @@
 #include <QString>
 #include <string>
 #include <string_view>
+
+namespace dtp {
 // the spaces are so it appears in centre of column - hack
 inline const char* ROWNUM_HEADER = "   #";
 
@@ -32,5 +34,7 @@ ColumnType QStringToColumnType(const QString& type);
 ColumnType determineColumnType(std::string_view value, DateParser& dateParser);
 
 ColumnType determineColumnType(const std::string& value, DateParser& dateParser);
+
+}  // namespace dtp
 
 #endif
