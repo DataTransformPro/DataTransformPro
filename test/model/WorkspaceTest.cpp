@@ -115,7 +115,7 @@ TEST_CASE("save and restore workspace", "[Workspace]") {
     auto prefs = standardPreferences();
     // POS
     DataFrameMetadataPtr meta = createMetadataGeneCancerSig();
-    DataFrameLoader loaderPos(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_pos.csv", meta, prefs, conversion);
+    DataFrameLoader loaderPos(std::filesystem::path(REPO_DIR) / "data" / "medium_154.csv", meta, prefs, conversion);
     loaderPos.spawn(NO_ID);
     REQUIRE(waitForCompletion(loaderPos));
     wk.addDataFrame(loaderPos.dataFrame());
@@ -127,7 +127,7 @@ TEST_CASE("save and restore workspace", "[Workspace]") {
     REQUIRE(waitForCompletion(loaderNeg));
     wk.addDataFrame(loaderNeg.dataFrame());
 
-    FileGroupPtr posGroup = std::make_shared<FileGroup>("sig pos");
+    FileGroupPtr posGroup = std::make_shared<FileGroup>("medium");
     posGroup->addDataFrame(loaderPos.dataFrame());
     wk.addFileGroup(posGroup);
 
@@ -202,7 +202,7 @@ TEST_CASE("Workspace::load skips a dataframe whose file failed to load", "[Works
 
     // a dataframe that loads successfully
     DataFrameMetadataPtr goodMeta = createMetadataGeneCancerSig();
-    DataFrameLoader goodLoader(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_pos.csv", goodMeta, prefs, conversion);
+    DataFrameLoader goodLoader(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_neg.csv", goodMeta, prefs, conversion);
     goodLoader.spawn(NO_ID);
     REQUIRE(waitForCompletion(goodLoader));
     REQUIRE_FALSE(goodLoader.loadFailed());
