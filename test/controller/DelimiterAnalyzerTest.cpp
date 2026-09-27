@@ -99,7 +99,7 @@ TEST_CASE("real tab", "[DelimiterAnalyzer]") {
     REQUIRE(find(candidates.begin(), candidates.end(), '\t') != candidates.end());
 }
 
-TEST_CASE("single column", "[DelimiterAnalyzer]") {
+TEST_CASE("single column - no field delimiter", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("serge"));
     data.push_back(std::string("edward"));
@@ -111,7 +111,8 @@ TEST_CASE("single column", "[DelimiterAnalyzer]") {
     da.analyzeSimply(false);
 
     auto candidates = da.delimiters();
-    REQUIRE(candidates.size() == 0);
+    REQUIRE(candidates.size() == 1);
+    REQUIRE(candidates.at(0) == ',');
 }
 
 TEST_CASE("real tsv file", "[DelimiterAnalyzer]") {
