@@ -52,9 +52,9 @@ class StatisticsThread : public QThread {
     static std::optional<double> parseNumericCell(ColumnType cellType, std::string_view cell);
 
     StatisticsThread(const StatisticsThread& other) = delete;
-    StatisticsThread(StatisticsThread&& other) noexcept = delete;
+    StatisticsThread(StatisticsThread&& other) = delete;
     StatisticsThread& operator=(const StatisticsThread& other) = delete;
-    StatisticsThread& operator=(StatisticsThread&& other) noexcept = delete;
+    StatisticsThread& operator=(StatisticsThread&& other) = delete;
 
    signals:
     void complete(const NumericStatisticsPtr& details);

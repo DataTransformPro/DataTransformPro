@@ -20,9 +20,9 @@ class PreferenceUpdatedMessage : public Message {
     static constexpr unsigned typeID = PREFERENCE_UPDATED_MESSAGE;
 
     PreferenceUpdatedMessage(const PreferenceUpdatedMessage&) = delete;
-    PreferenceUpdatedMessage(PreferenceUpdatedMessage&&) noexcept = delete;
+    PreferenceUpdatedMessage(PreferenceUpdatedMessage&&) = delete;
     PreferenceUpdatedMessage& operator=(const PreferenceUpdatedMessage&) = delete;
-    PreferenceUpdatedMessage& operator=(PreferenceUpdatedMessage&&) noexcept = delete;
+    PreferenceUpdatedMessage& operator=(PreferenceUpdatedMessage&&) = delete;
 };
 
 }  // namespace dtp

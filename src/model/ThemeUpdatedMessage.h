@@ -18,9 +18,9 @@ class ThemeUpdatedMessage : public Message {
     static constexpr unsigned typeID = THEME_UPDATED_MESSAGE;
 
     ThemeUpdatedMessage(const ThemeUpdatedMessage&) = delete;
-    ThemeUpdatedMessage(ThemeUpdatedMessage&&) noexcept = delete;
+    ThemeUpdatedMessage(ThemeUpdatedMessage&&) = delete;
     ThemeUpdatedMessage& operator=(const ThemeUpdatedMessage&) = delete;
-    ThemeUpdatedMessage& operator=(ThemeUpdatedMessage&&) noexcept = delete;
+    ThemeUpdatedMessage& operator=(ThemeUpdatedMessage&&) = delete;
 };
 
 }  // namespace dtp
