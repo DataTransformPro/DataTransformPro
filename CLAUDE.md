@@ -73,8 +73,8 @@ correct, not just declared:
 
 ## Build
 
-CMake + Qt6 (Core, Gui, Widgets, Charts, Test) + nlohmann_json + spdlog + cpptrace + Catch2
-(FetchContent). C++20. AUTOMOC/AUTORCC/AUTOUIC on.
+CMake + Qt6 6.11–6.12 (Core, Gui, Widgets, Charts, Test) + nlohmann_json (`find_package`) + spdlog +
+cpptrace + Catch2 + plugin_api (FetchContent). C++20. AUTOMOC/AUTORCC/AUTOUIC on.
 
 ```sh
 ./refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
@@ -84,8 +84,7 @@ cmake --build build-debug --target <target> -- -j4
 Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-build-release`
 (CLion).
 
-Hardcoded paths: `LOG_FILE` in `src/io/Directory.h` (`/Users/smerz/dev/DataTransformPro/log/...`);
-`CMakeLists.txt` `include_directories` for boost/spdlog under `/Users/smerz/tools/...`.
+`LOG_FILE()` etc. (`src/io/Directory.cpp`) resolve to `<cwd>/log/...` — run from the repo/build root so logs land in `log/`.
 
 Key targets:
 - `DataTransformPro` — the app.
@@ -167,7 +166,7 @@ cmake --build . --target UnitTests -- -j4
   copy of the json next to the built plugin does nothing at runtime; read it back via
   `metaData.value("MetaData").toObject().value("YourKey")`, not the top level.
   `PluginEntry::PluginHandle` is a
-  `std::variant<PluginInterface*, WidgetPluginInterface*, KernelDensityPluginInterface*>` holding
+  `std::variant<api::PluginInterface*, api::WidgetPluginInterface*, api::KernelDensityPluginInterface*, api::ReportPluginInterface*>` (plugin_api types live in namespace `api`) holding
   the pointer at whichever interface level matched (not sliced to the base) — use
   `std::get_if<T*>(&entry.handle)` for interface-specific methods. `metaCast()` in
   `PluginLibrary.cpp` dispatches on this variant generically (`metaCastImpl` +
