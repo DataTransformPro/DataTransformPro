@@ -59,7 +59,7 @@ FetchContent_MakeAvailable(cpptrace)
 FetchContent_Declare(
         plugin_api
         GIT_REPOSITORY git@github.com:DataTransformPro/plugin-api.git
-        GIT_TAG 0.22
+        GIT_TAG 0.25
 )
 FetchContent_MakeAvailable(plugin_api)
 
@@ -568,16 +568,19 @@ catch_discover_tests(UnitTests)
 
 # Both DataTransformPro (via PluginLoader) and UnitTests (via PluginLibraryTest)
 # resolve plugins relative to QCoreApplication::applicationDirPath(), i.e.
-# next to the built executable - so copy the source plugins/ dir there after
-# each build. $<TARGET_FILE_DIR:...> (rather than CMAKE_BINARY_DIR) keeps this
-# correct under multi-config generators that nest a Debug/Release subdirectory.
+# next to the built executable - so copy the source plugins/ dir there.
+# A custom target (always out of date) rather than POST_BUILD, so a rebuilt
+# plugin dropped into plugins/ is picked up even when the consumer doesn't relink.
+# $<TARGET_FILE_DIR:...> (rather than CMAKE_BINARY_DIR) keeps this correct under
+# multi-config generators that nest a Debug/Release subdirectory.
 foreach(plugin_consumer IN ITEMS DataTransformPro UnitTests)
-    add_custom_command(TARGET ${plugin_consumer} POST_BUILD
+    add_custom_target(${plugin_consumer}_copy_plugins ALL
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                     ${CMAKE_SOURCE_DIR}/plugins
                     $<TARGET_FILE_DIR:${plugin_consumer}>/plugins
             COMMENT "Copying plugins/ next to ${plugin_consumer}"
     )
+    add_dependencies(${plugin_consumer} ${plugin_consumer}_copy_plugins)
 endforeach()
 
 # ---------------------------------------------------------------------------

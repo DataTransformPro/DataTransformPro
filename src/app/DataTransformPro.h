@@ -16,8 +16,10 @@ class DataTransformPro;
 
 QT_END_NAMESPACE
 
-// plugin_api interfaces live in the global namespace (separate repo)
+// plugin-api interfaces live in namespace api (separate repo)
+namespace api {
 class KernelDensityPluginInterface;
+}  // namespace api
 
 namespace dtp {
 
@@ -42,7 +44,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     DataframeStatsCachePtr _statsCache;
     ApplicationConfigurationPtr _config;
     PluginLibraryPtr _pluginLibrary;
-    KernelDensityPluginInterface* _kdePlugin;
+    api::KernelDensityPluginInterface* _kdePlugin;
 
    public:
     void handleMessage(Message* msg) override;

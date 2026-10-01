@@ -16,6 +16,8 @@
 #include <type_traits>
 #include <utility>
 
+using namespace api;
+
 namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("PluginLibrary", LOG_FILE());
@@ -96,6 +98,7 @@ bool PluginLibrary::load() {
                 }
                 pe.version = plugin->version();
                 pe.handle = handle;
+                pe.object = pluginObject;
                 _plugins.push_back(pe);
 
                 logger->info("Loaded plugin {} version {}", pe.name.toStdString(), pe.version.toString().toStdString());

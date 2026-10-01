@@ -3,6 +3,7 @@
 #include "plugin/PluginEntry.h"
 
 using namespace dtp;
+using namespace api;
 
 static PluginEntry makeEntry() {
     PluginEntry entry;

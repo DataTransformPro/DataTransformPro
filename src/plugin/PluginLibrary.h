@@ -29,6 +29,19 @@ class PluginLibrary {
         return nullptr;
     }
 
+    // Returns secondary interface As of the first loaded plugin whose primary interface is T
+    // (e.g. pluginAs<KernelDensityPluginInterface, WidgetPluginInterface>()), or nullptr if
+    // no such plugin exists or it doesn't list As in its Q_INTERFACES.
+    template <typename T, typename As>
+    As* pluginAs() const {
+        for (const auto& entry : _plugins) {
+            if (std::get_if<T*>(&entry.handle) != nullptr) {
+                return qobject_cast<As*>(entry.object);
+            }
+        }
+        return nullptr;
+    }
+
     const std::vector<PluginEntry>& plugins() const;
 
     void addPlugin(const PluginEntry& entry);

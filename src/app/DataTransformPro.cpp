@@ -28,6 +28,8 @@
 
 #include "ErrorDialog.h"
 
+using namespace api;
+
 namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
@@ -83,9 +85,15 @@ Ui::DataTransformPro* DataTransformPro::getUi() const {
 
 void DataTransformPro::initializeDensityPlot() {
     _kdePlugin = _pluginLibrary->plugin<KernelDensityPluginInterface>();
+    // the chart widget comes from the same plugin's WidgetPluginInterface, not the KDE interface
+    auto* widgetPlugin = _pluginLibrary->pluginAs<KernelDensityPluginInterface, WidgetPluginInterface>();
+    if (_kdePlugin && widgetPlugin == nullptr) {
+        logger->error("KernelDensityPlugin does not implement WidgetPluginInterface - no chart created");
+        _kdePlugin = nullptr;
+    }
     if (_kdePlugin) {
         // TODO license check
-        QWidget* chart = _kdePlugin->createWidget();
+        QWidget* chart = widgetPlugin->createWidget();
         chart->setParent(_ui->chartTab);
         _ui->chartTab->layout()->addWidget(chart);
 

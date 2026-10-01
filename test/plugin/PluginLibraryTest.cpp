@@ -8,6 +8,7 @@
 #include <iostream>
 
 using namespace dtp;
+using namespace api;
 
 class QtFixture {
    protected:
