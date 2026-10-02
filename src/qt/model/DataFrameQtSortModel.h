@@ -17,6 +17,8 @@ class DataFrameQtSortModel : public QSortFilterProxyModel {
 
     void clearFilter();
 
+    bool hasFilter() const;
+
    protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
 

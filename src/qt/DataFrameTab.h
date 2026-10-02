@@ -14,6 +14,8 @@
 
 QT_BEGIN_NAMESPACE
 
+class QAbstractProxyModel;
+
 namespace Ui {
 class DataFrameTab;
 }
@@ -121,6 +123,8 @@ class DataFrameTab : public QFrame {
     void initScrollTo(QTableView* view);
 
     static void ensureRowLoaded(QAbstractItemModel* model, size32 row);
+
+    static QModelIndex nearestFilteredRow(QAbstractItemModel* source, const QAbstractProxyModel* proxy, size32 sourceRow);
 
     void handleDataHorizontalScroll(int position) const;
 

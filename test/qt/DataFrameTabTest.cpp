@@ -299,6 +299,23 @@ TEST_CASE("DataFrameTab - navigateToMiddle force-loads rows up to the middle of 
     REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) > 0);
 }
 
+TEST_CASE("DataFrameTab - navigateToMiddle with a filter active is safe whether or not any row matches", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("t");
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+
+    SECTION("a matching row") {
+        wired.tab->applyQuickFilter("kathy");
+        wired.tab->navigateToMiddle();
+        REQUIRE(model->rowCount(QModelIndex()) == 1);
+    }
+    SECTION("no matching rows") {
+        wired.tab->applyQuickFilter("no-such-value");
+        wired.tab->navigateToMiddle();
+        REQUIRE(model->rowCount(QModelIndex()) == 0);
+    }
+}
+
 TEST_CASE("DataFrameTab - navigateToRandom does not crash on a wired dataframe", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");

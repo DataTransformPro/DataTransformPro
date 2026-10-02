@@ -90,4 +90,9 @@ void DataFrameQtSortModel::clearFilter() {
     endFilterChange();
 }
 
+// true if the quick filter or any column filter is set, i.e. rows may be hidden
+bool DataFrameQtSortModel::hasFilter() const {
+    return !filterRegularExpression().pattern().isEmpty() || !_columnFilters.isEmpty();
+}
+
 }  // namespace dtp

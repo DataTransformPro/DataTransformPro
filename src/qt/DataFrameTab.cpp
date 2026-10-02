@@ -279,6 +279,26 @@ void DataFrameTab::ensureRowLoaded(QAbstractItemModel* model, size32 row) {
     }
 }
 
+// Proxy index of the first row at or after sourceRow that passes the proxy's filter, falling
+// back to the last passing row before it. Fetches source rows only as far as needed to find
+// one, so a match near sourceRow avoids loading (and filtering) the rest of the file.
+// Returns an invalid index if no row passes.
+QModelIndex DataFrameTab::nearestFilteredRow(QAbstractItemModel* source, const QAbstractProxyModel* proxy, size32 sourceRow) {
+    for (size32 row = sourceRow;; ++row) {
+        ensureRowLoaded(source, row);
+        if (row >= static_cast<size32>(source->rowCount())) break;  // end of file
+        const QModelIndex index = proxy->mapFromSource(source->index(static_cast<int>(row), 0));
+        if (index.isValid()) return index;
+    }
+    // reaching the end of the file loaded everything, so rows before sourceRow are present
+    const size32 loaded = static_cast<size32>(source->rowCount());
+    for (size32 row = (std::min)(sourceRow, loaded); row-- > 0;) {
+        const QModelIndex index = proxy->mapFromSource(source->index(static_cast<int>(row), 0));
+        if (index.isValid()) return index;
+    }
+    return {};
+}
+
 //----------------------------------------------------------
 // SLOTS
 //----------------------------------------------------------
@@ -380,8 +400,9 @@ void DataFrameTab::navigateToStart() const {
 
 void DataFrameTab::navigateToMiddle() {
     QTableView* view = _ui->dataFrameTable;
-    const DataFrameQtModel* dfModel = dataframeModel();
-    if (dfModel == nullptr) return;
+    DataFrameQtModel* dfModel = dataframeModel();
+    const DataFrameQtSortModel* proxy = sortModel();
+    if (dfModel == nullptr || proxy == nullptr) return;
 
     const size32 rows = dfModel->dataFrame()->rowCount();
     QAbstractItemModel* model = _ui->dataFrameTable->model();
@@ -391,7 +412,19 @@ void DataFrameTab::navigateToMiddle() {
     size32 middle = 0;
     if (rows > MIN_ROWS_IN_DATA) middle = rows / 2;
 
-    ensureRowLoaded(model, middle);
+    // "middle" is always the middle of the file. With a filter active, the proxy's row count
+    // is the number of matches so far, so fetching until it passes `middle` would scan the
+    // whole file (and model->index(middle) is invalid if there are fewer matches). Instead
+    // fetch source rows only up to the middle and jump to the matching row nearest it.
+    QPersistentModelIndex target;
+    if (proxy->hasFilter()) {
+        target = nearestFilteredRow(dfModel, proxy, middle);
+    } else {
+        ensureRowLoaded(model, middle);
+        target = model->index(static_cast<int>(middle), 0);
+    }
+    if (!target.isValid()) return;  // no rows pass the filter
+
     // ensureRowLoaded() just drove a burst of beginInsertRows/endInsertRows batches - the view's
     // row geometry/scrollbar range only catches up once it processes those queued layout events.
     // Without pumping the event loop here, scrollTo() below computes its target position against
@@ -399,7 +432,7 @@ void DataFrameTab::navigateToMiddle() {
     // already laid out, not the true middle - same class of "scrollTo() needs the view to handle
     // an event first" issue as initScrollTo() above works around for the very first navigation.
     QApplication::processEvents();
-    view->scrollTo(model->index(middle, 0), QAbstractItemView::PositionAtCenter);
+    view->scrollTo(target, QAbstractItemView::PositionAtCenter);
 }
 
 void DataFrameTab::navigateToEnd() const {
