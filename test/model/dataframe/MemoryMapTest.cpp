@@ -14,7 +14,7 @@ static QString testDataPath(const char* name) {
     return QString::fromStdString((std::filesystem::path(REPO_DIR) / "data" / name).string());
 }
 
-TEST_CASE("read small CSV ignore header", "[MemoryMap]") {
+TEST_CASE("loadFile without header counts the header line as a data row", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -30,7 +30,7 @@ TEST_CASE("read small CSV ignore header", "[MemoryMap]") {
     REQUIRE(rows == 4);
 }
 
-TEST_CASE("read small CSV with header", "[MemoryMap]") {
+TEST_CASE("loadFile with header reads column names and excludes the header from rowCount", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -54,7 +54,7 @@ TEST_CASE("read small CSV with header", "[MemoryMap]") {
 }
 
 // last column of every row must not retain a trailing '\r' from a CRLF line ending
-TEST_CASE("read small CRLF CSV with header", "[MemoryMap]") {
+TEST_CASE("loadFile strips the trailing CR from the header and last cells of CRLF rows", "[MemoryMap][loadFile][crlf]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -88,7 +88,7 @@ TEST_CASE("read small CRLF CSV with header", "[MemoryMap]") {
 // doesn't add a final line ending). lastColumnEnd() must not assume the byte before the file's
 // end is always part of a line terminator and strip it - that would silently truncate the last
 // character of the very last cell.
-TEST_CASE("read CSV with no trailing newline does not truncate last cell", "[MemoryMap]") {
+TEST_CASE("loadFile keeps the last cell intact when the file has no trailing newline", "[MemoryMap][loadFile]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -111,7 +111,7 @@ TEST_CASE("read CSV with no trailing newline does not truncate last cell", "[Mem
 // MemoryMap (or destroying it) unmaps/rewrites that buffer, which would otherwise leave any
 // previously-read Row holding dangling views - a silent use-after-free. Row must instead
 // detect the buffer it was read from is gone and refuse to read through it.
-TEST_CASE("Row detects its MemoryMap buffer was invalidated by a reload", "[MemoryMap]") {
+TEST_CASE("Row detects its MemoryMap buffer was invalidated by a reload", "[MemoryMap][Row]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -140,7 +140,7 @@ TEST_CASE("Row detects its MemoryMap buffer was invalidated by a reload", "[Memo
     REQUIRE(row->toString().empty());
 }
 
-TEST_CASE("read medium CSV with header", "[MemoryMap]") {
+TEST_CASE("loadFile reads every row and column name of a medium CSV", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 6;
@@ -161,8 +161,7 @@ TEST_CASE("read medium CSV with header", "[MemoryMap]") {
     REQUIRE(expectedColumnNames == actualColumnsNames);
 }
 
-// add quotes
-TEST_CASE("get row", "[MemoryMap]") {
+TEST_CASE("row(vector) returns raw cells with quotes preserved", "[MemoryMap][row][quotes]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -204,7 +203,7 @@ TEST_CASE("get row", "[MemoryMap]") {
 // quote pair, same as DataFrame::at() does for cell values - not remove every '"' anywhere
 // in the name. header row: name,"say ""hi"" now",age has an embedded, non-wrapping quote
 // pair in the middle of the second header that must survive untouched.
-TEST_CASE("header with an embedded, non-wrapping quote is not corrupted", "[MemoryMap]") {
+TEST_CASE("header with an embedded non-wrapping quote is not corrupted", "[MemoryMap][header][quotes]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -221,7 +220,7 @@ TEST_CASE("header with an embedded, non-wrapping quote is not corrupted", "[Memo
     REQUIRE(columnsNames[2] == "age");
 }
 
-TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap]") {
+TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap][loadFile]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -237,11 +236,10 @@ TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap]") {
 }
 
 // data/empty.csv is a header-only file (the small.csv header with no data rows), not a
-// zero-byte file. columnCount() (_maxColumns) is only ever updated in the per-data-row loop
-// in buildIndexes(), which never runs here - so columnCount() reports 0 even though the header
-// itself names 3 columns. Documenting that quirk here rather than treating it as "the obvious"
-// behaviour, since columnNames().size() and columnCount() disagree for a header-only file.
-TEST_CASE("loadFile on a header-only file", "[MemoryMap]") {
+// zero-byte file. _maxColumns is only updated in the per-data-row loop in buildIndexes(),
+// which never runs here, so columnCount() falls back to the parsed header names - it must
+// agree with columnNames().size() rather than reporting 0.
+TEST_CASE("loadFile on a header-only file reports column names and zero rows", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -257,7 +255,7 @@ TEST_CASE("loadFile on a header-only file", "[MemoryMap]") {
     REQUIRE(map.columnNames() == std::vector<std::string>{"name", "age", "value"});
 }
 
-TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet enabled)", "[MemoryMap]") {
+TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet enabled)", "[MemoryMap][isDirty]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -270,7 +268,7 @@ TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet 
     REQUIRE_FALSE(map.isDirty());
 }
 
-TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[MemoryMap]") {
+TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[MemoryMap][columnName][bounds]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -284,7 +282,7 @@ TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[Me
     REQUIRE(map.columnName(99).empty());
 }
 
-TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[MemoryMap]") {
+TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[MemoryMap][at][bounds]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -299,7 +297,7 @@ TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[Memor
     REQUIRE(map.at2(99, 0).isEmpty());
 }
 
-TEST_CASE("at2 returns the same content as at, as a QString", "[MemoryMap]") {
+TEST_CASE("at2 returns the same content as at but as a QString", "[MemoryMap][at]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -313,7 +311,7 @@ TEST_CASE("at2 returns the same content as at, as a QString", "[MemoryMap]") {
     REQUIRE(map.at2(1, 0) == QString("58"));
 }
 
-TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMap]") {
+TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMap][row][bounds]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -329,7 +327,7 @@ TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMa
     REQUIRE(row.empty());
 }
 
-TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMap]") {
+TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMap][row][bounds]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -343,7 +341,7 @@ TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMa
     REQUIRE_FALSE(map.row(row, 99));
 }
 
-TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "[MemoryMap]") {
+TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "[MemoryMap][estimateColumnWidth]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -357,7 +355,7 @@ TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "
     REQUIRE(map.estimateColumnWidth(2) == 7);
 }
 
-TEST_CASE("estimateColumnWidth is 0 for an empty file", "[MemoryMap]") {
+TEST_CASE("estimateColumnWidth is 0 for a header-only file", "[MemoryMap][estimateColumnWidth]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -370,7 +368,7 @@ TEST_CASE("estimateColumnWidth is 0 for an empty file", "[MemoryMap]") {
     REQUIRE(map.estimateColumnWidth(0) == 0);
 }
 
-TEST_CASE("read a tab-delimited file", "[MemoryMap]") {
+TEST_CASE("loadFile with a tab delimiter splits header and cells on tabs", "[MemoryMap][loadFile][tsv]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 5;
@@ -386,6 +384,35 @@ TEST_CASE("read a tab-delimited file", "[MemoryMap]") {
     REQUIRE(columnNames[0] == "Hugo_Symbol");
     REQUIRE(columnNames[4] == "bcr_patient_barcode");
     REQUIRE(map.at(0, 0) == "TP53");
+}
+
+// Column boundaries are not indexed - every at()/row() re-parses the row from its start
+// offset. The re-parse must honour quoting exactly as the load-time parse did: a quoted
+// delimiter is not a column break, and a quoted newline does not end the row.
+TEST_CASE("at and row re-parse quoted delimiters and newlines within a row", "[MemoryMap][at][row][quotes]") {
+    UserPreferenceListPtr prefList = stripQuotesPref();
+
+    size32 expectedColumns = 3;
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
+    meta->setDelimiter(",");
+
+    MemoryMap map(prefList, meta);
+    REQUIRE(map.loadFile(testDataPath("quoted_delimiter_newline.csv")));
+
+    REQUIRE(map.rowCount() == 3);
+    REQUIRE(map.columnCount() == expectedColumns);
+
+    REQUIRE(map.at(1, 0) == "\"a,b\"");
+    REQUIRE(map.at(2, 0) == "10");
+    REQUIRE(map.at(1, 1) == "\"line1\nline2\"");
+    REQUIRE(map.at(2, 1) == "20");
+
+    std::vector<std::string_view> row;
+    REQUIRE(map.row(row, 2));
+    REQUIRE(row.size() == 3);
+    REQUIRE(row[0] == "3");
+    REQUIRE(row[1] == "\"say \"\"x\"\"\"");
+    REQUIRE(row[2] == "30");
 }
 
 TEST_CASE("serializeFieldStd leaves a plain value unchanged", "[MemoryMap][serializeFieldStd]") {

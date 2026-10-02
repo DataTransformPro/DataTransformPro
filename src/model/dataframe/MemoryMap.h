@@ -25,16 +25,11 @@ namespace dtp {
 void serializeFieldStd(std::string& value);
 
 class MemoryMap {
-    // Index
-    std::vector<size64> _rowOffsets;  // sentinel + one end-of-row offset per data row
-
-    // Per-row column start offsets, stored CSR-style as one flat array instead of a
-    // vector-of-vectors: _columnOffsetsFlat concatenates every row's column starts in row
-    // order, and _rowColumnIndex (sentinel + one entry per row, mirroring _rowOffsets) gives
-    // the index into _columnOffsetsFlat where each row's columns begin. This avoids a
-    // separate heap allocation per row - see rowColumnOffsets().
-    std::vector<size64> _columnOffsetsFlat;
-    std::vector<size64> _rowColumnIndex;
+    // Index - the only per-row state kept: 8 bytes per row, independent of column count.
+    // Column boundaries are not stored; a row is re-parsed with csv::parseLine() when
+    // accessed (see rowColumnOffsets()). A per-cell index costs 8 bytes per field, which
+    // for short fields can exceed the size of the file itself.
+    std::vector<size64> _rowOffsets;  // sentinel (first data row start) + one end-of-row offset per data row
 
     std::vector<std::string> _columns;  // header column names (empty if no header)
     size64 _maxColumns = 0;
@@ -106,8 +101,9 @@ class MemoryMap {
     void buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested = nullptr);
     void readColumnNames(const std::vector<size64>& startCols, size64 lineEnd);
 
-    // Non-owning view of row rowIdx's column start offsets. rowIdx must be < rowCount().
-    std::span<const size64> rowColumnOffsets(size64 rowIdx) const;
+    // Re-parses row rowIdx and fills `cols` with the absolute byte offset of each column's
+    // start. rowIdx must be < rowCount(). Cost is O(row bytes).
+    void rowColumnOffsets(size64 rowIdx, std::vector<size64>& cols) const;
 
     // Exclusive end-of-content offset for the last column of a row whose next row starts at
     // rowEndWithTerminator (i.e. _rowOffsets[rowIdx + 1]) - strips the row's line terminator,
@@ -117,7 +113,8 @@ class MemoryMap {
     // Shared cell-boundary arithmetic for at()/at2()/row() - cell access is the hottest
     // code path in the app (every visible cell, on every scroll, in a memory-mapped multi-GB
     // file goes through here), so this exists purely to keep that arithmetic in one place.
-    std::string_view cellRange(size64 colIdx, size64 rowIdx) const;
+    // `cols` must be row rowIdx's offsets from rowColumnOffsets().
+    std::string_view cellRange(std::span<const size64> cols, size64 colIdx, size64 rowIdx) const;
 
     void unmapAndClose();
     void invalidateViews();

@@ -146,8 +146,6 @@ void MemoryMap::unmapAndClose() {
         _file.reset();
     }
     _rowOffsets.clear();
-    _columnOffsetsFlat.clear();
-    _rowColumnIndex.clear();
     _columns.clear();
     _maxColumns = 0;
     _size = 0;
@@ -214,19 +212,13 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
 }
 
 /**
- * During the first scan we detect:
- *   newline boundaries  → _rowOffsets
- *   comma boundaries    → _columnOffsetsFlat / _rowColumnIndex
- *
- * Performance (cf. MMapCsvModel):
- *   Approach              Cell access
- *   scan row each time    O(columns)
- *   column index          O(1)
+ * Single scan over the file recording only row boundaries (_rowOffsets) and the widest row
+ * (_maxColumns). Column boundaries are deliberately not indexed: a per-cell index costs
+ * 8 bytes per field, which for short fields can exceed the file size. Cell access instead
+ * re-parses the row - O(row bytes) - via rowColumnOffsets().
  */
 void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested) {
     _rowOffsets.clear();
-    _columnOffsetsFlat.clear();
-    _rowColumnIndex.clear();
 
     std::vector<size64> startCols;
     // single-character delimiter is validated in remapFile()
@@ -240,19 +232,16 @@ void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
         startCols.clear();
     }
 
-    // Push the sentinels: extractCell uses _rowOffsets[row+1] for the row-end boundary and
-    // rowColumnOffsets() uses _rowColumnIndex[row+1] for the column-count boundary, so both
-    // need one more entry than there are data rows.
+    // Push the sentinel: row r spans [_rowOffsets[r], _rowOffsets[r+1]), so _rowOffsets
+    // needs one more entry than there are data rows.
     _rowOffsets.push_back(startOffset);
-    _rowColumnIndex.push_back(0);
 
-    // Once SAMPLE_ROWS rows have been parsed, extrapolate the average bytes/row and
-    // columns/row seen so far across the rest of the file and reserve _rowOffsets,
-    // _rowColumnIndex and _columnOffsetsFlat accordingly. Without this, each of those vectors
+    // Once SAMPLE_ROWS rows have been parsed, extrapolate the average bytes/row seen so far
+    // across the rest of the file and reserve _rowOffsets accordingly. Without this the vector
     // grows geometrically on its own, and on a multi-GB file the later growth steps each
     // memmove the entire array accumulated so far - reserving up front avoids nearly all of
     // that. The estimate is only a heuristic (rows can vary in width); if it undershoots, the
-    // vectors just fall back to normal geometric growth for the remainder.
+    // vector just falls back to normal geometric growth for the remainder.
     constexpr size64 SAMPLE_ROWS = 100;
     bool reserved = false;
     size64 rowsSoFar = 0;
@@ -266,19 +255,14 @@ void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
         i = csv::parseLine({_map, _size}, i, delim, startCols);
 
         _maxColumns = (std::max)(_maxColumns, static_cast<size64>(startCols.size()));
-        _columnOffsetsFlat.insert(_columnOffsetsFlat.end(), startCols.begin(), startCols.end());
-        _rowColumnIndex.push_back(_columnOffsetsFlat.size());
         _rowOffsets.push_back(i);
         ++rowsSoFar;
 
         if (!reserved && rowsSoFar == SAMPLE_ROWS) {
             const double avgBytesPerRow = static_cast<double>(i - startOffset) / static_cast<double>(rowsSoFar);
-            const double avgColumnsPerRow = static_cast<double>(_columnOffsetsFlat.size()) / static_cast<double>(rowsSoFar);
             if (avgBytesPerRow > 0.0) {
                 const auto estimatedRows = static_cast<size64>(static_cast<double>(_size - startOffset) / avgBytesPerRow) + 1;
                 _rowOffsets.reserve(estimatedRows + 1);
-                _rowColumnIndex.reserve(estimatedRows + 1);
-                _columnOffsetsFlat.reserve(static_cast<size64>(static_cast<double>(estimatedRows) * avgColumnsPerRow) + 1);
             }
             reserved = true;
         }
@@ -303,15 +287,15 @@ size64 MemoryMap::lastColumnEnd(size64 rowEndWithTerminator) const {
     return rowEndWithTerminator;
 }
 
-// Non-owning view of row rowIdx's column start offsets into _columnOffsetsFlat.
-std::span<const size64> MemoryMap::rowColumnOffsets(size64 rowIdx) const {
-    const size64 begin = _rowColumnIndex[rowIdx];
-    const size64 end = _rowColumnIndex[rowIdx + 1];
-    return std::span(_columnOffsetsFlat.data() + begin, end - begin);
+// Re-parses row rowIdx into `cols`. The buffer handed to parseLine() ends at the row's end
+// offset so the parse can never run into the next row.
+void MemoryMap::rowColumnOffsets(size64 rowIdx, std::vector<size64>& cols) const {
+    const char delim = _metadata->delimiter().front();
+    csv::parseLine({_map, _rowOffsets[rowIdx + 1]}, _rowOffsets[rowIdx], delim, cols);
 }
 
 // Reads column names directly from _map using raw byte offsets from parseLine.
-// Cannot use extractCell here because _columnOffsetsFlat/_rowColumnIndex are not yet populated.
+// Cannot use cellRange here because _rowOffsets is not yet populated.
 void MemoryMap::readColumnNames(const std::vector<size64>& cols, size64 lineEnd) {
     _columns.clear();
     for (size64 c = 0; c < cols.size(); ++c) {
@@ -340,7 +324,7 @@ void MemoryMap::readColumnNames(const std::vector<size64>& cols, size64 lineEnd)
 }
 
 size64 MemoryMap::rowCount() const {
-    return _rowColumnIndex.empty() ? 0 : _rowColumnIndex.size() - 1;
+    return _rowOffsets.empty() ? 0 : _rowOffsets.size() - 1;
 }
 
 size64 MemoryMap::columnCount() const {
@@ -351,12 +335,7 @@ size64 MemoryMap::columnCount() const {
     return _columns.size();
 }
 
-// Cell access requires no delimiter scanning — O(1).
-std::string_view MemoryMap::cellRange(size64 colIdx, size64 rowIdx) const {
-    if (rowIdx >= rowCount()) return std::string_view();
-
-    std::span<const size64> cols = rowColumnOffsets(rowIdx);
-
+std::string_view MemoryMap::cellRange(std::span<const size64> cols, size64 colIdx, size64 rowIdx) const {
     if (colIdx >= cols.size()) return std::string_view();
 
     const size64 start = cols[colIdx];
@@ -373,12 +352,19 @@ std::string_view MemoryMap::cellRange(size64 colIdx, size64 rowIdx) const {
 }
 
 QString MemoryMap::at2(size64 colIdx, size64 rowIdx) const {
-    const std::string_view cell = cellRange(colIdx, rowIdx);
+    const std::string_view cell = at(colIdx, rowIdx);
     return QString::fromUtf8(cell.data(), static_cast<qsizetype>(cell.size()));
 }
 
+// Re-parses the row on every call - O(row bytes). Callers reading a whole row should use
+// row(), which parses it once. The scratch buffer is thread_local so concurrent readers
+// (UI + worker threads) don't share it, and repeated calls don't reallocate.
 std::string_view MemoryMap::at(size64 colIdx, size64 rowIdx) const {
-    return cellRange(colIdx, rowIdx);
+    if (rowIdx >= rowCount()) return std::string_view();
+
+    thread_local std::vector<size64> cols;
+    rowColumnOffsets(rowIdx, cols);
+    return cellRange(cols, colIdx, rowIdx);
 }
 
 /**
@@ -386,7 +372,10 @@ std::string_view MemoryMap::at(size64 colIdx, size64 rowIdx) const {
  */
 size32 MemoryMap::estimateColumnWidth(size64 col) const {
     const size64 numRows = rowCount();
-    if (numRows == 0 || col >= rowColumnOffsets(0).size()) return 0;
+    if (numRows == 0) return 0;
+    std::vector<size64> firstRowCols;
+    rowColumnOffsets(0, firstRowCols);
+    if (col >= firstRowCols.size()) return 0;
 
     // sample ~20 rows spread across file
     constexpr size64 sampleSize = 20;
@@ -410,10 +399,11 @@ bool MemoryMap::row(std::vector<std::string_view>& row, size64 rowIdx) const {
 
     if (rowIdx >= rowCount()) return false;
 
-    std::span<const size64> colOffsets = rowColumnOffsets(rowIdx);
+    std::vector<size64> colOffsets;
+    rowColumnOffsets(rowIdx, colOffsets);
     row.reserve(colOffsets.size());
     for (size64 colIdx = 0; colIdx < colOffsets.size(); colIdx++) {
-        std::string_view val = cellRange(colIdx, rowIdx);
+        std::string_view val = cellRange(colOffsets, colIdx, rowIdx);
         row.push_back(val);
     }
     return true;
@@ -433,9 +423,10 @@ bool MemoryMap::row(const RowPtr& row, size64 rowIdx) const {
     // So the row can detect later that it's gone stale - see Row::isValid().
     row->setValidityToken(validityToken());
 
-    std::span<const size64> colOffsets = rowColumnOffsets(rowIdx);
+    std::vector<size64> colOffsets;
+    rowColumnOffsets(rowIdx, colOffsets);
     for (size64 colIdx = 0; colIdx < colOffsets.size(); colIdx++) {
-        std::string_view val = cellRange(colIdx, rowIdx);
+        std::string_view val = cellRange(colOffsets, colIdx, rowIdx);
         row->appendAtom(val);
     }
     return true;
@@ -474,8 +465,6 @@ bool MemoryMap::rewriteFromData(const char* data, qint64 size) {
     _tempFile->flush();
 
     _rowOffsets.clear();
-    _columnOffsetsFlat.clear();
-    _rowColumnIndex.clear();
     _columns.clear();
     _maxColumns = 0;
 
