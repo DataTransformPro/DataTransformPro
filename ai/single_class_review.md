@@ -89,6 +89,11 @@ The rule CLAUDE.md spells out in most detail, so check it on **every** class add
 - For non-copyable, non-movable types such as `ColumnConverter`, `DelimiterAnalyzer`, or
   `Message`, deleting all four may be the established house style; verify that the semantics
   actually require it rather than flagging the asymmetry on its own.
+- `noexcept` on a deleted function (`T(T&&) noexcept = delete;`) is meaningless, since a deleted
+  function can never be called, so it only adds noise. Report it once per class as
+  `[STYLE/ENHANCEMENT]`, with the remediation `T(T&&) = delete;`. Do not flag `noexcept` on a
+  *defaulted* or user-defined move (`T(T&&) noexcept = default;`): there it is meaningful, and
+  containers such as `std::vector` rely on it to move rather than copy on reallocation.
 - A class holding a raw OS handle, mapping, or `QTemporaryFile` (`MemoryMap`) must not be
   copyable by default.
 
