@@ -84,6 +84,8 @@ DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(pa
             }
         }
     });
+
+    connect(_ui->filterText, &QLineEdit::editingFinished, this, [this]() { applyQuickFilter(); });
 }
 
 bool DataFrameTab::eventFilter(QObject* obj, QEvent* event) {
@@ -467,10 +469,18 @@ void DataFrameTab::navigateDown() const {
         view->scrollTo(model->index(scrollTo, 0), QAbstractItemView::PositionAtTop);
 }
 
+/**
+ * call this when editing is complete (lost focus or hit return), not on every key press.
+ * For very large files, this causes UI to hang.
+ */
 void DataFrameTab::applyQuickFilter() const {
     applyQuickFilter(_ui->filterText->text().trimmed());
 }
 
+/**
+ * call this when editing is complete (lost focus or hit return), not on every key press.
+ * For very large files, this causes UI to hang.
+ */
 void DataFrameTab::applyQuickFilter(const QString& filter) const {
     DataFrameQtSortModel* model = sortModel();
     if (model == nullptr) return;

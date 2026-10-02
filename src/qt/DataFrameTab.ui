@@ -985,22 +985,6 @@
    </hints>
   </connection>
   <connection>
-   <sender>filterText</sender>
-   <signal>textChanged(QString)</signal>
-   <receiver>DataFrameTab</receiver>
-   <slot>applyQuickFilter(QString)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>879</x>
-     <y>25</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>522</x>
-     <y>346</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
    <sender>downButton</sender>
    <signal>clicked()</signal>
    <receiver>DataFrameTab</receiver>
