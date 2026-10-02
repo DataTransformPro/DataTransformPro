@@ -405,3 +405,32 @@ TEST_CASE("DataFrameTab - clearRowFilter clears the filter row and restores ever
     REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 3);
     REQUIRE(filterModel->index(0, AGE_VIEW_COL).data().toString().isEmpty());
 }
+
+// DataFrameQtSortModel::sort() compares cached raw cells rather than going through data(); the
+// resulting order must be exactly what QSortFilterProxyModel's own data()-based comparison gives.
+TEST_CASE("DataFrameQtSortModel - sort orders rows the same as the default QSortFilterProxyModel", "[DataFrameTab][sort]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    WiredTab wired = createWiredTab("SortTab");
+    QAbstractItemModel* sortModel = wired.tab->tableView()->model();
+    QAbstractItemModel* source = qobject_cast<QSortFilterProxyModel*>(sortModel)->sourceModel();
+    fetchAllRows(source);
+
+    QSortFilterProxyModel reference;
+    reference.setSourceModel(source);
+
+    for (const int col : {NAME_VIEW_COL, AGE_VIEW_COL, VALUE_VIEW_COL}) {
+        for (const Qt::SortOrder order : {Qt::AscendingOrder, Qt::DescendingOrder}) {
+            sortModel->sort(col, order);
+            reference.sort(col, order);
+            REQUIRE(sortModel->rowCount() == 3);
+            for (int r = 0; r < 3; ++r) {
+                REQUIRE(sortModel->index(r, col).data().toString() == reference.index(r, col).data().toString());
+            }
+        }
+    }
+
+    sortModel->sort(NAME_VIEW_COL, Qt::AscendingOrder);
+    REQUIRE(sortModel->index(0, NAME_VIEW_COL).data().toString() == "\"kathy\"");
+    REQUIRE(sortModel->index(1, NAME_VIEW_COL).data().toString() == "\"paul\"");
+    REQUIRE(sortModel->index(2, NAME_VIEW_COL).data().toString() == "\"serge\"");
+}

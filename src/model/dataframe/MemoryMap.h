@@ -136,10 +136,9 @@ class MemoryMap {
     // which parseLine()/consumeNewline() may be "\n", "\r", or "\r\n" (see FastParser.cpp).
     size64 lastColumnEnd(size64 rowEndWithTerminator) const;
 
-    // Shared cell-boundary arithmetic for at()/at2()/row() - cell access is the hottest
-    // code path in the app (every visible cell, on every scroll, in a memory-mapped multi-GB
-    // file goes through here), so this exists purely to keep that arithmetic in one place.
-    // `cols` and `rowEnd` must come from the same RowCursor.
+    // Shared cell-boundary arithmetic for at()/at2()/row(), kept in one place. Cheap - the
+    // per-cell cost on the hot path (every visible cell, on every scroll) is locateRow(), which
+    // parses the row. `cols` and `rowEnd` must come from the same RowCursor.
     std::string_view cellRange(std::span<const size64> cols, size64 colIdx, size64 rowEnd) const;
 
     void unmapAndClose();

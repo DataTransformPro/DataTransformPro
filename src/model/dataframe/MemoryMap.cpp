@@ -345,8 +345,9 @@ const MemoryMap::RowCursor& MemoryMap::locateRow(size64 rowIdx) const {
     return cursor;
 }
 
-// Reads column names directly from _map using raw byte offsets from parseLine.
-// Cannot use cellRange here because _rowCheckpoints is not yet populated.
+// Reads column names directly from _map using raw byte offsets from parseLine. Doesn't use
+// cellRange() because a header needs its end clamped (an empty last field must not underflow)
+// and is trimmed/unquoted, which cell values are not.
 void MemoryMap::readColumnNames(const std::vector<size64>& cols, size64 lineEnd) {
     _columns.clear();
     for (size64 c = 0; c < cols.size(); ++c) {

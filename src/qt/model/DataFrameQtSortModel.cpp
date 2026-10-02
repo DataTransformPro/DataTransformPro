@@ -1,6 +1,8 @@
 #include "DataFrameQtSortModel.h"
 
+#include "DataFrameQtModel.h"
 #include "TableUI.h"
+#include "model/dataframe/DataFrame.h"
 
 namespace dtp {
 
@@ -8,10 +10,32 @@ DataFrameQtSortModel::DataFrameQtSortModel(QObject* parent) : QSortFilterProxyMo
 }
 
 void DataFrameQtSortModel::sort(int column, Qt::SortOrder order) {
+    _sorting = true;
+    _sortKeyColumn = -1;
+
     if (column == dtp::ROWNUMBER_COLUMN && this->sortRole() == Qt::InitialSortOrderRole)
         QSortFilterProxyModel::sort(column, Qt::AscendingOrder);
     else
         QSortFilterProxyModel::sort(column, order);
+
+    // release the cache - it costs 16 bytes per row and its views are only safe while the
+    // MemoryMap isn't reloaded, which can't happen during the synchronous sort above
+    _sorting = false;
+    _sortKeyColumn = -1;
+    std::vector<std::string_view>().swap(_sortKeys);
+}
+
+std::string_view DataFrameQtSortModel::sortKey(const DataFrame& df, int sourceRow, int sourceColumn) const {
+    const size64 dfColumn = static_cast<size64>(sourceColumn - 1);  // -1 for the row-number column
+    if (_sortKeyColumn != sourceColumn) {
+        _sortKeys.assign(static_cast<size64>(sourceModel()->rowCount()), std::string_view{});
+        _sortKeyColumn = sourceColumn;
+    }
+    if (sourceRow < 0 || static_cast<size64>(sourceRow) >= _sortKeys.size()) return df.at(dfColumn, static_cast<size64>(sourceRow));
+
+    std::string_view& key = _sortKeys[static_cast<size64>(sourceRow)];
+    if (key.data() == nullptr) key = df.at(dfColumn, static_cast<size64>(sourceRow));
+    return key;
 }
 
 // the row-number column displays locale-formatted text (e.g. "12,345"), which sorts wrong
@@ -20,6 +44,21 @@ void DataFrameQtSortModel::sort(int column, Qt::SortOrder order) {
 bool DataFrameQtSortModel::lessThan(const QModelIndex& sourceLeft, const QModelIndex& sourceRight) const {
     if (sourceLeft.column() == dtp::ROWNUMBER_COLUMN && sourceRight.column() == dtp::ROWNUMBER_COLUMN) {
         return sourceLeft.row() < sourceRight.row();
+    }
+
+    // During sort(), compare cached raw cells instead of going through data() - see _sortKeys.
+    // Re-sorts Qt triggers outside sort() (e.g. after a filter change) take the uncached path.
+    if (_sorting && sortRole() == Qt::DisplayRole && sourceLeft.column() == sourceRight.column()) {
+        const auto* model = dynamic_cast<const DataFrameQtModel*>(sourceModel());
+        if (model != nullptr && model->dataFrame() != nullptr) {
+            const DataFrame& df = *model->dataFrame();
+            const std::string_view left = sortKey(df, sourceLeft.row(), sourceLeft.column());
+            const std::string_view right = sortKey(df, sourceRight.row(), sourceRight.column());
+            const QString l = QString::fromUtf8(left.data(), static_cast<qsizetype>(left.size()));
+            const QString r = QString::fromUtf8(right.data(), static_cast<qsizetype>(right.size()));
+            // the same rule QSortFilterProxyModel::lessThan applies to QString display data
+            return isSortLocaleAware() ? l.localeAwareCompare(r) < 0 : l.compare(r, sortCaseSensitivity()) < 0;
+        }
     }
     return QSortFilterProxyModel::lessThan(sourceLeft, sourceRight);
 }

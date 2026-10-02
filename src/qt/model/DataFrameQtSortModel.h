@@ -1,14 +1,28 @@
 #ifndef DTP_DATAFRAMEQTFILTERMODEL_H
 #define DTP_DATAFRAMEQTFILTERMODEL_H
 #include <qsortfilterproxymodel.h>
+#include <string_view>
+#include <vector>
 
 namespace dtp {
+
+class DataFrame;
 
 /**
  * sorting and filtering eventually
  */
 class DataFrameQtSortModel : public QSortFilterProxyModel {
     QHash<int, QRegularExpression> _columnFilters;
+
+    // Raw cell per source row of the column being sorted, filled lazily by lessThan() and only
+    // held for the duration of sort(). The MemoryMap doesn't index column boundaries, so each
+    // DataFrame::at() re-parses the row - without this cache every comparison would re-parse
+    // two arbitrary rows, i.e. O(n log n) row parses instead of O(n). A null view = not fetched.
+    mutable std::vector<std::string_view> _sortKeys;
+    mutable int _sortKeyColumn = -1;
+    bool _sorting = false;
+
+    std::string_view sortKey(const DataFrame& df, int sourceRow, int sourceColumn) const;
 
    public:
     explicit DataFrameQtSortModel(QObject* parent = nullptr);
