@@ -25,11 +25,32 @@ namespace dtp {
 void serializeFieldStd(std::string& value);
 
 class MemoryMap {
-    // Index - the only per-row state kept: 8 bytes per row, independent of column count.
-    // Column boundaries are not stored; a row is re-parsed with csv::parseLine() when
-    // accessed (see rowColumnOffsets()). A per-cell index costs 8 bytes per field, which
-    // for short fields can exceed the size of the file itself.
-    std::vector<size64> _rowOffsets;  // sentinel (first data row start) + one end-of-row offset per data row
+    // Index - a sparse row index: _rowCheckpoints[k] is the start offset of data row
+    // k * _rowStride. Column boundaries are not stored; a row is found by parsing forward
+    // from its checkpoint and its columns re-parsed with csv::parseLine() when accessed (see
+    // locateRow()). A per-cell index costs 8 bytes per field, which for short fields can
+    // exceed the size of the file itself. _rowStride is chosen in buildIndexes() from the sampled
+    // average row width so the forward scan stays within ROW_SCAN_BYTE_BUDGET bytes.
+    std::vector<size64> _rowCheckpoints;
+    size32 _rowStride = 1;
+    size64 _rowCount = 0;
+
+    // Process-wide unique id of the current index, assigned by buildIndexes(); 0 = no index.
+    // Keys the thread_local RowCursor in locateRow() so a cursor left over from another
+    // MemoryMap, or from before a reload, is never mistaken for one into this index.
+    size64 _indexGeneration = 0;
+
+    // The last row located on a thread: its columns' start offsets and its end offset.
+    // Row-by-row callers (proxy filtering, painting, statistics) read a row's cells one at() at
+    // a time and then move to the next row; the cursor makes the repeat at() calls on a row free
+    // and lets the next row be parsed straight on from this one's end instead of going back to
+    // its checkpoint.
+    struct RowCursor {
+        size64 generation = 0;  // _indexGeneration this was located under; 0 = empty
+        size64 rowIdx = 0;
+        size64 rowEnd = 0;  // start of the next row, terminator included
+        std::vector<size64> cols;
+    };
 
     std::vector<std::string> _columns;  // header column names (empty if no header)
     size64 _maxColumns = 0;
@@ -75,6 +96,9 @@ class MemoryMap {
 
     size32 estimateColumnWidth(size64 col) const;
 
+    // Rows per index checkpoint (1 = every row indexed). Exposed for tests/diagnostics.
+    size32 rowStride() const;
+
     const std::string& columnName(size64 colIdx) const;
 
     const std::vector<std::string>& columnNames() const;
@@ -101,20 +125,22 @@ class MemoryMap {
     void buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested = nullptr);
     void readColumnNames(const std::vector<size64>& startCols, size64 lineEnd);
 
-    // Re-parses row rowIdx and fills `cols` with the absolute byte offset of each column's
-    // start. rowIdx must be < rowCount(). Cost is O(row bytes).
-    void rowColumnOffsets(size64 rowIdx, std::vector<size64>& cols) const;
+    // Locates row rowIdx and returns this thread's cursor positioned on it. rowIdx must be
+    // < rowCount(). The returned reference is only valid until the next locateRow() call on
+    // the same thread. Cost: free if already on rowIdx, one row parse if rowIdx follows the
+    // cursor, otherwise bounded by roughly ROW_SCAN_BYTE_BUDGET plus the row's own bytes.
+    const RowCursor& locateRow(size64 rowIdx) const;
 
     // Exclusive end-of-content offset for the last column of a row whose next row starts at
-    // rowEndWithTerminator (i.e. _rowOffsets[rowIdx + 1]) - strips the row's line terminator,
+    // rowEndWithTerminator (RowCursor::rowEnd) - strips the row's line terminator,
     // which parseLine()/consumeNewline() may be "\n", "\r", or "\r\n" (see FastParser.cpp).
     size64 lastColumnEnd(size64 rowEndWithTerminator) const;
 
     // Shared cell-boundary arithmetic for at()/at2()/row() - cell access is the hottest
     // code path in the app (every visible cell, on every scroll, in a memory-mapped multi-GB
     // file goes through here), so this exists purely to keep that arithmetic in one place.
-    // `cols` must be row rowIdx's offsets from rowColumnOffsets().
-    std::string_view cellRange(std::span<const size64> cols, size64 colIdx, size64 rowIdx) const;
+    // `cols` and `rowEnd` must come from the same RowCursor.
+    std::string_view cellRange(std::span<const size64> cols, size64 colIdx, size64 rowEnd) const;
 
     void unmapAndClose();
     void invalidateViews();

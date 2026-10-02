@@ -4,6 +4,8 @@
 #include <QtTest/qtestcase.h>
 
 #include <filesystem>
+#include <fstream>
+#include <string>
 
 #include "core/Preference.h"
 #include "model/dataframe/MemoryMap.h"
@@ -447,4 +449,142 @@ TEST_CASE("serializeFieldStd leaves an empty value unchanged", "[MemoryMap][seri
     std::string value;
     serializeFieldStd(value);
     REQUIRE(value.empty());
+}
+
+// -- Sparse row index (_rowStride) --
+
+TEST_CASE("loadFile keeps every row indexed for a file shorter than the stride sample", "[MemoryMap][loadFile][stride]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
+    REQUIRE(map.rowStride() == 1);
+}
+
+// gen3_200.csv: 200 short rows (~43 bytes) - sparse index, so most rows sit between
+// checkpoints and are found by parsing forward. Every row must still match the file's own line.
+TEST_CASE("loadFile with short rows uses a sparse index and still finds every row", "[MemoryMap][loadFile][stride]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("gen3_200.csv")));
+
+    REQUIRE(map.rowStride() > 1);
+    REQUIRE(map.rowStride() <= 16);
+    REQUIRE(map.rowCount() == 200);
+
+    std::ifstream in(testDataPath("gen3_200.csv").toStdString());
+    std::string line;
+    std::getline(in, line);  // header
+    for (size64 r = 0; r < map.rowCount(); ++r) {
+        REQUIRE(std::getline(in, line));
+        std::vector<std::string_view> row;
+        REQUIRE(map.row(row, r));
+        std::string joined;
+        for (size64 c = 0; c < row.size(); ++c) {
+            if (c > 0) joined += ',';
+            joined += row[c];
+        }
+        REQUIRE(joined == line);
+    }
+}
+
+// Skipping from a checkpoint to a later row must parse - not scan for '\n' - since a quoted
+// field may span lines. Short rows force a sparse index; every 7th row has an embedded newline.
+TEST_CASE("sparse index skips rows containing quoted newlines correctly", "[MemoryMap][stride][quotes]") {
+    const std::filesystem::path path = std::filesystem::path("temp") / "memorymap_stride_newlines.csv";
+    constexpr size64 ROWS = 150;
+    {
+        std::ofstream out(path, std::ios::binary);
+        REQUIRE(out);
+        out << "id,text\n";
+        for (size64 r = 0; r < ROWS; ++r) out << r << (r % 7 == 0 ? ",\"a\nb\"\n" : ",x\n");
+    }
+
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(2);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(QString::fromStdString(path.string())));
+
+    REQUIRE(map.rowStride() > 1);
+    REQUIRE(map.rowCount() == ROWS);
+    for (size64 r = 0; r < ROWS; ++r) {
+        REQUIRE(map.at(0, r) == std::to_string(r));
+        REQUIRE(map.at(1, r) == (r % 7 == 0 ? "\"a\nb\"" : "x"));
+    }
+}
+
+TEST_CASE("loadFile with wide rows indexes every row", "[MemoryMap][loadFile][stride]") {
+    const std::filesystem::path path = std::filesystem::path("temp") / "memorymap_stride_wide.csv";
+    constexpr size64 ROWS = 120;
+    const std::string wide(600, 'w');
+    {
+        std::ofstream out(path, std::ios::binary);
+        REQUIRE(out);
+        out << "id,text\n";
+        for (size64 r = 0; r < ROWS; ++r) out << r << ',' << wide << '\n';
+    }
+
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(2);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(QString::fromStdString(path.string())));
+
+    REQUIRE(map.rowStride() == 1);
+    REQUIRE(map.rowCount() == ROWS);
+    REQUIRE(map.at(0, ROWS - 1) == std::to_string(ROWS - 1));
+    REQUIRE(map.at(1, ROWS - 1) == wide);
+}
+
+// -- Row cursor (locateRow) --
+
+// The cursor is thread_local, shared by every MemoryMap on the thread - interleaved reads from
+// two maps must never be served from the other map's cursor.
+TEST_CASE("at on interleaved MemoryMaps never reads through the other map's cursor", "[MemoryMap][at][cursor]") {
+    DataFrameMetadataPtr smallMeta = std::make_shared<DataFrameMetadata>(3);
+    smallMeta->setDelimiter(",");
+    MemoryMap smallMap(stripQuotesPref(), smallMeta);
+    REQUIRE(smallMap.loadFile(testDataPath("small.csv")));
+
+    DataFrameMetadataPtr genMeta = std::make_shared<DataFrameMetadata>(6);
+    genMeta->setDelimiter(",");
+    MemoryMap genMap(stripQuotesPref(), genMeta);
+    REQUIRE(genMap.loadFile(testDataPath("gen3_200.csv")));
+
+    REQUIRE(smallMap.at(0, 1) == "\"kathy\"");
+    REQUIRE(genMap.at(0, 1) == "2");
+    REQUIRE(smallMap.at(0, 1) == "\"kathy\"");
+    REQUIRE(genMap.at(1, 1) == "2053");
+}
+
+TEST_CASE("at after a reload does not reuse the cursor from the previous file", "[MemoryMap][at][cursor]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+
+    REQUIRE(map.loadFile(testDataPath("gen3_200.csv")));
+    REQUIRE(map.at(0, 1) == "2");
+
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
+    REQUIRE(map.at(0, 1) == "\"kathy\"");
+}
+
+// Backwards and jumping access can't continue on from the cursor and must fall back to the
+// row's checkpoint - every row must still match the forward read.
+TEST_CASE("at returns the same cells reading rows backwards and jumping as reading forwards", "[MemoryMap][at][cursor][stride]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("gen3_200.csv")));
+    REQUIRE(map.rowStride() > 1);
+
+    std::vector<std::string> forward;
+    for (size64 r = 0; r < map.rowCount(); ++r) forward.emplace_back(map.at(0, r));
+
+    for (size64 r = map.rowCount(); r-- > 0;) REQUIRE(map.at(0, r) == forward[r]);
+
+    // forward jumps both shorter and longer than the stride
+    for (size64 r = 0; r < map.rowCount(); r += 3) REQUIRE(map.at(0, r) == forward[r]);
+    for (size64 r = 0; r < map.rowCount(); r += 37) REQUIRE(map.at(0, r) == forward[r]);
+    for (size64 r = 0; r < map.rowCount(); ++r) REQUIRE(forward[r] == std::to_string(r + 1));
 }
