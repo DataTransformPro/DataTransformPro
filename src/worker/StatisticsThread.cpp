@@ -63,19 +63,13 @@ Id StatisticsThread::id(const Id& dataframeId, size64 column) {
     return dataframeId + "-" + std::to_string(column);
 }
 
-// runs in new thread
+// This could start before metadata is fully loaded (very unlikely as
+// metadata is very small), so we wait for it to be ready.
 void StatisticsThread::run() {
-    // Wait for metadata to be attached AND fully written. A non-null DataFrameMetadataPtr
-    // only proves the loader has attached a metadata object (done up front, before the load
-    // thread even starts) - it says nothing about whether DataFrameDataThread has finished
-    // writing column types/converters into it. isReady() is the actual completion signal,
-    // set by DataFrameDataThread::run() via DataFrameMetadata::markReady() - see the class
-    // comment in DataFrameMetadata.h.
     DataFrameMetadataPtr meta = _dataframe->metadata();
 
     bool loggedWait = false;
     while (meta == nullptr || !meta->isReady()) {
-        // a failed/cancelled load never calls markReady(); honour cancellation so destructors don't block
         if (_terminateRequested.load(std::memory_order_relaxed)) return;
         msleep(20);
         meta = _dataframe->metadata();
@@ -84,7 +78,7 @@ void StatisticsThread::run() {
             loggedWait = true;
         }
     }
-    ColumnType type = meta->columnType(_column);
+    const ColumnType type = meta->columnType(_column);
     logger->info("column type {}", std::to_string(type));
     if (type == integerColumn || type == realColumn)
         runNumeric();
