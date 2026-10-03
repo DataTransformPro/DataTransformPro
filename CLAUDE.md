@@ -26,9 +26,16 @@ active dev platform.
 
 ## Coding Conventions
 
-RAII; no raw new/delete; `std::filesystem` over Qt APIs where Qt isn't required; const
-correctness; early returns; keep functions focused; avoid unnecessary virtual interfaces;
-`std::` prefix on all std types.
+- RAII.
+- No raw new/delete.
+- `std::filesystem` over Qt APIs where Qt isn't required.
+- Const correctness.
+- Early returns.
+- Keep functions focused.
+- Avoid unnecessary virtual interfaces.
+- `std::` prefix on all std types.
+- Use simplest form of sort function wherever possible. If necessary, sort with C++20 ranges. `std::ranges::sort(range, comparator, projection)`, e.g.
+  `std::ranges::sort(points, {}, &Point::x)`.
 
 Namespace — all code in `src/` (except `main.cpp` and third-party `src/ext/`) lives in `namespace dtp`:
 - Open `namespace dtp {` after the includes, close with `}  // namespace dtp`; includes stay outside.
