@@ -4,6 +4,7 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include "model/dataframe/DataFrameLoader.h"
 #include "io/Directory.h"
+#include "system/CrashHelper.h"
 
 namespace dtp {
 
@@ -52,6 +53,7 @@ size32 DataFrameDataThread::columns() const {
 }
 
 void DataFrameDataThread::run() {
+    if (!installThreadAltStack()) logger->warn("DataFrameDataThread {} - alternate signal stack not installed, a stack overflow will not be reported", _id);
     if (_dataframe == nullptr) {
         logger->error("DataFrameDataThread {} failed to run as dataframe not set before starting. {}", _id, _path.string());
         return;

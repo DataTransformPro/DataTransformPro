@@ -2,6 +2,7 @@
 
 #include "io/Directory.h"
 
+#include <array>
 #include <climits>
 #include <cstring>
 #include <string>
@@ -18,13 +19,10 @@ namespace {
 char s_crashReportExePath[PATH_MAX] = {};
 char s_rawCrashDumpPath[PATH_MAX] = {};
 
-// Alternate signal stack for crashHandler(): a stack-overflow SIGSEGV/SIGBUS is delivered on
-// the thread's own (exhausted) stack unless one of these is installed - without it, the
-// handler itself would fault immediately, and the very crash this file exists to catch would
-// go unreported. Fixed size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime
-// function call, not a compile-time constant, so it can't size a static array.
+// Size of the per-thread alternate signal stack installed by installThreadAltStack(). Fixed
+// size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime function call, not a
+// compile-time constant, so it can't size a static array.
 constexpr std::size_t ALT_STACK_SIZE = 64 * 1024;
-char s_altStack[ALT_STACK_SIZE] = {};
 }  // namespace
 
 void setCrashReportExePath(const char* path) {
@@ -108,6 +106,28 @@ static void crashHandler(int sig) {
     std::_Exit(1);
 }
 
+bool installThreadAltStack() {
+    // Alternate signal stack for crashHandler(): a stack-overflow SIGSEGV/SIGBUS is delivered on
+    // the thread's own (exhausted) stack unless one of these is installed - without it, the
+    // handler itself would fault immediately, and the very crash this file exists to catch would
+    // go unreported. sigaltstack() is per-thread (new threads start with none), so each thread
+    // needs its own buffer - thread_local also keeps two threads overflowing at once from sharing
+    // one stack. The buffer lives until the thread exits, after which no signal can reach it.
+    // An alternate stack already installed on this thread (e.g. by AddressSanitizer, which
+    // munmap()s whatever stack is registered when the thread exits) is kept rather than replaced.
+    stack_t current{};
+    if (sigaltstack(nullptr, &current) == 0 && !(current.ss_flags & SS_DISABLE) && current.ss_size >= ALT_STACK_SIZE) {
+        return true;
+    }
+
+    thread_local std::array<char, ALT_STACK_SIZE> t_altStack{};
+    stack_t altStack{};
+    altStack.ss_sp = t_altStack.data();
+    altStack.ss_size = t_altStack.size();
+    altStack.ss_flags = 0;
+    return sigaltstack(&altStack, nullptr) == 0;
+}
+
 /**
  * list of funcs which are safe to use here - https://www.man7.org/linux/man-pages/man7/signal-safety.7.html
  * @param sig
@@ -120,11 +140,8 @@ bool installCrashHandler() {
 
     // Give the crash handler a valid stack to run on even when the crashing thread's own
     // stack is exhausted (a stack overflow is one of the most common real-world SIGSEGV causes).
-    stack_t altStack{};
-    altStack.ss_sp = s_altStack;
-    altStack.ss_size = sizeof(s_altStack);
-    altStack.ss_flags = 0;
-    bool ok = sigaltstack(&altStack, nullptr) == 0;
+    // Covers the calling thread only - worker threads call installThreadAltStack() themselves.
+    bool ok = installThreadAltStack();
 
     struct sigaction action{};
     action.sa_handler = crashHandler;

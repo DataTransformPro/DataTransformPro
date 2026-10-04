@@ -9,6 +9,12 @@ namespace dtp {
 // --crash-report process (main.cpp) when formatting the resolved crash entry.
 const char* getSignalName(int sig);
 
+// Installs an alternate signal stack for the calling thread so crashHandler() can still run
+// (and report) after a stack overflow on it. sigaltstack() is per-thread and not inherited by
+// new threads, so call this at the start of every QThread::run(); installCrashHandler() covers
+// the thread that calls it. Returns false if sigaltstack() fails.
+bool installThreadAltStack();
+
 // Returns false if the alternate signal stack or any of the fatal-signal handlers could not be
 // installed (the ones that could be are left in place).
 bool installCrashHandler();

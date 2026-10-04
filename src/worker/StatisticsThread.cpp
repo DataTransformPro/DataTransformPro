@@ -14,6 +14,7 @@
 #include "math/Hash.h"
 #include "math/KernelDensityAlgorithm.h"
 #include "math/Rand.h"
+#include "system/CrashHelper.h"
 #include <chrono>
 #include <cstdint>
 #include <iostream>
@@ -70,6 +71,7 @@ Id StatisticsThread::id(const Id& dataframeId, size64 column) {
 // DataFrameMetadata::markReady() is called; the timeout only bounds how long kill() can go
 // unnoticed, since this thread has no event loop to deliver a cancel signal.
 void StatisticsThread::run() {
+    if (!installThreadAltStack()) logger->warn("StatisticsThread {} - alternate signal stack not installed, a stack overflow will not be reported", _id);
     constexpr std::chrono::milliseconds CANCEL_CHECK_INTERVAL{100};
     DataFrameMetadataPtr meta = _dataframe->metadata();
 
