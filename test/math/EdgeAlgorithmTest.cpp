@@ -1,5 +1,9 @@
+#include <algorithm>
+#include <cmath>
 #include <limits>
 #include <list>
+#include <random>
+#include <vector>
 #include <catch2/catch_test_macros.hpp>
 
 #include "math/MaxAlgorithm.h"
@@ -200,4 +204,117 @@ TEST_CASE("Median - duplicate values", "[MedianAlgorithm]") {
     for (double v : {2.0, 2.0, 2.0, 2.0}) even.process(v);
     even.calculate();
     REQUIRE(even.result() == 2.0);
+}
+
+// drives MedianAlgorithm the way StatisticsThread does - feeds the values again while it asks for
+// another pass. Returns the number of passes made
+static size32 radixMedian(MedianAlgorithm& algo, const std::vector<double>& values) {
+    size32 passes = 1;
+    for (double v : values) algo.process(v);
+    while (algo.nextPass()) {
+        passes++;
+        for (double v : values) algo.process(v);
+    }
+    algo.calculate();
+    return passes;
+}
+
+static double sortedMedian(std::vector<double> values) {
+    std::ranges::sort(values);
+    const size64 n = values.size();
+    return n % 2 ? values[n / 2] : (values[n / 2 - 1] + values[n / 2]) / 2.0;
+}
+
+TEST_CASE("Median - radix select matches a full sort, odd and even counts", "[MedianAlgorithm]") {
+    std::mt19937_64 rng(42);
+    std::normal_distribution<double> dist(-3.5, 1000.0);
+    for (size64 n : {MedianAlgorithm::BUFFER_LIMIT + 1, size64{250'000}, size64{250'001}}) {
+        std::vector<double> values(n);
+        for (double& v : values) v = dist(rng);
+
+        MedianAlgorithm algo;
+        const size32 passes = radixMedian(algo, values);
+        REQUIRE(passes > 1);
+        REQUIRE(algo.valid());
+        REQUIRE(algo.result() == sortedMedian(values));
+    }
+}
+
+TEST_CASE("Median - at the buffer limit stays single pass", "[MedianAlgorithm]") {
+    std::vector<double> values(MedianAlgorithm::BUFFER_LIMIT);
+    for (size64 i = 0; i < values.size(); i++) values[i] = static_cast<double>((i * 7919) % values.size());
+
+    MedianAlgorithm algo;
+    REQUIRE(radixMedian(algo, values) == 1);
+    REQUIRE(algo.result() == sortedMedian(values));
+}
+
+TEST_CASE("Median - radix select, shuffled integers", "[MedianAlgorithm]") {
+    std::vector<double> values(300'000);
+    for (size64 i = 0; i < values.size(); i++) values[i] = static_cast<double>(i);
+    std::ranges::shuffle(values, std::mt19937_64(7));
+
+    MedianAlgorithm algo;
+    radixMedian(algo, values);
+    REQUIRE(algo.result() == 149'999.5);
+}
+
+TEST_CASE("Median - radix select, all values identical", "[MedianAlgorithm]") {
+    const std::vector<double> values(200'000, 4.25);
+
+    MedianAlgorithm algo;
+    REQUIRE(radixMedian(algo, values) == 1);  // range min == max ends it after the first pass
+    REQUIRE(algo.result() == 4.25);
+}
+
+TEST_CASE("Median - radix select, heavy duplicates at the median", "[MedianAlgorithm]") {
+    std::mt19937_64 rng(3);
+    std::uniform_real_distribution<double> dist(1.0, 1e6);
+    std::vector<double> values(200'000, 0.0);
+    for (size32 i = 0; i < 60'000; i++) {
+        values.push_back(dist(rng));
+        values.push_back(-dist(rng));
+    }
+
+    MedianAlgorithm algo;
+    radixMedian(algo, values);
+    REQUIRE(algo.result() == 0.0);
+}
+
+// even count where the two middle values land in different buckets - the lower median comes from
+// the largest value below the selected range
+TEST_CASE("Median - radix select, lower median below the selected bucket", "[MedianAlgorithm]") {
+    std::vector<double> values(150'000, -1.0);
+    values.insert(values.end(), 150'000, 1.0);
+    std::ranges::shuffle(values, std::mt19937_64(11));
+
+    MedianAlgorithm algo;
+    radixMedian(algo, values);
+    REQUIRE(algo.result() == 0.0);
+}
+
+TEST_CASE("Median - radix select skips NaN and handles infinities", "[MedianAlgorithm]") {
+    std::mt19937_64 rng(5);
+    std::uniform_real_distribution<double> dist(-1e3, 1e3);
+    std::vector<double> values(150'001);
+    for (double& v : values) v = dist(rng);
+    values[10] = std::numeric_limits<double>::infinity();
+    values[20] = -std::numeric_limits<double>::infinity();
+    const double expected = sortedMedian(values);
+
+    values.push_back(std::numeric_limits<double>::quiet_NaN());
+    values.push_back(std::numeric_limits<double>::quiet_NaN());
+
+    MedianAlgorithm algo;
+    radixMedian(algo, values);
+    REQUIRE(algo.result() == expected);
+}
+
+TEST_CASE("Median - over the buffer limit without extra passes is invalid", "[MedianAlgorithm]") {
+    MedianAlgorithm algo;
+    for (size64 i = 0; i <= MedianAlgorithm::BUFFER_LIMIT; i++) algo.process(static_cast<double>(i));
+    algo.calculate();
+
+    REQUIRE_FALSE(algo.valid());
+    REQUIRE(algo.result() == DTP_DOUBLE_UNDEFINED);
 }

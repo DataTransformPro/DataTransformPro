@@ -130,9 +130,10 @@ void StatisticsThread::runNumeric() {
         SumAlgorithm sumAlgorithm;
         KernelDensityAlgorithm kdeAlgorithm;
 
-        size32 sampleSize = 256;  // 256 data points for prob density function calculation
-        size64 rows = _dataframe->rowCount();
+        const size32 sampleSize = 256;  // 256 data points for prob density function calculation
+        const size64 rows = _dataframe->rowCount();
         const ColumnType cellType = _dataframe->metadata()->columnType(_column);
+        medianAlgorithm.reserve(rows);  // upper bound - NA and unparsable cells are skipped
 
         // small dataframes feed every row to the KDE; large ones only a random sample of about sampleSize rows
         const double probRowSampled = rows < sampleSize ? 1.0 : sampleSize / static_cast<double>(rows);
@@ -151,6 +152,15 @@ void StatisticsThread::runNumeric() {
             }
             if (_terminateRequested.load(std::memory_order_relaxed)) return false;
             if (cell == NA_DEFAULT) stats->naCount += 1;  // TODO handle configurable NA
+        }
+        // columns over MedianAlgorithm::BUFFER_LIMIT values need extra passes for an exact median
+        // without holding the whole column in memory
+        while (medianAlgorithm.nextPass()) {
+            for (size64 i = 0; i < rows; i++) {
+                if (const std::optional<double> val = parseNumericCell(cellType, _dataframe->at(_column, i)))
+                    medianAlgorithm.process(*val);
+                if (_terminateRequested.load(std::memory_order_relaxed)) return false;
+            }
         }
         meanAlgorithm.calculate();
         minAlgorithm.calculate();

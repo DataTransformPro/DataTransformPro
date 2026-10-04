@@ -30,6 +30,8 @@ void selectedCellSummary(NumericStatistics& statistics, const std::vector<double
         sumAlgorithm.process(item);
         i++;
     }
+    while (medianAlgorithm.nextPass())
+        for (const auto& item : items) medianAlgorithm.process(item);
     meanAlgorithm.calculate();
     minAlgorithm.calculate();
     maxAlgorithm.calculate();
