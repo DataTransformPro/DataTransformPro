@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <memory>
+#include <utility>
+#include <vector>
 #include <QItemSelectionModel>
 #include <QSettings>
 #include <QTableView>
@@ -406,8 +408,9 @@ TEST_CASE("DataFrameTab - clearRowFilter clears the filter row and restores ever
     REQUIRE(filterModel->index(0, AGE_VIEW_COL).data().toString().isEmpty());
 }
 
-// DataFrameQtSortModel::sort() compares cached raw cells rather than going through data(); the
-// resulting order must be exactly what QSortFilterProxyModel's own data()-based comparison gives.
+// DataFrameQtSortModel::sort() compares cached raw cells rather than going through data(). For a
+// text column the resulting order must be exactly what QSortFilterProxyModel's own data()-based
+// comparison gives; numeric columns compare by value instead, so they're checked explicitly.
 TEST_CASE("DataFrameQtSortModel - sort orders rows the same as the default QSortFilterProxyModel", "[DataFrameTab][sort]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("SortTab");
@@ -418,15 +421,27 @@ TEST_CASE("DataFrameQtSortModel - sort orders rows the same as the default QSort
     QSortFilterProxyModel reference;
     reference.setSourceModel(source);
 
-    for (const int col : {NAME_VIEW_COL, AGE_VIEW_COL, VALUE_VIEW_COL}) {
-        for (const Qt::SortOrder order : {Qt::AscendingOrder, Qt::DescendingOrder}) {
-            sortModel->sort(col, order);
-            reference.sort(col, order);
-            REQUIRE(sortModel->rowCount() == 3);
-            for (int r = 0; r < 3; ++r) {
-                REQUIRE(sortModel->index(r, col).data().toString() == reference.index(r, col).data().toString());
-            }
+    for (const Qt::SortOrder order : {Qt::AscendingOrder, Qt::DescendingOrder}) {
+        sortModel->sort(NAME_VIEW_COL, order);
+        reference.sort(NAME_VIEW_COL, order);
+        REQUIRE(sortModel->rowCount() == 3);
+        for (int r = 0; r < 3; ++r) {
+            REQUIRE(sortModel->index(r, NAME_VIEW_COL).data().toString() == reference.index(r, NAME_VIEW_COL).data().toString());
         }
+    }
+
+    // numeric columns sort by value - text order would put "431.123" before "45.2"
+    const std::vector<std::pair<int, QStringList>> numericColumns = {
+        {AGE_VIEW_COL, {"25", "57", "58"}},
+        {VALUE_VIEW_COL, {"11", "45.2", "431.123"}},
+    };
+    for (const auto& [col, ascending] : numericColumns) {
+        sortModel->sort(col, Qt::AscendingOrder);
+        REQUIRE(sortModel->rowCount() == 3);
+        for (int r = 0; r < 3; ++r) REQUIRE(sortModel->index(r, col).data().toString() == ascending[r]);
+
+        sortModel->sort(col, Qt::DescendingOrder);
+        for (int r = 0; r < 3; ++r) REQUIRE(sortModel->index(r, col).data().toString() == ascending[2 - r]);
     }
 
     sortModel->sort(NAME_VIEW_COL, Qt::AscendingOrder);

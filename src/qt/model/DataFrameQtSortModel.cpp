@@ -2,7 +2,13 @@
 
 #include "DataFrameQtModel.h"
 #include "TableUI.h"
+#include "core/StrUtil.h"
 #include "model/dataframe/DataFrame.h"
+
+#include <cmath>
+#include <cstdint>
+#include <optional>
+#include <type_traits>
 
 namespace dtp {
 
@@ -38,6 +44,24 @@ std::string_view DataFrameQtSortModel::sortKey(const DataFrame& df, int sourceRo
     return key;
 }
 
+// Value comparison for a numeric column. Cells that don't parse (NA, blanks, stray text) sort
+// after every number in ascending order; nullopt when neither side parses, so the caller falls
+// back to text comparison and keeps those cells in a stable, readable order.
+template <typename T>
+static std::optional<bool> numericLessThan(std::string_view left, std::string_view right) {
+    std::optional<T> l = strutil::parseNumber<T>(left);
+    std::optional<T> r = strutil::parseNumber<T>(right);
+    if constexpr (std::is_floating_point_v<T>) {
+        // from_chars accepts "nan", which compares false both ways and breaks the strict weak
+        // ordering std::sort needs - treat it like any other unparsable cell
+        if (l.has_value() && std::isnan(*l)) l.reset();
+        if (r.has_value() && std::isnan(*r)) r.reset();
+    }
+    if (l.has_value() && r.has_value()) return *l < *r;
+    if (l.has_value() != r.has_value()) return l.has_value();
+    return std::nullopt;
+}
+
 // the row-number column displays locale-formatted text (e.g. "12,345"), which sorts wrong
 // lexicographically once row counts span multiple digit groups - compare the underlying source
 // row instead, since that's exactly what the row number is derived from.
@@ -46,14 +70,28 @@ bool DataFrameQtSortModel::lessThan(const QModelIndex& sourceLeft, const QModelI
         return sourceLeft.row() < sourceRight.row();
     }
 
-    // During sort(), compare cached raw cells instead of going through data() - see _sortKeys.
-    // Re-sorts Qt triggers outside sort() (e.g. after a filter change) take the uncached path.
-    if (_sorting && sortRole() == Qt::DisplayRole && sourceLeft.column() == sourceRight.column()) {
+    // Compare raw cells instead of going through data(). During sort() they come from the
+    // _sortKeys cache; re-sorts Qt triggers outside sort() (e.g. after a filter change) read them
+    // directly. Numeric columns compare by value, so "9" sorts before "10".
+    if (sortRole() == Qt::DisplayRole && sourceLeft.column() == sourceRight.column()) {
         const auto* model = dynamic_cast<const DataFrameQtModel*>(sourceModel());
         if (model != nullptr && model->dataFrame() != nullptr) {
             const DataFrame& df = *model->dataFrame();
-            const std::string_view left = sortKey(df, sourceLeft.row(), sourceLeft.column());
-            const std::string_view right = sortKey(df, sourceRight.row(), sourceRight.column());
+            const int column = sourceLeft.column();
+            const size64 dfColumn = static_cast<size64>(column - 1);  // -1 for the row-number column
+            const std::string_view left = _sorting ? sortKey(df, sourceLeft.row(), column) : df.at(dfColumn, static_cast<size64>(sourceLeft.row()));
+            const std::string_view right = _sorting ? sortKey(df, sourceRight.row(), column) : df.at(dfColumn, static_cast<size64>(sourceRight.row()));
+
+            const DataFrameMetadataPtr meta = df.metadata();
+            if (meta != nullptr && meta->isReady()) {
+                const ColumnType type = meta->columnType(static_cast<size32>(dfColumn));
+                if (type == integerColumn) {
+                    if (const std::optional<bool> less = numericLessThan<std::int64_t>(left, right)) return *less;
+                } else if (type == realColumn) {
+                    if (const std::optional<bool> less = numericLessThan<double>(left, right)) return *less;
+                }
+            }
+
             const QString l = QString::fromUtf8(left.data(), static_cast<qsizetype>(left.size()));
             const QString r = QString::fromUtf8(right.data(), static_cast<qsizetype>(right.size()));
             // the same rule QSortFilterProxyModel::lessThan applies to QString display data

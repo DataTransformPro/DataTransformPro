@@ -1,6 +1,9 @@
 #ifndef DTP_DATAFRAMEMETADATA_H
 #define DTP_DATAFRAMEMETADATA_H
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
 #include "Category.h"
 
 #include <nlohmann/json.hpp>
@@ -20,6 +23,8 @@ class DataFrameMetadata {
     std::string _delimiter;  // assume just one for now
     bool _hasHeader = true;
     std::atomic<bool> _ready{false};
+    mutable std::mutex _readyMutex;  // guards the _readyChanged wait/notify only
+    mutable std::condition_variable _readyChanged;
 
    public:
     explicit DataFrameMetadata(size32 columns);
@@ -63,6 +68,10 @@ class DataFrameMetadata {
     // called once by DataFrameDataThread::run() after all metadata writes for the load
     // are complete, and before it emits its completion signal.
     void markReady();
+
+    // blocks until markReady() is called or timeout expires; returns isReady(). Lets a worker wait
+    // for the load without polling, while still waking periodically to check its own cancel flag.
+    bool waitUntilReady(std::chrono::milliseconds timeout) const;
 
     void setColumnCategory(size32 col, const CategoryPtr& category);
 

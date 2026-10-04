@@ -193,7 +193,17 @@ bool DataFrameMetadata::isReady() const {
 }
 
 void DataFrameMetadata::markReady() {
-    _ready.store(true, std::memory_order_release);
+    {
+        // store under the mutex so a waiter can't check _ready, miss this store, then sleep
+        const std::lock_guard lock(_readyMutex);
+        _ready.store(true, std::memory_order_release);
+    }
+    _readyChanged.notify_all();
+}
+
+bool DataFrameMetadata::waitUntilReady(std::chrono::milliseconds timeout) const {
+    std::unique_lock lock(_readyMutex);
+    return _readyChanged.wait_for(lock, timeout, [this] { return isReady(); });
 }
 
 size32 DataFrameMetadata::columns() const {

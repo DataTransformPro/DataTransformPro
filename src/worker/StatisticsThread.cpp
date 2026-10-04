@@ -14,6 +14,8 @@
 #include "math/Hash.h"
 #include "math/KernelDensityAlgorithm.h"
 #include "math/Rand.h"
+#include <chrono>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <spdlog/sinks/basic_file_sink.h>
@@ -64,19 +66,26 @@ Id StatisticsThread::id(const Id& dataframeId, size64 column) {
 }
 
 // This could start before metadata is fully loaded (very unlikely as
-// metadata is very small), so we wait for it to be ready.
+// metadata is very small), so we wait for it to be ready. The wait wakes as soon as
+// DataFrameMetadata::markReady() is called; the timeout only bounds how long kill() can go
+// unnoticed, since this thread has no event loop to deliver a cancel signal.
 void StatisticsThread::run() {
+    constexpr std::chrono::milliseconds CANCEL_CHECK_INTERVAL{100};
     DataFrameMetadataPtr meta = _dataframe->metadata();
 
     bool loggedWait = false;
     while (meta == nullptr || !meta->isReady()) {
         if (_terminateRequested.load(std::memory_order_relaxed)) return;
-        msleep(20);
-        meta = _dataframe->metadata();
-        if (!loggedWait) {  // polls every 20ms - log once, not on every pass
+        if (!loggedWait) {
             logger->debug("StatisticsThread {} waiting for metadata to load...", _id);
             loggedWait = true;
         }
+        // the loader attaches metadata before its thread starts, so null is not expected here
+        if (meta == nullptr)
+            msleep(CANCEL_CHECK_INTERVAL.count());
+        else
+            meta->waitUntilReady(CANCEL_CHECK_INTERVAL);
+        meta = _dataframe->metadata();  // re-fetch in case a reload attached a new object
     }
     const ColumnType type = meta->columnType(_column);
     logger->info("column type {}", std::to_string(type));
@@ -94,7 +103,6 @@ void StatisticsThread::run() {
         // boolean and mixed columns have no statistics yet
         logger->debug("StatisticsThread {} has no statistics for the type of column {} in dataframe {}", _id, _column, _dataframe->name());
     }
-    quit();
 }
 
 // Creates and initialises the statistics object for this column, runs compute(stats) and, if it
@@ -283,7 +291,8 @@ void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
 std::optional<double> StatisticsThread::parseNumericCell(ColumnType cellType, std::string_view cell) {
     switch (cellType) {
         case integerColumn: {
-            const std::optional<int> val = strutil::parseNumber<int>(cell);
+            // 64-bit so values beyond 2^31 aren't silently dropped as unparsable
+            const std::optional<std::int64_t> val = strutil::parseNumber<std::int64_t>(cell);
             if (val.has_value()) return static_cast<double>(*val);
             return std::nullopt;
         }
