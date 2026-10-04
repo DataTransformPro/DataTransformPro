@@ -75,7 +75,7 @@ void DataTransformPro::loadPlugins() {
     } catch (std::exception& e) {
         showErrorDialog(e, "loading plugins", "", logger);
     } catch (...) {
-        showUnexpectedErrorDialog("loading plugins", "Unexpected error, no more details available.", logger);
+        showUnexpectedErrorDialog("loading plugins", "Unexpected error occurred. Confirm the plugin API version in CMakeLists.txt matches the plugin binary versions.", logger);
     }
 }
 
