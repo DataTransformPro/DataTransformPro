@@ -11,9 +11,9 @@ namespace dtp {
 
 // Exact median, returned as double for simplicity.
 //
-// Up to BUFFER_LIMIT values are buffered and the median, the standard way with a single pass.
-// Past that the buffer is dropped and a radix-select is used instead: each pass counts a
-// 65536-bucket histogram over the next 16 bits of an order-preserving key, narrowing down to the
+// Up to BUFFER_LIMIT values are buffered and the median calculated the standard way with a single pass.
+// For data sets larger than that, the buffer is dropped and a radix-select is used instead: each pass counts a
+// 65536-bucket histogram over the top 16 bits of an order-preserving key, narrowing down to the
 // bucket holding the median, and a final pass collects just that bucket. Memory stays at roughly
 // BUFFER_LIMIT values, at the cost of 2 passes.
 
