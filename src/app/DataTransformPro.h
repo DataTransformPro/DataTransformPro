@@ -7,6 +7,8 @@
 
 #include "../qt/KernelDataMessage.h"
 #include "controller/FileController.h"
+#include "controller/GroupController.h"
+#include "controller/ReportController.h"
 
 QT_BEGIN_NAMESPACE
 
@@ -40,6 +42,8 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     std::unique_ptr<Ui::DataTransformPro> _ui;
     FileController _fileController;
+    GroupController _groupController;
+    ReportController _reportController;
     std::shared_ptr<QApplication> _app;
     DataframeStatsCachePtr _statsCache;
     ApplicationConfigurationPtr _config;
@@ -67,8 +71,6 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     void selectDataFrame() const;
 
     void selectDataFrameTab(int sel) const;
-
-    void contextMenu(const QPoint& pos);
 
     void loadConfig(const std::string& dir);
 

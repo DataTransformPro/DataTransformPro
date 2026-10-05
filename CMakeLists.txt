@@ -122,6 +122,10 @@ set(PROJECT_SOURCES
         src/model/dataframe/Tokenizer.h
         src/controller/FileController.cpp
         src/controller/FileController.h
+        src/controller/GroupController.cpp
+        src/controller/GroupController.h
+        src/controller/ReportController.cpp
+        src/controller/ReportController.h
         src/controller/DelimiterAnalyzer.cpp
         src/controller/DelimiterAnalyzer.h
         src/model/Workspace.cpp
@@ -252,8 +256,6 @@ set(PROJECT_SOURCES
         src/model/UserPreferenceList.h
         src/model/SingleReport.cpp
         src/model/SingleReport.h
-        src/worker/ReportGenerator.cpp
-        src/worker/ReportGenerator.h
         src/core/Preference.h
         src/model/dataframe/FastParser.h
         src/model/dataframe/FastParser.cpp
@@ -480,6 +482,8 @@ add_executable(UnitTests
         test/math/SingleAlgorithmTest.cpp
         test/controller/DelimiterAnalyzerTest.cpp
         test/controller/FileControllerTest.cpp
+        test/controller/GroupControllerTest.cpp
+        test/controller/ReportControllerTest.cpp
         test/model/FileGroupTest.cpp
         test/model/convert/DateColumnConverterTest.cpp
         test/model/convert/InputMappingTest.cpp
@@ -498,7 +502,6 @@ add_executable(UnitTests
         test/model/UserPreferenceTest.cpp
         test/model/UserPreferenceListTest.cpp
         test/model/SingleReportTest.cpp
-        test/worker/ReportGeneratorTest.cpp
         test/worker/StatisticsThreadTest.cpp
         test/helper/PreferenceHelper.cpp
         test/helper/PreferenceHelper.h

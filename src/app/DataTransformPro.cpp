@@ -35,11 +35,15 @@ namespace dtp {
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
-    : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _app(application), _kdePlugin(nullptr) {
+    : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _groupController(_fileController), _reportController(_fileController), _app(application), _kdePlugin(nullptr) {
     _ui->setupUi(this);
     assert(_app != nullptr);
     _statsCache = std::make_shared<DataframeStatsCache>();
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
+    _groupController.initializeUI(_ui->workspaceTree);
+    _reportController.initializeUI(_ui->workspaceTree);
+    // same flow as File -> Load, including its error dialogs
+    connect(_ui->workspaceTree, &WorkspaceTree::loadDataFrameRequested, this, &DataTransformPro::loadFile);
     PubSub::instance()->subscribe(NumericStatisticsMessage::typeID, this);
     PubSub::instance()->subscribe(StringStatisticsMessage::typeID, this);
     PubSub::instance()->subscribe(CategoryStatisticsMessage::typeID, this);
@@ -48,7 +52,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     PubSub::instance()->subscribe(KernelDataMessage::typeID, this);
     PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
 
-    _ui->workspaceTree->setStatsCache(_statsCache);
     _ui->propertyTable->setColumnCount(2);
     _ui->propertyTable->setColumnWidth(0, 120);
     _ui->propertyTable->setColumnWidth(1, 150);
@@ -196,10 +199,6 @@ void DataTransformPro::selectDataFrame() const {
 void DataTransformPro::selectDataFrameTab(int sel) const {
     const DataFrameTab* df = dynamic_cast<DataFrameTab*>(_ui->dataTab->widget(sel));
     if (df != nullptr) _fileController.selectDataFrame(df->name());
-}
-
-void DataTransformPro::contextMenu(const QPoint& pos) {
-    _ui->workspaceTree->contextMenu(pos, this);
 }
 
 void DataTransformPro::shutdown() const {

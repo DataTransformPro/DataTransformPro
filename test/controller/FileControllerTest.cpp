@@ -7,7 +7,10 @@
 #include "core/ISubscriber.h"
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
+#include "helper/PreferenceHelper.h"
+#include "model/FileGroup.h"
 #include "model/WorkspaceMessage.h"
+#include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/tree/WorkspaceTree.h"
 
@@ -190,4 +193,83 @@ TEST_CASE("FileController - LoadNewDataFrameMessage and DataFrameDeletedMessage 
 
     DataFrameDeletedMessage deletedMsg("some-id");
     REQUIRE_NOTHROW(PubSub::instance()->publish(deletedMsg));
+}
+
+TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from the workspace, the Files node and any groups", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+
+    const WorkspacePtr& ws = controller.workspace();
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    ws->addDataFrame(df);
+    FileGroupPtr group = std::make_shared<FileGroup>("Group E");
+    group->addDataFrame(df);
+    ws->addFileGroup(group);
+    tree.setWorkspace(ws);
+    tree.addDataFrame(df);
+    CountingSubscriber prepare(DataFramePrepareDeleteMessage::typeID);
+
+    emit tree.deleteDataFrameRequested(df->id());
+
+    REQUIRE(prepare.received == 1);
+    REQUIRE(ws->getDataFrame(df->id()) == nullptr);
+    REQUIRE(group->dataFrames().empty());
+    REQUIRE(tree.dataFramesItem()->childCount() == 0);
+    REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
+}
+
+TEST_CASE("FileController - workspaceRenameCommitted renames the workspace and publishes a message", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+    controller.workspace()->rename("Old Name");
+    tree.setWorkspace(controller.workspace());
+    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
+    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
+    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+
+    tree.renameWorkspace();
+    tree.rootItem()->setText(0, "New Name");  // fires itemChanged -> workspaceRenameCommitted
+
+    REQUIRE(controller.workspace()->name() == "New Name");
+    REQUIRE(renamed.received == 1);
+}
+
+TEST_CASE("FileController - an empty workspace name is rejected and the tree text restored", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+    controller.workspace()->rename("Keep Me");
+    tree.setWorkspace(controller.workspace());
+    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
+    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
+    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+
+    emit tree.workspaceRenameCommitted("");
+
+    REQUIRE(controller.workspace()->name() == "Keep Me");
+    REQUIRE(tree.rootItem()->text(0).toStdString() == "Keep Me");
+    REQUIRE(renamed.received == 0);
+}
+
+TEST_CASE("FileController - renaming the workspace to the same name publishes nothing", "[FileController]") {
+    FileController controller;
+    controller.workspace()->rename("Same");
+    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
+    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
+    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+
+    controller.renameWorkspace("Same");
+
+    REQUIRE(renamed.received == 0);
 }

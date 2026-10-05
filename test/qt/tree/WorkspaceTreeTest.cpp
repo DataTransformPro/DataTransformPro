@@ -1,9 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <QMainWindow>
+#include <QMenu>
 
 #include "../../helper/ApplicationHelper.h"
-#include "helper/SubscriptionGuard.h"
 #include "../../helper/PreferenceHelper.h"
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
@@ -27,25 +26,6 @@ DataFramePtr makeDataFrame(const std::string& name) {
 WorkspacePtr makeWorkspace(const std::string& name) {
     return std::make_shared<Workspace>(generateId("w"), name);
 }
-
-// captures every message published while it is subscribed, keyed by typeID - used to
-// verify the fire-and-forget PubSub notifications the tree's action slots publish
-class MessageCaptureSubscriber : public ISubscriber {
-   public:
-    std::vector<MessageId> received;
-    std::string lastOldName;
-    std::string lastNewName;
-
-    void handleMessage(Message* msg) override {
-        received.push_back(msg->id());
-        if (msg->id() == RenamedWorkspaceMessage::typeID) {
-            auto* m = dynamic_cast<RenamedWorkspaceMessage*>(msg);
-            if (m == nullptr) return;
-            lastOldName = m->oldName();
-            lastNewName = m->newName();
-        }
-    }
-};
 
 }  // namespace
 
@@ -206,238 +186,252 @@ TEST_CASE("WorkspaceTree selectTreeItem selects the node matching the given labe
     REQUIRE_FALSE(customersNode->isSelected());
 }
 
-TEST_CASE("WorkspaceTree renameWorkspace and treeEditComplete rename the workspace and publish a message", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeWorkspace also clears the Reports node", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    std::shared_ptr<PubSub> ps = PubSub::instance();
-    MessageCaptureSubscriber subscriber;
-    SubscriptionGuard guard(ps, {RenamedWorkspaceMessage::typeID}, &subscriber);
 
     WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Old Name");
-    tree.setWorkspace(ws);
+    tree.addReport(std::make_shared<SingleReport>("summary"));
+
+    tree.removeWorkspace();
+
+    REQUIRE(tree.reportsItem()->childCount() == 0);
+}
+
+TEST_CASE("WorkspaceTree removeDataFrame removes the dataframe from the Files node and every group", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    DataFramePtr other = makeDataFrame("returns");
+    FileGroupPtr groupA = std::make_shared<FileGroup>("Group A");
+    groupA->addDataFrame(df);
+    groupA->addDataFrame(other);
+    FileGroupPtr groupB = std::make_shared<FileGroup>("Group B");
+    groupB->addDataFrame(df);
+    tree.addGroup(groupA, false);
+    tree.addGroup(groupB, false);
+    tree.addDataFrame(df);
+    tree.addDataFrame(other);
+
+    tree.removeDataFrame(df->id());
+
+    REQUIRE(tree.dataFramesItem()->childCount() == 1);
+    REQUIRE(tree.groupsItem()->child(0)->childCount() == 1);  // "returns" stays in Group A
+    REQUIRE(tree.groupsItem()->child(1)->childCount() == 0);
+}
+
+TEST_CASE("WorkspaceTree removeGroup and removeDataFrameFromGroup remove only the matching nodes", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    FileGroupPtr groupA = std::make_shared<FileGroup>("Group A");
+    groupA->addDataFrame(df);
+    FileGroupPtr groupB = std::make_shared<FileGroup>("Group B");
+    groupB->addDataFrame(df);
+    tree.addGroup(groupA, false);
+    tree.addGroup(groupB, false);
+
+    tree.removeDataFrameFromGroup(df->id(), groupA->id());
+    REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
+    REQUIRE(tree.groupsItem()->child(1)->childCount() == 1);
+
+    tree.removeGroup(groupA->id());
+    REQUIRE(tree.groupsItem()->childCount() == 1);
+    REQUIRE(tree.groupsItem()->child(0)->text(0).toStdString() == "Group B");
+}
+
+TEST_CASE("WorkspaceTree addDataFrameToGroup by id adds the node to the matching group", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    FileGroupPtr group = std::make_shared<FileGroup>("Group A");
+    tree.addGroup(group, false);
+
+    tree.addDataFrameToGroup(makeDataFrame("orders"), group->id());
+    tree.addDataFrameToGroup(makeDataFrame("orders"), "unknown-group");  // ignored
+
+    REQUIRE(tree.groupsItem()->child(0)->childCount() == 1);
+}
+
+TEST_CASE("WorkspaceTree renameWorkspace emits workspaceRenameCommitted when the edit is committed", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.setWorkspace(makeWorkspace("Old Name"));
+    std::vector<std::string> names;
+    QObject::connect(&tree, &WorkspaceTree::workspaceRenameCommitted, [&names](const std::string& n) { names.push_back(n); });
 
     tree.renameWorkspace();  // marks the root item editable and opens the inline editor
+    REQUIRE(names.empty());  // making the item editable is not a commit
     tree.rootItem()->setText(0, "New Name");
-    tree.treeEditComplete(tree.rootItem(), 0);
 
-    REQUIRE(ws->name() == "New Name");
-    REQUIRE(subscriber.received.size() == 1);
-    REQUIRE(subscriber.lastOldName == "Old Name");
-    REQUIRE(subscriber.lastNewName == "New Name");
+    REQUIRE(names == std::vector<std::string>{"New Name"});
+    REQUIRE((tree.rootItem()->flags() & Qt::ItemIsEditable) == 0);
+
+    // once committed, later text changes are not treated as edits
+    tree.rootItem()->setText(0, "Something Else");
+    REQUIRE(names.size() == 1);
 }
 
-TEST_CASE("WorkspaceTree loadDataFrameAction publishes a LoadNewDataFrameMessage", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    std::shared_ptr<PubSub> ps = PubSub::instance();
-    MessageCaptureSubscriber subscriber;
-    SubscriptionGuard guard(ps, {LoadNewDataFrameMessage::typeID}, &subscriber);
-
-    WorkspaceTree::loadDataFrameAction();
-
-    REQUIRE(subscriber.received.size() == 1);
-    REQUIRE(subscriber.received.at(0) == LoadNewDataFrameMessage::typeID);
-}
-
-TEST_CASE("WorkspaceTree createGroupAction adds a new group to the workspace and the tree", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree renameGroup emits groupRenameCommitted with the group id", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
-    tree.setWorkspace(ws);
-
-    tree.createGroupAction();
-
-    REQUIRE(ws->groupCount() == 1);
-    REQUIRE(tree.groupsItem()->childCount() == 1);
-    const WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
-    REQUIRE(groupNode != nullptr);
-    REQUIRE(groupNode->text(0).toStdString() == "My Related Files");
-}
-
-TEST_CASE("WorkspaceTree renaming a group node via itemChanged updates the underlying FileGroup", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
     FileGroupPtr group = std::make_shared<FileGroup>("Group Old Name");
-    ws->addFileGroup(group);
-    tree.setWorkspace(ws);
+    tree.addGroup(group, false);
+    Id renamedId;
+    std::string renamedTo;
+    QObject::connect(&tree, &WorkspaceTree::groupRenameCommitted, [&](const Id& id, const std::string& n) {
+        renamedId = id;
+        renamedTo = n;
+    });
 
     WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
     REQUIRE(groupNode != nullptr);
-    tree.setCurrentItem(groupNode);
-    groupNode->setSelected(true);
+    tree.renameGroup(groupNode);
+    groupNode->setText(0, "Group New Name");
 
-    tree.renameGroupAction();                 // connects QTreeWidget::itemChanged to groupRenamed
-    groupNode->setText(0, "Group New Name");  // fires itemChanged, invoking groupRenamed
-
-    REQUIRE(group->name() == "Group New Name");
+    REQUIRE(renamedId == group->id());
+    REQUIRE(renamedTo == "Group New Name");
+    REQUIRE((groupNode->flags() & Qt::ItemIsEditable) == 0);
 }
 
-TEST_CASE("WorkspaceTree deleteGroupAction removes the selected group from the workspace and the tree", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree renameGroup ignores non-group nodes", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
-    FileGroupPtr group = std::make_shared<FileGroup>("Group To Delete");
-    ws->addFileGroup(group);
-    tree.setWorkspace(ws);
+    tree.addDataFrame(makeDataFrame("orders"));
+    QTreeWidgetItem* dfNode = tree.dataFramesItem()->child(0);
 
-    WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
-    REQUIRE(groupNode != nullptr);
-    groupNode->setSelected(true);
+    tree.renameGroup(dfNode);
 
-    tree.deleteGroupAction();
-
-    REQUIRE(ws->groupCount() == 0);
-    REQUIRE(tree.groupsItem()->childCount() == 0);
+    REQUIRE((dfNode->flags() & Qt::ItemIsEditable) == 0);
 }
 
-TEST_CASE("WorkspaceTree deleteDataFrameAction removes the dataframe from the workspace, the Files node and any groups", "[WorkspaceTree]") {
+namespace {
+
+// builds the context menu for item and triggers the action with the given text
+void triggerMenuAction(WorkspaceTree& tree, QTreeWidgetItem* item, const QString& text) {
+    const std::unique_ptr<QMenu> menu = tree.buildContextMenu(tree.visualItemRect(item).center());
+    REQUIRE(menu != nullptr);
+    for (QAction* action : menu->actions()) {
+        if (action->text() == text) {
+            action->trigger();
+            return;
+        }
+    }
+    FAIL("context menu action not found: " << text.toStdString());
+}
+
+QStringList menuActionTexts(WorkspaceTree& tree, QTreeWidgetItem* item) {
+    QStringList texts;
+    const std::unique_ptr<QMenu> menu = tree.buildContextMenu(tree.visualItemRect(item).center());
+    if (menu == nullptr) return texts;
+    for (const QAction* action : menu->actions()) texts << action->text();
+    return texts;
+}
+
+}  // namespace
+
+TEST_CASE("WorkspaceTree buildContextMenu lists the actions for each node type", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
     WorkspacePtr ws = makeWorkspace("Project");
     DataFramePtr df = makeDataFrame("orders");
-    ws->addDataFrame(df);
-    FileGroupPtr group = std::make_shared<FileGroup>("Group E");
+    FileGroupPtr group = std::make_shared<FileGroup>("Group G");
     group->addDataFrame(df);
     ws->addFileGroup(group);
     tree.setWorkspace(ws);
     tree.addDataFrame(df);
-
-    WorkspaceTreeItemRawPtr dfNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.dataFramesItem()->child(0));
-    REQUIRE(dfNode != nullptr);
-    dfNode->setSelected(true);
-
-    tree.deleteDataFrameAction();
-
-    REQUIRE(ws->getDataFrame(df->id()) == nullptr);
-    REQUIRE(tree.dataFramesItem()->childCount() == 0);
-    // the dataframe must also be removed from every group node in the tree
-    const WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
-    REQUIRE(groupNode != nullptr);
-    REQUIRE(groupNode->childCount() == 0);
-}
-
-TEST_CASE("WorkspaceTree deleteDataFrameFromGroupAction removes only the group node, not the workspace dataframe", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
-    DataFramePtr df = makeDataFrame("orders");
-    ws->addDataFrame(df);
-    FileGroupPtr group = std::make_shared<FileGroup>("Group F");
-    group->addDataFrame(df);
-    ws->addFileGroup(group);
-    tree.setWorkspace(ws);
-    tree.addDataFrame(df);
-
-    WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
-    REQUIRE(groupNode != nullptr);
-    REQUIRE(groupNode->childCount() == 1);
-    WorkspaceTreeItemRawPtr groupDfNode = dynamic_cast<WorkspaceTreeItemRawPtr>(groupNode->child(0));
-    REQUIRE(groupDfNode != nullptr);
-    groupDfNode->setSelected(true);
-
-    tree.deleteDataFrameFromGroupAction();
-
-    REQUIRE(groupNode->childCount() == 0);
-    REQUIRE(group->dataFrames().empty());
-    // untouched: the dataframe still exists at the workspace and Files-node level
-    REQUIRE(ws->getDataFrame(df->id()) != nullptr);
-    REQUIRE(tree.dataFramesItem()->childCount() == 1);
-}
-
-TEST_CASE("WorkspaceTree createTransformAction can be invoked without error", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    tree.createTransformAction();  // currently a no-op - this just guards against a future crash
-
-    REQUIRE(tree.transformsItem() != nullptr);
-}
-
-TEST_CASE("WorkspaceTree contextMenu on the workspace node triggers renameWorkspace in test mode", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    QMainWindow window;
-
-    WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
-    tree.setWorkspace(ws);
+    tree.addReport(std::make_shared<SingleReport>("summary"));
+    tree.reportsItem()->setExpanded(true);
+    tree.groupsItem()->child(0)->setExpanded(true);  // child rows have no visual rect while collapsed
     tree.show();
     QApplication::processEvents();
 
-    const QPoint pos = tree.visualItemRect(tree.rootItem()).center();
-    tree.contextMenu(pos, &window, true);
+    REQUIRE(menuActionTexts(tree, tree.rootItem()) == QStringList{"Rename Workspace"});
+    REQUIRE(menuActionTexts(tree, tree.dataFramesItem()) == QStringList{"Load Data Frame"});
+    REQUIRE(menuActionTexts(tree, tree.groupsItem()) == QStringList{"Create Group"});
+    REQUIRE(menuActionTexts(tree, tree.groupsItem()->child(0)) == QStringList{"Rename Group", "Delete Group"});
+    REQUIRE(menuActionTexts(tree, tree.dataFramesItem()->child(0)) == QStringList{"Generate Report", "Delete"});
+    REQUIRE(menuActionTexts(tree, tree.groupsItem()->child(0)->child(0)) == QStringList{"Remove From Group"});
+    REQUIRE(tree.buildContextMenu(tree.visualItemRect(tree.reportsItem()).center()) == nullptr);
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree context menu actions emit their request signals with object ids", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    WorkspacePtr ws = makeWorkspace("Project");
+    DataFramePtr df = makeDataFrame("orders");
+    FileGroupPtr group = std::make_shared<FileGroup>("Group G");
+    group->addDataFrame(df);
+    ws->addFileGroup(group);
+    tree.setWorkspace(ws);
+    tree.addDataFrame(df);
+    tree.groupsItem()->child(0)->setExpanded(true);
+    tree.show();
+    QApplication::processEvents();
+
+    std::vector<std::string> calls;
+    QObject::connect(&tree, &WorkspaceTree::loadDataFrameRequested, [&] { calls.push_back("load"); });
+    QObject::connect(&tree, &WorkspaceTree::createGroupRequested, [&] { calls.push_back("createGroup"); });
+    QObject::connect(&tree, &WorkspaceTree::deleteGroupRequested, [&](const Id& g) { calls.push_back("deleteGroup:" + g); });
+    QObject::connect(&tree, &WorkspaceTree::generateReportRequested, [&](const Id& d) { calls.push_back("report:" + d); });
+    QObject::connect(&tree, &WorkspaceTree::deleteDataFrameRequested, [&](const Id& d) { calls.push_back("deleteDf:" + d); });
+    QObject::connect(&tree, &WorkspaceTree::removeDataFrameFromGroupRequested,
+                     [&](const Id& d, const Id& g) { calls.push_back("removeFromGroup:" + d + ":" + g); });
+
+    triggerMenuAction(tree, tree.dataFramesItem(), "Load Data Frame");
+    triggerMenuAction(tree, tree.groupsItem(), "Create Group");
+    triggerMenuAction(tree, tree.groupsItem()->child(0), "Delete Group");
+    triggerMenuAction(tree, tree.dataFramesItem()->child(0), "Generate Report");
+    triggerMenuAction(tree, tree.dataFramesItem()->child(0), "Delete");
+    triggerMenuAction(tree, tree.groupsItem()->child(0)->child(0), "Remove From Group");
+
+    const std::vector<std::string> expected{"load",
+                                            "createGroup",
+                                            "deleteGroup:" + group->id(),
+                                            "report:" + df->id(),
+                                            "deleteDf:" + df->id(),
+                                            "removeFromGroup:" + df->id() + ":" + group->id()};
+    REQUIRE(calls == expected);
+    // the tree only asks - it never changes the model or its own nodes
+    REQUIRE(ws->groupCount() == 1);
+    REQUIRE(tree.dataFramesItem()->childCount() == 1);
+    REQUIRE(tree.groupsItem()->child(0)->childCount() == 1);
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree context menu Rename Workspace opens the inline editor", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.setWorkspace(makeWorkspace("Project"));
+    tree.show();
+    QApplication::processEvents();
+
+    triggerMenuAction(tree, tree.rootItem(), "Rename Workspace");
 
     REQUIRE((tree.rootItem()->flags() & Qt::ItemIsEditable) != 0);
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree contextMenu on the Files node triggers loadDataFrameAction in test mode", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree context menu Rename Group opens the inline editor", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    std::shared_ptr<PubSub> ps = PubSub::instance();
-    MessageCaptureSubscriber subscriber;
-    SubscriptionGuard guard(ps, {LoadNewDataFrameMessage::typeID}, &subscriber);
-
-    QMainWindow window;
-    WorkspaceTree tree;
-    tree.show();
-    QApplication::processEvents();
-
-    const QPoint pos = tree.visualItemRect(tree.dataFramesItem()).center();
-    tree.contextMenu(pos, &window, true);
-
-    REQUIRE(subscriber.received.size() == 1);
-    tree.hide();
-}
-
-TEST_CASE("WorkspaceTree contextMenu on the Groups node triggers createGroupAction in test mode", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    QMainWindow window;
 
     WorkspaceTree tree;
     WorkspacePtr ws = makeWorkspace("Project");
+    ws->addFileGroup(std::make_shared<FileGroup>("Group G"));
     tree.setWorkspace(ws);
     tree.show();
     QApplication::processEvents();
 
-    const QPoint pos = tree.visualItemRect(tree.groupsItem()).center();
-    tree.contextMenu(pos, &window, true);
+    triggerMenuAction(tree, tree.groupsItem()->child(0), "Rename Group");
 
-    REQUIRE(ws->groupCount() == 1);
-    REQUIRE(tree.groupsItem()->childCount() == 1);
-    tree.hide();
-}
-
-TEST_CASE("WorkspaceTree contextMenu on a grouped dataframe node triggers deleteDataFrameFromGroupAction in test mode", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    QMainWindow window;
-
-    WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project");
-    DataFramePtr df = makeDataFrame("orders");
-    ws->addDataFrame(df);
-    FileGroupPtr group = std::make_shared<FileGroup>("Group G");
-    group->addDataFrame(df);
-    ws->addFileGroup(group);
-    tree.setWorkspace(ws);
-    tree.show();
-    QApplication::processEvents();
-
-    WorkspaceTreeItemRawPtr groupNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0));
-    REQUIRE(groupNode != nullptr);
-    groupNode->setExpanded(true);  // child rows have no visual rect (and can't be hit by itemAt) while collapsed
-    QApplication::processEvents();
-    WorkspaceTreeItemRawPtr groupDfNode = dynamic_cast<WorkspaceTreeItemRawPtr>(groupNode->child(0));
-    REQUIRE(groupDfNode != nullptr);
-    groupDfNode->setSelected(true);
-
-    const QPoint pos = tree.visualItemRect(groupDfNode).center();
-    tree.contextMenu(pos, &window, true);
-
-    REQUIRE(groupNode->childCount() == 0);
-    REQUIRE(group->dataFrames().empty());
+    REQUIRE((tree.groupsItem()->child(0)->flags() & Qt::ItemIsEditable) != 0);
     tree.hide();
 }

@@ -327,9 +327,6 @@
    <class>dtp::WorkspaceTree</class>
    <extends>QTreeWidget</extends>
    <header>qt/tree/WorkspaceTree.h</header>
-   <slots>
-    <slot>treeEditComplete(QTreeWidgetItem*,int)</slot>
-   </slots>
   </customwidget>
  </customwidgets>
  <resources/>
@@ -379,38 +376,6 @@
     <hint type="destinationlabel">
      <x>527</x>
      <y>299</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>workspaceTree</sender>
-   <signal>customContextMenuRequested(QPoint)</signal>
-   <receiver>DataTransformPro</receiver>
-   <slot>contextMenu(QPoint)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>211</x>
-     <y>166</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>527</x>
-     <y>299</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>workspaceTree</sender>
-   <signal>itemChanged(QTreeWidgetItem*,int)</signal>
-   <receiver>workspaceTree</receiver>
-   <slot>treeEditComplete(QTreeWidgetItem*,int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>211</x>
-     <y>166</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>211</x>
-     <y>203</y>
     </hint>
    </hints>
   </connection>
@@ -516,8 +481,6 @@
   <slot>shutdown()</slot>
   <slot>selectDataFrame()</slot>
   <slot>selectDataFrameTab(int)</slot>
-  <slot>contextMenu(QPoint)</slot>
-  <slot>treeEditComplete(QTreeWidgetItem*,int)</slot>
   <slot>malloc()</slot>
   <slot>free()</slot>
   <slot>newWorkspace()</slot>

@@ -52,13 +52,16 @@ void FileController::initializeUI(WorkspaceTree* t, QTabWidget* tabContainer) {
     if (t == nullptr || tabContainer == nullptr) throw std::invalid_argument("UI containers are null. Application UI not created or corrupted.");
     _tree = t;
     _tab = tabContainer;
+
+    connect(_tree, &WorkspaceTree::deleteDataFrameRequested, this, &FileController::deleteDataFrame);
+    connect(_tree, &WorkspaceTree::workspaceRenameCommitted, this, &FileController::renameWorkspace);
 }
 
 void FileController::setApplicationPreferences(const UserPreferenceListPtr& prefs) {
     _applicationPreferences = prefs;
 }
 
-const std::shared_ptr<Workspace>& FileController::workspace() {
+const std::shared_ptr<Workspace>& FileController::workspace() const {
     return _workspace;
 }
 
@@ -198,6 +201,40 @@ void FileController::deleteDataFrameUI(const Id& id) const {
         }
     } else
         logger->error("DataFrame {} not found in workspace", id);
+}
+
+void FileController::deleteDataFrame(const Id& id) const {
+    if (_workspace == nullptr) return;
+    try {
+        // tabs are closed while the dataframe is still in the workspace (deleteDataFrameUI looks it up)
+        std::shared_ptr<PubSub> ps = PubSub::instance();
+        DataFramePrepareDeleteMessage msg(id);
+        ps->publish(msg);
+
+        if (_tree) _tree->removeDataFrame(id);
+
+        _workspace->removeDataFrame(id);  // dataframe is GONE, also removed from its groups
+    } catch (std::exception& e) {
+        logger->critical("FileController::deleteDataFrame: unhandled exception {}", e.what());
+    }
+}
+
+void FileController::renameWorkspace(const std::string& newName) const {
+    if (_workspace == nullptr) return;
+    const std::string oldName = _workspace->name();
+    if (newName.empty()) {
+        if (_tree) _tree->setWorkspaceName(oldName);  // undo
+        return;
+    }
+    if (newName == oldName) {
+        logger->debug("Workspace not renamed, as new name same as old name: {} -> {}", oldName, newName);
+        return;
+    }
+    _workspace->rename(newName);
+
+    std::shared_ptr<PubSub> ps = PubSub::instance();
+    RenamedWorkspaceMessage msg(_workspace, oldName, newName);
+    ps->publish(msg);
 }
 
 void FileController::selectDataFrame(const std::string& df) const {

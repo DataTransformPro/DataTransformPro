@@ -45,7 +45,7 @@ class FileController : public QObject, public ISubscriber {
 
     void saveWorkspace() const;
 
-    const std::shared_ptr<Workspace>& workspace();
+    const std::shared_ptr<Workspace>& workspace() const;
 
     void setConfiguration(const ApplicationConfigurationPtr& config);
 
@@ -56,6 +56,12 @@ class FileController : public QObject, public ISubscriber {
     FileController& operator=(const FileController&) = delete;
 
     FileController& operator=(FileController&&) = delete;
+
+   public slots:
+    // close its tab, remove it from the tree and delete it from the workspace (and its groups)
+    void deleteDataFrame(const Id& id) const;
+
+    void renameWorkspace(const std::string& newName) const;
 
    private:
     void doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
