@@ -11,7 +11,9 @@ class PluginLibrary {
 
    public:
     PluginLibrary();
-    ~PluginLibrary() = default;
+    // Deletes every widget created by a WidgetPluginInterface plugin (destroyWidgets()), since
+    // their code lives in the plugin and must not outlive it.
+    ~PluginLibrary();
 
     bool load();
 
@@ -48,14 +50,13 @@ class PluginLibrary {
 
     static const QString& pluginPath();
 
-    // Not copyable (plugin ownership shouldn't be duplicated), but movable - _plugins is a
-    // plain std::vector<PluginEntry> with no move-blocking members, so both move ctor and
-    // move assignment are safe to allow; keep them consistent rather than defaulting one and
-    // deleting the other.
+    // Not copyable or movable: the destructor destroys plugin widgets, so exactly one library
+    // must own a given set of plugins (a defaulted move assignment would silently drop the
+    // target's plugins without destroying their widgets). Share via PluginLibraryPtr instead.
     PluginLibrary(const PluginLibrary&) = delete;
-    PluginLibrary(PluginLibrary&&) noexcept = default;
+    PluginLibrary(PluginLibrary&&) = delete;
     PluginLibrary& operator=(const PluginLibrary&) = delete;
-    PluginLibrary& operator=(PluginLibrary&&) noexcept = default;
+    PluginLibrary& operator=(PluginLibrary&&) = delete;
 };
 
 using PluginLibraryPtr = std::shared_ptr<PluginLibrary>;

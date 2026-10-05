@@ -72,7 +72,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     void loadConfig(const std::string& dir);
 
-    void showPreferences();
+    void showPreferences() const;
 
     void showPlugins();
 

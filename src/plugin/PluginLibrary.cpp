@@ -66,6 +66,22 @@ PluginInterface* asPluginInterface(const PluginEntry::PluginHandle& handle) {
 PluginLibrary::PluginLibrary() {
 }
 
+PluginLibrary::~PluginLibrary() {
+    for (const PluginEntry& entry : _plugins) {
+        // a plugin can implement WidgetPluginInterface as a secondary interface (e.g. the KDE
+        // plugin), so probe the root object rather than the handle's primary interface
+        auto* widgetPlugin = qobject_cast<WidgetPluginInterface*>(entry.object);
+        if (widgetPlugin == nullptr) continue;
+        try {
+            widgetPlugin->destroyWidgets();
+        } catch (const std::exception& e) {
+            logger->error("Failed to destroy widgets of plugin {}: {}", entry.name.toStdString(), e.what());
+        } catch (...) {
+            logger->error("Failed to destroy widgets of plugin {}", entry.name.toStdString());
+        }
+    }
+}
+
 bool PluginLibrary::load() {
     try {
         QDir pluginsDir(pluginPath());

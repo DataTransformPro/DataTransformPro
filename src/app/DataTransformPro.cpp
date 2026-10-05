@@ -93,6 +93,7 @@ void DataTransformPro::initializeDensityPlot() {
     }
     if (_kdePlugin) {
         // TODO license check
+        // plugin widgets are deleted by ~PluginLibrary (WidgetPluginInterface::destroyWidgets)
         QWidget* chart = widgetPlugin->createWidget();
         chart->setParent(_ui->chartTab);
         _ui->chartTab->layout()->addWidget(chart);
@@ -515,7 +516,7 @@ void DataTransformPro::updateDensityPlot(const KernelDataMessage* kde) const {
     }
 }
 
-void DataTransformPro::showPreferences() {
+void DataTransformPro::showPreferences() const {
     if (_config == nullptr) return;
 
     const UserPreferenceListPtr list = _config->globalPreferences();
