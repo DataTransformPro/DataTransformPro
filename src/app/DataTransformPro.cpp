@@ -26,7 +26,7 @@
 #include "qt/PreferenceDialog.h"
 #include "qt/ThemeDialog.h"
 
-#include "ErrorDialog.h"
+#include "../qt/ErrorDialog.h"
 
 using namespace api;
 

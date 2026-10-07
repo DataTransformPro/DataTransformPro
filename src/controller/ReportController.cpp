@@ -4,7 +4,12 @@
 
 #include "FileController.h"
 #include "io/Directory.h"
+#include "qt/ChoosePluginDialog.h"
+#include "qt/ErrorDialog.h"
 #include "qt/tree/WorkspaceTree.h"
+
+#include <iostream>
+#include <ui_ChoosePluginDialog.h>
 
 namespace dtp {
 
@@ -23,15 +28,32 @@ void ReportController::initializeUI(WorkspaceTree* t) {
 void ReportController::generateReport(const Id& dataFrameId) const {
     assert (_pluginLibrary != nullptr && "Compile time error not setting plugin library");
 
+    const std::vector<api::ReportPluginInterface*> reports = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
+    if (reports.empty()) {
+        showWarningDialog("Plugins Not Loaded","No report plugins found", logger);
+    }
+
     const WorkspacePtr& workspace = _files.workspace();
     if (workspace == nullptr) return;
 
     const DataFramePtr df = workspace->getDataFrame(dataFrameId);
-
-    auto reportPlugins  = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
     if (df == nullptr) {
         logger->error("Could not generate report. Dataframe [{}] not found in workspace [{}]", dataFrameId, workspace->name());
         return;
+    }
+
+    const std::vector<api::ReportPluginInterface*> reportPlugins  = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
+
+    ChoosePluginDialog dialog(reportPlugins);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        const std::optional<std::size_t> index = dialog.selectedIndex();
+        if (index) {
+            api::ReportPluginInterface* plugin = reports[*index];
+            QTextDocument* doc  = new QTextDocument();
+            //plugin->createReport( ,doc);
+
+        }
     }
 
     // TODO integrate the report plugin (api::ReportPluginInterface) and add the result with _tree->addReport()

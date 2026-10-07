@@ -285,8 +285,8 @@ set(PROJECT_SOURCES
         src/model/ThemeUpdatedMessage.h
         src/model/DefaultPreference.cpp
         src/model/DefaultPreference.h
-        src/app/ErrorDialog.h
-        src/app/ErrorDialog.cpp
+        src/qt/ErrorDialog.h
+        src/qt/ErrorDialog.cpp
         src/math/KernelDensityEstimator.cpp
         src/math/KernelDensityEstimator.h
         src/qt/ChoosePluginDialog.cpp
