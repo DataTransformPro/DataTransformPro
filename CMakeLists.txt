@@ -287,6 +287,9 @@ set(PROJECT_SOURCES
         src/app/ErrorDialog.cpp
         src/math/KernelDensityEstimator.cpp
         src/math/KernelDensityEstimator.h
+        src/qt/ChoosePluginDialog.cpp
+        src/qt/ChoosePluginDialog.h
+        src/qt/ChoosePluginDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
