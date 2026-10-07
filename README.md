@@ -1,25 +1,14 @@
 # DataTransformPro
 
 A Qt6/C++20 desktop application for loading, viewing, and transforming large tabular/CSV
-files. Built around a `DataFrame` model backed by a memory-mapped CSV reader (`MemoryMap`),
-so multi-GB files open and scroll responsively without loading fully into RAM.
-
-## Status
-
-**Alpha.** Core loading, viewing, and statistics workflows are functional, but the
-following are not yet complete:
-
-- Categories (category column type support)
-- Updating dataframes (in-place edits)
-- Reporting plugins
+files. Multi-GB files open and scroll responsively with a minimum of memory usage.
 
 ## Philosophy
 
 - Responsiveness on multi-GB CSVs; low memory usage.
-- Predictable behaviour over clever optimizations.
-- Clear C++20 over template metaprogramming.
+- Clear and straightforward C++20 code style (I don't try to be clever). 
 - Small incremental changes over rewrites; stable APIs.
-- Cross-platform design (macOS/Windows 10+/Linux)
+- Cross-platform design (macOS/Windows/Linux)
 
 ## Architecture overview
 
@@ -133,3 +122,21 @@ Configures and builds a separate `RelWithDebInfo` coverage build in `build-cover
 `Qt6Charts_DIR` path — adjust it if your Qt install location differs.
 
 See `CLAUDE.md` for full development, build, and testing details.
+
+
+## Plugin Model
+
+DataTransformPro uses a plugin-based architecture, where plugins are dynamically loaded
+at runtime. This allows for extensibility and customization of the application's
+functionality without modifying the core codebase. Each plugin is responsible for
+providing specific functionality, such as data transformation, visualization, or
+analysis. The core application provides a framework for loading and managing these
+plugins, and the plugins can interact with the core application through well-defined
+interfaces. 
+
+Plugins can be developed and distributed independently, allowing for a
+rich ecosystem of extensions and customizations.
+
+## TODO
+- Updating dataframes (in-place edits)
+- transformers and data mapping

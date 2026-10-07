@@ -31,9 +31,6 @@ using DataframeStatsCachePtr = std::shared_ptr<DataframeStatsCache>;
 class ApplicationConfiguration;
 using ApplicationConfigurationPtr = std::shared_ptr<ApplicationConfiguration>;
 
-class PluginLibrary;
-using PluginLibraryPtr = std::shared_ptr<PluginLibrary>;
-
 class Theme;
 using ThemePtr = std::shared_ptr<Theme>;
 

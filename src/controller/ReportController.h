@@ -1,8 +1,9 @@
 #ifndef DTP_REPORTCONTROLLER_H
 #define DTP_REPORTCONTROLLER_H
-#include <QObject>
 
 #include "core/Id.h"
+#include "plugin/PluginLibrary.h"
+#include <QObject>
 
 namespace dtp {
 
@@ -17,6 +18,7 @@ class ReportController : public QObject {
     Q_OBJECT
     const FileController& _files;
     WorkspaceTree* _tree = nullptr;
+    PluginLibraryPtr _pluginLibrary;
 
    public:
     explicit ReportController(const FileController& files);
@@ -32,6 +34,8 @@ class ReportController : public QObject {
     ReportController& operator=(const ReportController&) = delete;
 
     ReportController& operator=(ReportController&&) = delete;
+
+    void setPluginLibrary(PluginLibraryPtr pluginLibrary);
 
    public slots:
     void generateReport(const Id& dataFrameId) const;

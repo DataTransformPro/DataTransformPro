@@ -63,12 +63,16 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _ui->propertyTable->horizontalHeader()->setStretchLastSection(true);
     _ui->propertyTable->verticalHeader()->hide();
     loadPlugins();
+    _reportController.setPluginLibrary(_pluginLibrary);
 }
 
 DataTransformPro::~DataTransformPro() {
     PubSub::instance()->unsubscribeAll(this);
 }
 
+/**
+ * If this fails, app with terminate. Something is very wrong and we need the core plugins for fundamental functionality.
+ */
 void DataTransformPro::loadPlugins() {
     try {
         _pluginLibrary = std::make_shared<PluginLibrary>();
@@ -76,9 +80,12 @@ void DataTransformPro::loadPlugins() {
             initializeDensityPlot();
         }
     } catch (std::exception& e) {
-        showErrorDialog(e, "loading plugins", "", logger);
+        // fatal: called from the constructor before the event loop runs, so let main() report and exit
+        logger->error("Exception caught loading plugins: {}", e.what());
+        throw std::runtime_error(std::string("Loading plugins failed: ") + e.what());
     } catch (...) {
-        showUnexpectedErrorDialog("loading plugins", "Unexpected error occurred. Confirm the plugin API version in CMakeLists.txt matches the plugin binary versions.", logger);
+        logger->error("Unknown exception caught loading plugins");
+        throw std::runtime_error("Loading plugins failed with an unexpected error. Confirm the plugin API version in CMakeLists.txt matches the plugin binary versions.");
     }
 }
 

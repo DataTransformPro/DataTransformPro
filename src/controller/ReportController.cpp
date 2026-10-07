@@ -21,10 +21,14 @@ void ReportController::initializeUI(WorkspaceTree* t) {
 }
 
 void ReportController::generateReport(const Id& dataFrameId) const {
+    assert (_pluginLibrary != nullptr && "Compile time error not setting plugin library");
+
     const WorkspacePtr& workspace = _files.workspace();
     if (workspace == nullptr) return;
 
     const DataFramePtr df = workspace->getDataFrame(dataFrameId);
+
+    auto reportPlugins  = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
     if (df == nullptr) {
         logger->error("Could not generate report. Dataframe [{}] not found in workspace [{}]", dataFrameId, workspace->name());
         return;
@@ -34,4 +38,13 @@ void ReportController::generateReport(const Id& dataFrameId) const {
     logger->info("Report requested for dataframe {} - report generation not yet integrated", df->name());
 }
 
+
+void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {
+    if(pluginLibrary)
+        _pluginLibrary = pluginLibrary;
+    else {
+        logger->error("Plugin library is null for ReportController. This should never happen.");
+        throw std::invalid_argument("Plugin library is null for ReportController. This should never happen.");
+    }
+}
 }  // namespace dtp
