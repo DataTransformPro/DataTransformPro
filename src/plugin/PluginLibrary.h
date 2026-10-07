@@ -3,6 +3,7 @@
 #include "PluginEntry.h"
 
 #include <QString>
+#include <vector>
 
 namespace dtp {
 
@@ -31,6 +32,23 @@ class PluginLibrary {
         return nullptr;
     }
 
+    // Returns every loaded plugin implementing interface T (e.g.
+    // library.pluginsMatching<ReportPluginInterface>()), in load order; empty if none does.
+    // Matches T as either the plugin's primary interface or a secondary one listed in its
+    // Q_INTERFACES (the same qobject_cast check pluginAs() uses).
+    template <typename T>
+    std::vector<T*> pluginsMatching() const {
+        std::vector<T*> matches;
+        for (const auto& entry : _plugins) {
+            if (auto* iface = std::get_if<T*>(&entry.handle)) {
+                matches.push_back(*iface);
+            } else if (auto* secondary = qobject_cast<T*>(entry.object)) {
+                matches.push_back(secondary);
+            }
+        }
+        return matches;
+    }
+
     // Returns secondary interface As of the first loaded plugin whose primary interface is T
     // (e.g. pluginAs<KernelDensityPluginInterface, WidgetPluginInterface>()), or nullptr if
     // no such plugin exists or it doesn't list As in its Q_INTERFACES.
@@ -50,12 +68,12 @@ class PluginLibrary {
 
     static const QString& pluginPath();
 
-    // Not copyable or movable: the destructor destroys plugin widgets, so exactly one library
-    // must own a given set of plugins (a defaulted move assignment would silently drop the
-    // target's plugins without destroying their widgets). Share via PluginLibraryPtr instead.
     PluginLibrary(const PluginLibrary&) = delete;
+
     PluginLibrary(PluginLibrary&&) = delete;
+
     PluginLibrary& operator=(const PluginLibrary&) = delete;
+
     PluginLibrary& operator=(PluginLibrary&&) = delete;
 };
 

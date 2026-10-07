@@ -56,3 +56,23 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes plugin directory", "[P
         }
     }
 }
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns plugins implementing an interface", "[PluginLibrary]") {
+    PluginLibrary library;
+
+    SECTION("empty library matches nothing") {
+        REQUIRE(library.pluginsMatching<ReportPluginInterface>().empty());
+    }
+
+    SECTION("loaded library matches report plugins") {
+        library.load();
+        const auto reports = library.pluginsMatching<ReportPluginInterface>();
+        REQUIRE(!reports.empty());
+
+        for (const auto* report : reports) {
+            REQUIRE(report != nullptr);
+        }
+        // first match agrees with plugin<T>()
+        REQUIRE(reports.front() == library.plugin<ReportPluginInterface>());
+    }
+}
