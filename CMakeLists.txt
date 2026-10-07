@@ -256,6 +256,8 @@ set(PROJECT_SOURCES
         src/model/UserPreferenceList.h
         src/model/SingleReport.cpp
         src/model/SingleReport.h
+        src/model/SampleFileReport.cpp
+        src/model/SampleFileReport.h
         src/core/Preference.h
         src/model/dataframe/FastParser.h
         src/model/dataframe/FastParser.cpp

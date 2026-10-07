@@ -33,7 +33,12 @@ void SampleReportPlugin::createReport(const api::FileReport& fileReport, QTextDo
                        .arg(fileReport.rows)
                        .arg(fileReport.columns);
     for (const auto& column : fileReport.data) {
-        html += QStringLiteral("<li>%1 (%2)</li>").arg(column.name.toHtmlEscaped(), column.type.toHtmlEscaped());
+        QStringList fields;
+        for (const auto& [key, value] : column.data.asKeyValueRange()) {
+            fields << QStringLiteral("%1: %2").arg(key.toHtmlEscaped(), value.toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>")));
+        }
+        html += QStringLiteral("<li><b>%1</b> (%2)<br>%3</li>")
+                    .arg(column.name.toHtmlEscaped(), column.type.toHtmlEscaped(), fields.join(QStringLiteral("<br>")));
     }
     html += QStringLiteral("</ul>");
     document.setHtml(html);

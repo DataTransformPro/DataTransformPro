@@ -1,7 +1,7 @@
 #include "ChoosePluginDialog.h"
 
 #include "ui_ChoosePluginDialog.h"
-#include "dtp/model/FileReport.h"
+#include "model/SampleFileReport.h"
 
 #include <utility>
 
@@ -9,41 +9,6 @@
 #include <QTextDocument>
 
 namespace dtp {
-
-namespace {
-
-// Small made-up data set for previewing a report plugin's output
-api::FileReport sampleFileReport() {
-    api::FileReport report;
-    report.path = QStringLiteral("sample.csv");
-    report.rows = 1000;
-
-    api::ColumnReport age{QStringLiteral("Age"), 0, QStringLiteral("Integer"), {}};
-    age.data.insert(QStringLiteral("min"), QStringLiteral("18"));
-    age.data.insert(QStringLiteral("max"), QStringLiteral("87"));
-    age.data.insert(QStringLiteral("mean"), QStringLiteral("42.6"));
-    age.data.insert(QStringLiteral("median"), QStringLiteral("44.2"));
-
-    api::ColumnReport risk{QStringLiteral("Risk"), 0, QStringLiteral("Real"), {}};
-    risk.data.insert(QStringLiteral("min"), QStringLiteral("0.12"));
-    risk.data.insert(QStringLiteral("max"), QStringLiteral("1.32"));
-    risk.data.insert(QStringLiteral("mean"), QStringLiteral("0.8"));
-    risk.data.insert(QStringLiteral("median"), QStringLiteral("0.76"));
-
-    api::ColumnReport city{QStringLiteral("City"), 1, QStringLiteral("Category"), {}};
-    city.data.insert(QStringLiteral("categories"), QStringLiteral("12"));
-    city.data.insert(QStringLiteral("most common"), QStringLiteral("Melbourne"));
-
-    api::ColumnReport joined{QStringLiteral("Joined"), 2, QStringLiteral("Date"), {}};
-    joined.data.insert(QStringLiteral("earliest"), QStringLiteral("2019-03-01"));
-    joined.data.insert(QStringLiteral("latest"), QStringLiteral("2026-09-30"));
-
-    report.data = {age, risk, city, joined};
-    report.columns = static_cast<unsigned>(report.data.size());
-    return report;
-}
-
-}  // namespace
 
 ChoosePluginDialog::ChoosePluginDialog(std::vector<api::PluginInterface*> plugins, QWidget* parent)
     : QDialog(parent), _ui(new Ui::ChoosePluginDialog), _plugins(std::move(plugins)) {
