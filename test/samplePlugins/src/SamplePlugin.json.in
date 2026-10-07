@@ -1,0 +1,7 @@
+{
+  "Name": "@SAMPLE_PLUGIN_TARGET@",
+  "KeyInterface": "@SAMPLE_PLUGIN_KEY_INTERFACE@",
+  "ImplementedInterfaces": [
+    @SAMPLE_PLUGIN_IMPLEMENTED_INTERFACES@
+  ]
+}

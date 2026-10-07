@@ -354,6 +354,11 @@ add_executable(RunPluginDialog
         ${PROJECT_SOURCES}
 )
 
+add_executable(RunChoosePluginDialog
+        test/dialog/runChoosePluginDialog.cpp
+        ${PROJECT_SOURCES}
+)
+
 add_executable(Regression
         ${PROJECT_SOURCES}
         test/regression/helper/TestResultCollector.h
@@ -423,6 +428,14 @@ target_link_libraries(RunPluginDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunChoosePluginDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 # Add the resource to your target (replace <your_target> with your actual executable/library name)
 target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -433,6 +446,8 @@ target_sources(RunFieldAnalyzerDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunPreferenceDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunPluginDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunChoosePluginDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 # TESTING
 FetchContent_Declare(
@@ -513,6 +528,7 @@ add_executable(UnitTests
         test/model/dataframe/CsvQuotingTest.cpp
         test/plugin/PluginLibraryTest.cpp
         test/helper/ApplicationHelper.cpp
+        test/helper/SamplePluginHelper.h
         test/plugin/PluginEntryTest.cpp
         test/qt/KernelDataMessageTest.cpp
         test/qt/StatisticsMessageTest.cpp
@@ -571,6 +587,15 @@ target_include_directories(UnitTests PRIVATE ${CMAKE_SOURCE_DIR}/test)
 enable_testing()
 include(Catch)
 catch_discover_tests(UnitTests)
+
+# Dummy plugins built into test/samplePlugins/ for PluginLibrary tests and dialog harnesses.
+# macOS only for now (the tests and harness look for .dylib files)
+if(APPLE)
+    add_subdirectory(test/samplePlugins/src)
+    add_dependencies(UnitTests SamplePlugins)
+    add_dependencies(RunPluginDialog SamplePlugins)
+    add_dependencies(RunChoosePluginDialog SamplePlugins)
+endif()
 
 # Both DataTransformPro (via PluginLoader) and UnitTests (via PluginLibraryTest)
 # resolve plugins relative to QCoreApplication::applicationDirPath(), i.e.

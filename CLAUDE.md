@@ -74,7 +74,7 @@ correct, not just declared:
 - Run existing tests when modifying/adding code; don't fix failing tests without asking.
 - Dialogs → build matching `RunXXXDialog` harness (e.g. `RunFieldAnalyzerDialog`) and verify
   manually — these are visual harnesses; compiling is the bar.
-- Plugins → run `UnitTests [PluginLibrary]`.
+- Plugins → run `UnitTests [PluginLibrary]` (`[SamplePlugins]` for just the dummy-plugin cases).
 - Don't mark work complete unless relevant tests compile.
 - ignore regression tests in `test/regression` folder. These will be updated later.
 
@@ -96,7 +96,10 @@ Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-
 Key targets:
 - `DataTransformPro` — the app.
 - `RunFieldAnalyzerDialog`/`RunPluginDialog`/`RunPreferenceDialog`/`ThreadRunner` — standalone
-  dialog/concurrency harnesses.
+  dialog/concurrency harnesses. `RunPluginDialog --samples` shows the sample plugins instead of
+  the real ones.
+- `SamplePlugins` — macOS only; builds dummy plugin dylibs into `test/samplePlugins/` (see Sample
+  plugins below). `UnitTests` and `RunPluginDialog` depend on it.
 - `UnitTests` — full Catch2 suite.
 - `Regression` — Qt UI/app regression tests.
 - `PreferenceFileGenerator` — fast-iteration target, skips `PROJECT_SOURCES`.
@@ -148,8 +151,8 @@ cmake --build . --target UnitTests -- -j4
 - `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`),
   models (`qt/model/`: `DataFrameQtModel`, `FilterQtModel`, `MemoryMapModel`,
   `IndexedMapQtModel`), UI helpers (`qt/tree/`, `qt/tab/`, `qt/chart/`, `qt/stats/`).
-- `plugin/` — `PluginLibrary` scans `pluginPath()` via `QPluginLoader`; app calls
-  `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
+- `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =
+  `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
   Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
   the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
 - `app/` — `DataTransformPro` main window.
@@ -179,6 +182,19 @@ cmake --build . --target UnitTests -- -j4
   `PluginLibrary.cpp` dispatches on this variant generically (`metaCastImpl` +
   `std::index_sequence`), so a new interface only needs adding to the variant. An unmatched `iid`
   fails to load rather than falling back to the base interface (predictable > clever).
+- **Sample plugins** (`test/samplePlugins/`, macOS only): dummy plugins for testing
+  `PluginLibrary` and the plugin dialogs without the real plugin repo. Sources/CMake live in
+  `test/samplePlugins/src/`; one source per interface (`SampleReportPlugin`, `SampleWidgetPlugin`,
+  `SampleKernelDensityPlugin`) is built several times by `add_sample_plugin()`, which injects
+  name/description/version/`api::LicenseStatus` as compile definitions and generates each
+  plugin's metadata json from `DTP_PLUGIN_VERSION`. The built dylibs (git-ignored) land directly
+  in `test/samplePlugins/` (keep only dylibs there — `load()` logs every other file as "Not a
+  plugin"). Current set: 3 report (Valid/Expired/Unlicensed), 1 widget, 1 KDE+widget, and
+  `sample_unknown_interface` whose `KeyInterface` is unknown so `load()` must skip it — tests
+  assert exact counts, so update `PluginLibraryTest.cpp` when adding one. Dylibs inherit the
+  building dir's flags: ones from `build-debug` (ASan) only load into ASan hosts — rebuild
+  `SamplePlugins` from the matching build dir. Tests load them via
+  `PluginLibrary(REPO_DIR "/test/samplePlugins")`.
 
 ### Preferences hierarchy
 

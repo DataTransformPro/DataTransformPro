@@ -63,7 +63,7 @@ PluginInterface* asPluginInterface(const PluginEntry::PluginHandle& handle) {
 
 }  // namespace
 
-PluginLibrary::PluginLibrary() {
+PluginLibrary::PluginLibrary(QString path) : _path(std::move(path)) {
 }
 
 PluginLibrary::~PluginLibrary() {
@@ -84,7 +84,7 @@ PluginLibrary::~PluginLibrary() {
 
 bool PluginLibrary::load() {
     try {
-        QDir pluginsDir(pluginPath());
+        QDir pluginsDir(_path);
 
         logger->info("Loading plugins from {}", pluginsDir.absolutePath().toStdString());
 
@@ -138,6 +138,10 @@ void PluginLibrary::addPlugin(const PluginEntry& entry) {
 
 const std::vector<PluginEntry>& PluginLibrary::plugins() const {
     return _plugins;
+}
+
+const QString& PluginLibrary::path() const {
+    return _path;
 }
 
 const QString& PluginLibrary::pluginPath() {

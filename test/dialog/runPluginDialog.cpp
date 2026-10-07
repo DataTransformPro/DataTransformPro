@@ -9,6 +9,7 @@
 #include <regex>
 
 using namespace dtp;
+using namespace api;
 
 PluginEntry createEntry() {
     PluginEntry entry;
@@ -33,9 +34,14 @@ int main(int argc, char* argv[]) {
         std::cerr << "Failed to load stylesheet" << std::endl;
     }
 
-    PluginLibraryPtr library = std::make_shared<PluginLibrary>();
+    // --samples shows the dummy plugins from test/samplePlugins instead of the real ones
+    const bool samples = app.arguments().contains("--samples");
+    const PluginLibraryPtr library = samples ? std::make_shared<PluginLibrary>(QStringLiteral(REPO_DIR "/test/samplePlugins"))
+                                       : std::make_shared<PluginLibrary>();
     library->load();
-    library->addPlugin(createEntry());
+    if (!samples) {
+        library->addPlugin(createEntry());
+    }
     PluginDialog dialog(library);
 
     if (dialog.exec() == QDialog::Accepted) {

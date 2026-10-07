@@ -1,6 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "plugin/PluginEntry.h"
+#include "plugin/PluginLibrary.h"
+
+#include "helper/ApplicationHelper.h"
+#include "helper/SamplePluginHelper.h"
 
 using namespace dtp;
 using namespace api;
@@ -70,3 +74,32 @@ TEST_CASE("PluginEntry equality - handle is excluded from comparison", "[PluginE
 
     REQUIRE(a == b);
 }
+
+#ifdef DTP_OSX
+TEST_CASE("PluginEntry equality - entries loaded from sample plugins", "[PluginEntry][SamplePlugins]") {
+    auto app = createTestApplicationShared();
+    PluginLibrary library(samplePluginPath());
+    REQUIRE(library.load());
+
+    const PluginEntry* alpha = findSamplePlugin(library, "Sample Report Alpha");
+    const PluginEntry* beta = findSamplePlugin(library, "Sample Report Beta");
+    REQUIRE(alpha != nullptr);
+    REQUIRE(beta != nullptr);
+
+    // same interfaces, different name/description/version
+    REQUIRE(alpha->implementedInterfaces == beta->implementedInterfaces);
+    REQUIRE_FALSE(*alpha == *beta);
+
+    PluginEntry copy = *alpha;
+    REQUIRE(copy == *alpha);
+
+    SECTION("a second load of the same directory yields equal entries") {
+        PluginLibrary other(samplePluginPath());
+        REQUIRE(other.load());
+        REQUIRE(other.plugins().size() == library.plugins().size());
+        for (std::size_t i = 0; i < library.plugins().size(); ++i) {
+            REQUIRE(other.plugins()[i] == library.plugins()[i]);
+        }
+    }
+}
+#endif

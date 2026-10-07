@@ -11,6 +11,7 @@ temp/
 .claude/
 BAD_INCLUDE_GUARDS.txt
 plugins/*
+test/samplePlugins/*.dylib
 valgrind_report.txt
 *.collapsed
 

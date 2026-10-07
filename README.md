@@ -48,6 +48,8 @@ Key build targets:
 - `Regression` — Qt UI/application regression tests.
 - `RunFieldAnalyzerDialog` / `RunPluginDialog` / `RunPreferenceDialog` / `ThreadRunner` —
   standalone dialog and concurrency test harnesses.
+- `SamplePlugins` — (macOS only) builds dummy plugins into `test/samplePlugins/` for testing
+  the plugin library and dialogs; `RunPluginDialog --samples` displays them.
 - `PreferenceFileGenerator` — fast-iteration target for preference JSON generation; skips
   `PROJECT_SOURCES`.
 - `KDE` — standalone kernel density estimation test executable.
@@ -136,6 +138,28 @@ interfaces.
 
 Plugins can be developed and distributed independently, allowing for a
 rich ecosystem of extensions and customizations.
+
+Plugins are loaded from a `plugins/` directory next to the executable (CMake copies the
+repo's `plugins/` folder there at build time).
+
+### Sample plugins (testing)
+
+`test/samplePlugins/` holds dummy plugins (macOS `.dylib`s, git-ignored) built from the
+sources in `test/samplePlugins/src/` by the `SamplePlugins` target, so the plugin library and
+plugin dialogs can be tested without the separate plugin repository. They cover each plugin
+interface (report, widget, kernel density), a range of versions and license states, and one
+plugin with an unknown interface that must be rejected.
+
+```sh
+cd build-debug
+cmake --build . --target SamplePlugins -- -j4   # also built by UnitTests / RunPluginDialog
+./UnitTests "[SamplePlugins]"
+./RunPluginDialog --samples
+```
+
+The plugins are compiled with the flags of the build directory that built them, so dylibs
+from the ASan `build-debug` only load into ASan builds — rebuild `SamplePlugins` from the
+build directory you're testing.
 
 ## TODO
 - Updating dataframes (in-place edits)

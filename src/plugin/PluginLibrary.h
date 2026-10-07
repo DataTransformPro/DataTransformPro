@@ -9,9 +9,11 @@ namespace dtp {
 
 class PluginLibrary {
     std::vector<PluginEntry> _plugins;
+    QString _path;
 
    public:
-    PluginLibrary();
+    // Loads plugins from `path`; defaults to pluginPath(), next to the executable.
+    explicit PluginLibrary(QString path = pluginPath());
     // Deletes every widget created by a WidgetPluginInterface plugin (destroyWidgets()), since
     // their code lives in the plugin and must not outlive it.
     ~PluginLibrary();
@@ -65,6 +67,9 @@ class PluginLibrary {
     const std::vector<PluginEntry>& plugins() const;
 
     void addPlugin(const PluginEntry& entry);
+
+    // Directory load() scans
+    const QString& path() const;
 
     static const QString& pluginPath();
 
