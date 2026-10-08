@@ -2,6 +2,7 @@
 #define DTP_REPORTCONTROLLER_H
 
 #include "core/Id.h"
+#include "model/dataframe/DataFrame.h"
 #include "plugin/PluginLibrary.h"
 #include <QObject>
 
@@ -39,6 +40,9 @@ class ReportController : public QObject {
 
    public slots:
     void generateReport(const Id& dataFrameId) const;
+
+private:
+    static void createReport(api::ReportPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc);
 };
 
 }  // namespace dtp

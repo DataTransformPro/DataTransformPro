@@ -29,7 +29,6 @@ class ReportGenerator : public QObject {
 
     ReportGenerator& operator=(ReportGenerator&&) = delete;
 
-   public:
     // not slots: static, and never connected to a signal
     static void processNewStringStatistics(const SingleReportPtr& report, const StringStatisticsPtr& stats);
 

@@ -7,6 +7,7 @@
 #include "WorkspaceTreeItem.h"
 #include "core/PubSub.h"
 #include "io/Directory.h"
+#include "model/ReportCreatedMessage.h"
 #include "model/WorkspaceMessage.h"
 
 namespace dtp {
@@ -33,6 +34,7 @@ WorkspaceTree::WorkspaceTree(QWidget* parent) : QTreeWidget(parent) {
     connect(this, &QWidget::customContextMenuRequested, this, &WorkspaceTree::showContextMenu);
 
     PubSub::instance()->subscribe(WorkspaceDeletedMessage::typeID, this);
+    PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
 }
 
 WorkspaceTree::~WorkspaceTree() {
@@ -120,6 +122,12 @@ void WorkspaceTree::handleMessage(Message* msg) {
             removeWorkspace();
             break;
         }
+        case ReportCreatedMessage::typeID: {
+            const ReportCreatedMessage* dm = dynamic_cast<ReportCreatedMessage*>(msg);
+            if (dm == nullptr) return;
+            addReport(dm->dataFrame(), dm->report());
+            break;
+        }
     }
 }
 
@@ -165,13 +173,17 @@ void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) const {
     frameItem->setWorkspaceData(NODE_DATAFRAME, dataFrame->id());
     _dataFrames->addChild(frameItem);
     _dataFrames->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
+    _dataFrames->setExpanded(true);
+    frameItem->setSelected(true);
 }
 
-void WorkspaceTree::addReport(const SingleReportPtr& report) const {
-    WorkspaceTreeItem* frameItem = makeLeafItem(report->name());
-    frameItem->setWorkspaceReport(NODE_REPORT, report);
+void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
+    WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
+    frameItem->setWorkspaceReport(NODE_REPORT, dataFrame->id(), report);
     _reports->addChild(frameItem);
     _reports->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
+    _reports->setExpanded(true);
+    frameItem->setSelected(true);
 }
 
 void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode) {
@@ -348,6 +360,26 @@ void WorkspaceTree::itemEdited(QTreeWidgetItem* item, int column) {
         default:
             break;
     }
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::rootItem() const {
+    return _root;
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::dataFramesItem() const {
+    return _dataFrames;
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::groupsItem() const {
+    return _groups;
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::reportsItem() const {
+    return _reports;
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::transformsItem() const {
+    return _transforms;
 }
 
 // edit cancelled (or committed unchanged) - make sure the item does not stay editable

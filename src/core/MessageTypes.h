@@ -26,6 +26,8 @@ enum MessageTypeID : unsigned {
 
     PREFERENCE_UPDATED_MESSAGE,
     THEME_UPDATED_MESSAGE,
+
+    REPORT_CREATED_MESSAGE,
 };
 
 }  // namespace dtp

@@ -7,7 +7,6 @@
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
 #include "model/FileGroup.h"
-#include "model/SingleReport.h"
 #include "model/Workspace.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -67,9 +66,10 @@ TEST_CASE("WorkspaceTree addReport adds a child node under the Reports item", "[
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
-    SingleReportPtr report = std::make_shared<SingleReport>("nightly summary");
+    DataFramePtr df = makeDataFrame("nightly summary");
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report body");
 
-    tree.addReport(report);
+    tree.addReport(df, report);
 
     const WorkspaceTreeItemRawPtr reportsNode = tree.reportsItem();
     REQUIRE(reportsNode->childCount() == 1);
@@ -78,7 +78,29 @@ TEST_CASE("WorkspaceTree addReport adds a child node under the Reports item", "[
     REQUIRE(child != nullptr);
     REQUIRE(child->text(0).toStdString() == "nightly summary");
     REQUIRE(child->workSpaceData().nodeId == NODE_REPORT);
-    REQUIRE(child->workSpaceReport() == report);
+    REQUIRE(child->dataFrameId() == df->id());
+    REQUIRE_FALSE(child->workSpaceData().itemObjectId.empty());
+    REQUIRE(child->workSpaceData().itemObjectId != df->id());
+    REQUIRE(child->report() == report);
+}
+
+TEST_CASE("WorkspaceTree addReport gives two reports on the same dataframe distinct ids", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    tree.addReport(df, std::make_shared<QTextDocument>("first"));
+    tree.addReport(df, std::make_shared<QTextDocument>("second"));
+
+    const WorkspaceTreeItemRawPtr reportsNode = tree.reportsItem();
+    REQUIRE(reportsNode->childCount() == 2);
+    const WorkspaceTreeItemRawPtr first = dynamic_cast<WorkspaceTreeItemRawPtr>(reportsNode->child(0));
+    const WorkspaceTreeItemRawPtr second = dynamic_cast<WorkspaceTreeItemRawPtr>(reportsNode->child(1));
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+    REQUIRE(first->dataFrameId() == df->id());
+    REQUIRE(second->dataFrameId() == df->id());
+    REQUIRE(first->workSpaceData().itemObjectId != second->workSpaceData().itemObjectId);
 }
 
 TEST_CASE("WorkspaceTree addDataFrameToGroup adds a dataframe node under a group node", "[WorkspaceTree]") {
@@ -190,7 +212,7 @@ TEST_CASE("WorkspaceTree removeWorkspace also clears the Reports node", "[Worksp
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
-    tree.addReport(std::make_shared<SingleReport>("summary"));
+    tree.addReport(makeDataFrame("summary"), std::make_shared<QTextDocument>("report body"));
 
     tree.removeWorkspace();
 
@@ -345,7 +367,7 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for each node type",
     ws->addFileGroup(group);
     tree.setWorkspace(ws);
     tree.addDataFrame(df);
-    tree.addReport(std::make_shared<SingleReport>("summary"));
+    tree.addReport(df, std::make_shared<QTextDocument>("report body"));
     tree.reportsItem()->setExpanded(true);
     tree.groupsItem()->child(0)->setExpanded(true);  // child rows have no visual rect while collapsed
     tree.show();

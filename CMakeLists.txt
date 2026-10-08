@@ -175,6 +175,8 @@ set(PROJECT_SOURCES
         src/math/KdePoint.h
         src/worker/StatisticsThread.cpp
         src/worker/StatisticsThread.h
+        src/worker/ReportGenerator.cpp
+        src/worker/ReportGenerator.h
         src/qt/DataframeStatsCache.cpp
         src/qt/DataframeStatsCache.h
         src/qt/model/TableUI.cpp
@@ -292,6 +294,8 @@ set(PROJECT_SOURCES
         src/qt/ChoosePluginDialog.cpp
         src/qt/ChoosePluginDialog.h
         src/qt/ChoosePluginDialog.ui
+        src/model/ReportCreatedMessage.cpp
+        src/model/ReportCreatedMessage.h
 )
 
 add_executable(PreferenceFileGenerator

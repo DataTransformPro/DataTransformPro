@@ -3,10 +3,13 @@
 #include <spdlog/sinks/basic_file_sink.h>
 
 #include "FileController.h"
+#include "core/PubSub.h"
 #include "io/Directory.h"
+#include "model/ReportCreatedMessage.h"
 #include "qt/ChoosePluginDialog.h"
 #include "qt/ErrorDialog.h"
 #include "qt/tree/WorkspaceTree.h"
+#include "worker/ReportGenerator.h"
 
 #include <iostream>
 #include <ui_ChoosePluginDialog.h>
@@ -31,6 +34,7 @@ void ReportController::generateReport(const Id& dataFrameId) const {
     const std::vector<api::ReportPluginInterface*> reports = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
     if (reports.empty()) {
         showWarningDialog("Plugins Not Loaded","No report plugins found", logger);
+        return;
     }
 
     const WorkspacePtr& workspace = _files.workspace();
@@ -42,24 +46,36 @@ void ReportController::generateReport(const Id& dataFrameId) const {
         return;
     }
 
-    const std::vector<api::ReportPluginInterface*> reportPlugins  = _pluginLibrary->pluginsMatching<api::ReportPluginInterface>();
-
-    ChoosePluginDialog dialog(reportPlugins);
+    // selectedIndex() indexes the vector the dialog was built from
+    ChoosePluginDialog dialog(reports);
 
     if (dialog.exec() == QDialog::Accepted) {
         const std::optional<std::size_t> index = dialog.selectedIndex();
         if (index) {
             api::ReportPluginInterface* plugin = reports[*index];
-            QTextDocument* doc  = new QTextDocument();
-            //plugin->createReport( ,doc);
+            TextDocumentPtr doc = std::make_shared<QTextDocument>();
+            createReport(plugin, df, *doc);
 
+            // publish event and show the report
+            ReportCreatedMessage msg(df, doc);
+            PubSub::instance()->publish(msg);
         }
     }
 
-    // TODO integrate the report plugin (api::ReportPluginInterface) and add the result with _tree->addReport()
-    logger->info("Report requested for dataframe {} - report generation not yet integrated", df->name());
+    logger->info("Report requested for dataframe {} ", df->name());
 }
 
+
+
+void ReportController::createReport(api::ReportPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc) {
+    if (!plugin)
+        return;
+
+    ReportGenerator gen(df);
+    SingleReportPtr rep = gen.run();
+    const api::FileReport fd;
+    plugin->createReport(fd, doc);
+}
 
 void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {
     if(pluginLibrary)

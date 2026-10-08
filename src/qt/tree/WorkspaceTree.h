@@ -9,6 +9,7 @@
 #include "WorkspaceTreeItem.h"
 #include "core/ISubscriber.h"
 #include "model/FileGroup.h"
+#include "model/ReportCreatedMessage.h"
 #include "model/Workspace.h"
 
 namespace dtp {
@@ -42,31 +43,21 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void removeWorkspace() const;
 
-    WorkspaceTreeItemRawPtr rootItem() const {
-        return _root;
-    }
+    WorkspaceTreeItemRawPtr rootItem() const;
 
-    WorkspaceTreeItemRawPtr dataFramesItem() const {
-        return _dataFrames;
-    }
+    WorkspaceTreeItemRawPtr dataFramesItem() const;
 
-    WorkspaceTreeItemRawPtr groupsItem() const {
-        return _groups;
-    }
+    WorkspaceTreeItemRawPtr groupsItem() const;
 
-    WorkspaceTreeItemRawPtr reportsItem() const {
-        return _reports;
-    }
+    WorkspaceTreeItemRawPtr reportsItem() const;
 
-    WorkspaceTreeItemRawPtr transformsItem() const {
-        return _transforms;
-    }
+    WorkspaceTreeItemRawPtr transformsItem() const;
 
     void addGroup(const FileGroupPtr& newGroup, bool edit);
 
     void addDataFrame(const DataFramePtr& newDataFrame) const;
 
-    void addReport(const SingleReportPtr& report) const;
+    void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;
 
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
 

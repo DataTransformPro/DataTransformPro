@@ -3,7 +3,7 @@
 #include <QTreeWidgetItem>
 
 #include "core/Id.h"
-#include "model/SingleReport.h"
+#include "model/ReportCreatedMessage.h"
 
 namespace dtp {
 
@@ -18,6 +18,8 @@ struct WorkspaceTreeData {
  */
 class WorkspaceTreeItem : public QTreeWidgetItem {
     Id _itemObjectId;
+    Id _dataFrameId;  // reports only: the dataframe the report was generated from
+    TextDocumentPtr _report;
 
    public:
     WorkspaceTreeItem() = default;
@@ -33,13 +35,15 @@ class WorkspaceTreeItem : public QTreeWidgetItem {
 
     WorkspaceTreeData workSpaceData() const;
 
-    SingleReportPtr workSpaceReport() const;
-
     void disableDrag();
+
+    TextDocumentPtr report() const;
+
+    const Id& dataFrameId() const;
 
     void setWorkspaceData(unsigned nodeId, const Id& objectId);
 
-    void setWorkspaceReport(unsigned nodeId, const SingleReportPtr& report);
+    void setWorkspaceReport(unsigned nodeId, const Id& dataframeId, const TextDocumentPtr& report);
 
     WorkspaceTreeItem(const WorkspaceTreeItem&) = delete;
 

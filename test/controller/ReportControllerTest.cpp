@@ -1,14 +1,55 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <QListView>
+#include <QPushButton>
+#include <QTimer>
+
 #include "controller/FileController.h"
 #include "controller/ReportController.h"
 #include "helper/ApplicationHelper.h"
 #include "helper/PreferenceHelper.h"
 #include "helper/SamplePluginHelper.h"
 #include "model/dataframe/DataFrame.h"
+#include "qt/ChoosePluginDialog.h"
 #include "qt/tree/WorkspaceTree.h"
 
 using namespace dtp;
+
+namespace {
+
+// generateReport() runs ChoosePluginDialog modally. Queued before the emit, this fires once the dialog's
+// event loop has started: it selects the first plugin and presses OK (accept), or presses Cancel.
+// REQUIRE can't throw out of a Qt event handler, so what was seen is reported back via okEnabled.
+void answerChoosePluginDialog(bool accept, bool& okEnabled) {
+    QTimer::singleShot(0, [accept, &okEnabled] {
+        QWidget* modal = QApplication::activeModalWidget();
+        auto* dialog = qobject_cast<ChoosePluginDialog*>(modal);
+        if (dialog == nullptr) {
+            if (modal != nullptr) modal->close();  // never leave a modal open - the test would hang
+            return;
+        }
+        auto* list = dialog->findChild<QListView*>("pluginListView");
+        auto* ok = dialog->findChild<QPushButton*>("okButton");
+        auto* cancel = dialog->findChild<QPushButton*>("cancelButton");
+        if (list == nullptr || ok == nullptr || cancel == nullptr) {
+            dialog->reject();
+            return;
+        }
+        if (!accept) {
+            cancel->click();
+            return;
+        }
+        list->setCurrentIndex(list->model()->index(0, 0));
+        okEnabled = ok->isEnabled();
+        if (okEnabled) {
+            ok->click();
+        } else {
+            dialog->reject();
+        }
+    });
+}
+
+}  // namespace
 
 TEST_CASE("ReportController - initializeUI throws when the tree is null", "[ReportController]") {
     FileController files;
@@ -37,6 +78,37 @@ TEST_CASE("ReportController - generateReportRequested handles known and unknown 
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     files.workspace()->addDataFrame(df);
 
+    // choosing a plugin publishes ReportCreatedMessage, which the tree (a subscriber) shows under Reports
+    bool okEnabled = false;
+    answerChoosePluginDialog(true, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateReportRequested(df->id()));
+    REQUIRE(okEnabled);
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+    const WorkspaceTreeItemRawPtr reportNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
+    REQUIRE(reportNode != nullptr);
+    REQUIRE(reportNode->dataFrameId() == df->id());
+    REQUIRE(reportNode->report() != nullptr);
+
+    // unknown dataframes return before the dialog is shown
     REQUIRE_NOTHROW(emit tree.generateReportRequested("no-such-dataframe"));
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+}
+
+TEST_CASE("ReportController - cancelling the plugin dialog publishes no report", "[ReportController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController files;
+    WorkspaceTree tree;
+    ReportController reports(files);
+    reports.initializeUI(&tree);
+    auto library = std::make_shared<PluginLibrary>(samplePluginPath());
+    REQUIRE(library->load());
+    reports.setPluginLibrary(library);
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    files.workspace()->addDataFrame(df);
+
+    bool okEnabled = false;
+    answerChoosePluginDialog(false, okEnabled);
+    REQUIRE_NOTHROW(emit tree.generateReportRequested(df->id()));
+
+    REQUIRE(tree.reportsItem()->childCount() == 0);
 }

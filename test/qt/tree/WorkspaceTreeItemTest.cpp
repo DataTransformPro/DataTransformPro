@@ -3,7 +3,6 @@
 #include <QTreeWidget>
 
 #include "helper/ApplicationHelper.h"
-#include "model/SingleReport.h"
 #include "qt/tree/WorkspaceTreeItem.h"
 
 using namespace dtp;
@@ -32,18 +31,20 @@ TEST_CASE("WorkspaceTreeItem setWorkspaceData/workSpaceData round trip the node 
     REQUIRE(data.itemObjectId == "df-42");
 }
 
-TEST_CASE("WorkspaceTreeItem setWorkspaceReport/workSpaceReport round trip the report and its id", "[WorkspaceTreeItem]") {
+TEST_CASE("WorkspaceTreeItem setWorkspaceReport/report round trip the report and its dataframe id", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTreeItem item;
-    SingleReportPtr report = std::make_shared<SingleReport>("nightly summary");
+    TextDocumentPtr report = std::make_shared<QTextDocument>("nightly summary");
 
-    item.setWorkspaceReport(251, report);
+    item.setWorkspaceReport(251, "df-42", report);
 
-    REQUIRE(item.workSpaceReport() == report);
+    REQUIRE(item.report() == report);
     const WorkspaceTreeData data = item.workSpaceData();
     REQUIRE(data.nodeId == 251);
-    REQUIRE(data.itemObjectId == report->id());
+    REQUIRE(item.dataFrameId() == "df-42");
+    REQUIRE_FALSE(data.itemObjectId.empty());
+    REQUIRE(data.itemObjectId != "df-42");  // each report node gets its own id
 }
 
 TEST_CASE("WorkspaceTreeItem constructed with a parent item is added as its child", "[WorkspaceTreeItem]") {
