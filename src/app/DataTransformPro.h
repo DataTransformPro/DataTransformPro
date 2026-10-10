@@ -65,7 +65,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     void shutdown() const;
 
-    void selectDataFrame() const;
+    void selectTreeItem() const;
 
     void selectDataFrameTab(int sel) const;
 

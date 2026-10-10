@@ -191,7 +191,7 @@ void DataTransformPro::loadFile() const {
     }
 }
 
-void DataTransformPro::selectDataFrame() const {
+void DataTransformPro::selectTreeItem() const {
     QList<QTreeWidgetItem*> sel = _ui->workspaceTree->selectedItems();
     if (sel.size() > 0) {
         WorkspaceTreeItem* item = dynamic_cast<WorkspaceTreeItem*>(sel.first());
