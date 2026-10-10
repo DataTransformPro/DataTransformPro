@@ -132,7 +132,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void itemEdited(QTreeWidgetItem* item, int column);
 
-    WorkspaceTreeItemRawPtr findNode(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId) const;
+    static WorkspaceTreeItemRawPtr findNode(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId);
 
     static void deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId);
 };

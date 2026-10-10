@@ -237,6 +237,9 @@ void FileController::renameWorkspace(const std::string& newName) const {
     ps->publish(msg);
 }
 
+/**
+ * @param df  Tab click updates tree
+ */
 void FileController::selectDataFrame(const std::string& df) const {
     if (_tree == nullptr) return;
     _tree->selectTreeItem(df);

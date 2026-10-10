@@ -41,9 +41,11 @@ class WorkspaceTreeItem : public QTreeWidgetItem {
 
     const Id& dataFrameId() const;
 
-    void setWorkspaceData(unsigned nodeId, const Id& objectId);
+    size32 nodeID() const;
 
-    void setWorkspaceReport(unsigned nodeId, const Id& dataframeId, const TextDocumentPtr& report);
+    void setWorkspaceData(size32 nodeId, const Id& objectId);
+
+    void setWorkspaceReport(size32 nodeId, const Id& dataframeId, const TextDocumentPtr& report);
 
     WorkspaceTreeItem(const WorkspaceTreeItem&) = delete;
 

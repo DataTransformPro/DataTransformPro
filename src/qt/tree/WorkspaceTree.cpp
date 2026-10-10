@@ -173,8 +173,6 @@ void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) const {
     frameItem->setWorkspaceData(NODE_DATAFRAME, dataFrame->id());
     _dataFrames->addChild(frameItem);
     _dataFrames->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
-    _dataFrames->setExpanded(true);
-    frameItem->setSelected(true);
 }
 
 void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
@@ -183,6 +181,7 @@ void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentP
     _reports->addChild(frameItem);
     _reports->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
     _reports->setExpanded(true);
+    selectionModel()->clearSelection();
     frameItem->setSelected(true);
 }
 
@@ -250,7 +249,7 @@ void WorkspaceTree::setGroupName(const Id& groupId, const std::string& name) con
     _groups->sortChildren(0, Qt::AscendingOrder);
 }
 
-WorkspaceTreeItemRawPtr WorkspaceTree::findNode(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId) const {
+WorkspaceTreeItemRawPtr WorkspaceTree::findNode(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId) {
     for (int i = 0; i < parent->childCount(); ++i) {
         const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(parent->child(i));
         if (node == nullptr) continue;
@@ -272,7 +271,6 @@ void WorkspaceTree::deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const 
     }
 }
 
-// assumes each node is uniquely named.....
 void WorkspaceTree::selectTreeItem(const std::string& label) const {
     QList<QTreeWidgetItem*> clist = findItems(QString(label.c_str()), Qt::MatchExactly | Qt::MatchRecursive, 0);
     selectionModel()->clearSelection();
@@ -286,7 +284,7 @@ void WorkspaceTree::selectTreeItem(const std::string& label) const {
 void WorkspaceTree::startDrag(Qt::DropActions supportedActions) {
     QList<QTreeWidgetItem*> sel = selectedItems();
     if (sel.isEmpty()) return;
-    const WorkspaceTreeItemRawPtr draggedItem = dynamic_cast<WorkspaceTreeItemRawPtr>(sel.first());
+    const WorkspaceTreeItem* draggedItem = dynamic_cast<WorkspaceTreeItem*>(sel.first());
     if (draggedItem != nullptr && draggedItem->workSpaceData().nodeId != NODE_DATAFRAME) {
         QDrag::cancel();  // only allow dragging of data frames
         return;

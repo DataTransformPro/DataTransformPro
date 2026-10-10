@@ -6,6 +6,8 @@ namespace dtp {
 
 DataFrameTab* findTabByName(const QTabWidget* tab, const std::string& name);
 
+void selectTabByName(QTabWidget* tab, const std::string& name);
+
 }  // namespace dtp
 
 #endif

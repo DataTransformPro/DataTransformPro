@@ -27,6 +27,10 @@
 #include "qt/ThemeDialog.h"
 
 #include "../qt/ErrorDialog.h"
+#include "qt/tab/TabUtil.h"
+#include "qt/tree/WorkspaceNode.h"
+
+#include <iostream>
 
 using namespace api;
 
@@ -190,15 +194,19 @@ void DataTransformPro::loadFile() const {
 void DataTransformPro::selectDataFrame() const {
     QList<QTreeWidgetItem*> sel = _ui->workspaceTree->selectedItems();
     if (sel.size() > 0) {
-        const QString name = sel.first()->text(0);
-        for (int i = 0; i < _ui->dataTab->count(); i++) {
-            const DataFrameTab* df = dynamic_cast<DataFrameTab*>(_ui->dataTab->widget(i));
-            if (df != nullptr) {
-                if (df->name() == name.toStdString()) {
-                    _ui->dataTab->setCurrentIndex(i);
-                    break;
-                }
-            }
+        WorkspaceTreeItem* item = dynamic_cast<WorkspaceTreeItem*>(sel.first());
+        if (!item)
+            return;
+        const size32 nodeId = item->nodeID();
+        if (nodeId == NODE_DATAFRAME || nodeId == NODE_GROUP_DATAFRAME) {
+            const QString name = item->text(0);
+            selectTabByName(_ui->dataTab, name.toStdString());
+        }
+        if (nodeId == NODE_REPORT) {
+            // XXXXXX
+            // WHO SHOULD DO THIS
+            //_reportController->showReport(item->dataFrameId(), item->report());
+            std::cout << "Report selected" << std::endl;
         }
     }
 }
@@ -271,7 +279,6 @@ void DataTransformPro::handleMessage(Message* msg) {
             updatePropertyTable(bs);
             break;
         }
-
         case StringStatisticsMessage::typeID: {
             const StringStatisticsMessage* dm = dynamic_cast<StringStatisticsMessage*>(msg);
             if (dm == nullptr) return;
@@ -289,7 +296,6 @@ void DataTransformPro::handleMessage(Message* msg) {
             clearDensityPlot();
             break;
         }
-
         case DateStatisticsMessage::typeID: {
             const DateStatisticsMessage* dm = dynamic_cast<DateStatisticsMessage*>(msg);
             if (dm == nullptr) return;
@@ -298,7 +304,6 @@ void DataTransformPro::handleMessage(Message* msg) {
             clearDensityPlot();
             break;
         }
-
         case KernelDataMessage::typeID: {
             const KernelDataMessage* kde = dynamic_cast<KernelDataMessage*>(msg);
             if (kde == nullptr) return;
