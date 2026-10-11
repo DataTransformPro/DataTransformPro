@@ -45,7 +45,7 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _statsCache = std::make_shared<DataframeStatsCache>();
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     _groupController.initializeUI(_ui->workspaceTree);
-    _reportController.initializeUI(_ui->workspaceTree);
+    _reportController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     // same flow as File -> Load, including its error dialogs
     connect(_ui->workspaceTree, &WorkspaceTree::loadDataFrameRequested, this, &DataTransformPro::loadFile);
     PubSub::instance()->subscribe(NumericStatisticsMessage::typeID, this);
@@ -203,15 +203,13 @@ void DataTransformPro::selectTreeItem() const {
             selectTabByName(_ui->dataTab, name.toStdString());
         }
         if (nodeId == NODE_REPORT) {
-            // XXXXXX
-            // WHO SHOULD DO THIS
-            //_reportController->showReport(item->dataFrameId(), item->report());
+            _reportController.showReport(item->dataFrameId(), item->report());
             std::cout << "Report selected" << std::endl;
         }
     }
 }
 
-void DataTransformPro::selectDataFrameTab(int sel) const {
+void DataTransformPro::selectTab(int sel) const {
     const DataFrameTab* df = dynamic_cast<DataFrameTab*>(_ui->dataTab->widget(sel));
     if (df != nullptr) _fileController.selectDataFrame(df->name());
 }

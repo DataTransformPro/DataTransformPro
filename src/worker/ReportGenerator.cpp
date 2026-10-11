@@ -31,6 +31,7 @@ void ReportGenerator::processNewNumericStatistics(const SingleReportPtr& report,
     appendRealProperty(reportD, "min", stats->min);
     appendRealProperty(reportD, "max", stats->max);
     appendRealProperty(reportD, "mean", stats->mean);
+    appendRealProperty(reportD, "median", stats->median);
     report->appendLine(reportD);
 }
 

@@ -296,6 +296,10 @@ set(PROJECT_SOURCES
         src/qt/ChoosePluginDialog.ui
         src/model/ReportCreatedMessage.cpp
         src/model/ReportCreatedMessage.h
+        src/qt/algorithm/QtHash.h
+        src/qt/algorithm/QtHash.cpp
+        src/model/convert/NAColumnConverter.cpp
+        src/model/convert/NAColumnConverter.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -325,8 +329,6 @@ add_custom_target(check_include_guards
 add_executable(DataTransformPro
         src/main.cpp
         ${PROJECT_SOURCES}
-        src/model/convert/NAColumnConverter.cpp
-        src/model/convert/NAColumnConverter.h
 )
 
 add_dependencies(DataTransformPro check_include_guards)
@@ -496,6 +498,7 @@ add_executable(UnitTests
         test/core/CellPositionTest.cpp
         test/qt/stats/SummaryTest.cpp
         test/qt/NumberFormatTest.cpp
+        test/qt/algorithm/QtHashTest.cpp
         test/math/KDETests.cpp
         test/math/HashTest.cpp
         test/model/dataframe/ColumnTypeAtomVisitorTest.cpp

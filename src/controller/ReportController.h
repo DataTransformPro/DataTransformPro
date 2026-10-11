@@ -2,9 +2,11 @@
 #define DTP_REPORTCONTROLLER_H
 
 #include "core/Id.h"
+#include "model/ReportCreatedMessage.h"
 #include "model/dataframe/DataFrame.h"
 #include "plugin/PluginLibrary.h"
 #include <QObject>
+#include <QTabWidget>
 
 namespace dtp {
 
@@ -19,6 +21,7 @@ class ReportController : public QObject {
     Q_OBJECT
     const FileController& _files;
     WorkspaceTree* _tree = nullptr;
+    QTabWidget* _tab = nullptr;
     PluginLibraryPtr _pluginLibrary;
 
    public:
@@ -26,7 +29,9 @@ class ReportController : public QObject {
 
     ~ReportController() override = default;
 
-    void initializeUI(WorkspaceTree* t);
+    void initializeUI(WorkspaceTree* t, QTabWidget* tabContainer);
+
+    void showReport(const Id& dataFrameId, const TextDocumentPtr& report) const;
 
     ReportController(const ReportController&) = delete;
 

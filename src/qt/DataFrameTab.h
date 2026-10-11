@@ -33,6 +33,7 @@ class DataFrameQtSortModel;
 class DataFrameTab : public QFrame {
     Q_OBJECT
 
+    Id _id;
     std::string _tabName;
     std::map<size32, CellPosition> _selectedCells;
     bool _initScroll = true;
@@ -48,6 +49,10 @@ class DataFrameTab : public QFrame {
     QTableView* tableView() const;
 
     QTableView* filterView() const;
+
+    const Id& id() const;
+
+    void setId(const Id& newId);
 
     // summary panel labels
     QLabel* rowLabel() const;
@@ -106,7 +111,6 @@ class DataFrameTab : public QFrame {
 
     void determineColumnWidths() const;
 
-   protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
 
    private:

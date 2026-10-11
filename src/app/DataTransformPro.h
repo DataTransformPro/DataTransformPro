@@ -67,7 +67,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     void selectTreeItem() const;
 
-    void selectDataFrameTab(int sel) const;
+    void selectTab(int sel) const;
 
     void loadConfig(const std::string& dir);
 

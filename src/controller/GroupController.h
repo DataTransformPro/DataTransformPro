@@ -23,7 +23,7 @@ class GroupController : public QObject {
 
     ~GroupController() override = default;
 
-    void initializeUI(WorkspaceTree* t);
+    void initializeUI(WorkspaceTree* tree);
 
     GroupController(const GroupController&) = delete;
 

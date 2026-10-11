@@ -2,6 +2,7 @@
 
 #include <QListView>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTimer>
 
 #include "controller/FileController.h"
@@ -52,10 +53,21 @@ void answerChoosePluginDialog(bool accept, bool& okEnabled) {
 }  // namespace
 
 TEST_CASE("ReportController - initializeUI throws when the tree is null", "[ReportController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
+    QTabWidget tabs;
     ReportController reports(files);
 
-    REQUIRE_THROWS_AS(reports.initializeUI(nullptr), std::invalid_argument);
+    REQUIRE_THROWS_AS(reports.initializeUI(nullptr, &tabs), std::invalid_argument);
+}
+
+TEST_CASE("ReportController - initializeUI throws when the tab container is null", "[ReportController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController files;
+    WorkspaceTree tree;
+    ReportController reports(files);
+
+    REQUIRE_THROWS_AS(reports.initializeUI(&tree, nullptr), std::invalid_argument);
 }
 
 TEST_CASE("ReportController - setPluginLibrary throws when the library is null", "[ReportController]") {
@@ -69,8 +81,9 @@ TEST_CASE("ReportController - generateReportRequested handles known and unknown 
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
+    QTabWidget tabs;
     ReportController reports(files);
-    reports.initializeUI(&tree);
+    reports.initializeUI(&tree, &tabs);
     // generateReport() requires a plugin library; the sample report plugins stand in for the real ones
     auto library = std::make_shared<PluginLibrary>(samplePluginPath());
     REQUIRE(library->load());
@@ -98,8 +111,9 @@ TEST_CASE("ReportController - cancelling the plugin dialog publishes no report",
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
+    QTabWidget tabs;
     ReportController reports(files);
-    reports.initializeUI(&tree);
+    reports.initializeUI(&tree, &tabs);
     auto library = std::make_shared<PluginLibrary>(samplePluginPath());
     REQUIRE(library->load());
     reports.setPluginLibrary(library);

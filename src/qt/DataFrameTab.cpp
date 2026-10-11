@@ -33,6 +33,7 @@ static auto logger = spdlog::basic_logger_mt("DataFrameTab", LOG_FILE());
 
 static constexpr size32 MIN_ROWS_IN_DATA = 40;
 
+namespace {
 // shortens the hover delay before QEvent::ToolTip fires, so the column-type tooltip on
 // dataFrameTable's header appears almost immediately instead of after Qt's default ~700ms
 class HeaderToolTipStyle : public QProxyStyle {
@@ -47,8 +48,9 @@ class HeaderToolTipStyle : public QProxyStyle {
         return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
 };
+}  // namespace
 
-DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(parent), _tabName(name), _ui(new Ui::DataFrameTab) {
+DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(parent), _id(name), _tabName(name), _ui(new Ui::DataFrameTab) {
     _ui->setupUi(this);
     _ui->dataFrameTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     _ui->dataFrameTable->horizontalHeader()->setStretchLastSection(true);
@@ -87,6 +89,11 @@ DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(pa
 
     connect(_ui->filterText, &QLineEdit::editingFinished, this, [this]() { applyQuickFilter(); });
 }
+
+DataFrameTab::~DataFrameTab() {
+    delete _ui;
+}
+
 
 bool DataFrameTab::eventFilter(QObject* obj, QEvent* event) {
     if (event == nullptr) return false;
@@ -154,8 +161,9 @@ void DataFrameTab::resizeSingleFilterColumn(int column, int oldSize, int newSize
     filter->setColumnWidth(column, frameColWidth);
 }
 
-DataFrameTab::~DataFrameTab() {
-    delete _ui;
+
+void DataFrameTab::setId(const Id& newId) {
+    _id = newId;
 }
 
 void DataFrameTab::setRows(size32 rows) const {
@@ -226,13 +234,17 @@ void DataFrameTab::determineColumnWidths() const {
     }
 }
 
+const Id& DataFrameTab::id() const {
+    return _id;
+}
+
 // data frame shown in this Tab
 /**
  *
  * @return NO_ID id dataframe model not found
  */
 Id DataFrameTab::dataframeId() const {
-    DataFrameQtModel* model = dataframeModel();
+    const DataFrameQtModel* model = dataframeModel();
     if (model == nullptr) {
         logger->error("Dataframe has no model so no dataframe id found. Major bug.");
         return NO_ID;
@@ -263,8 +275,9 @@ DataFrameQtSortModel* DataFrameTab::sortModel() const {
 void DataFrameTab::initScrollTo(QTableView* view) {
     if (_initScroll) {
         // run once only
-        view->scrollToBottom();
-        view->scrollToTop();
+        // TODO Check if this is now irrelevant
+        // view->scrollToBottom();
+        // view->scrollToTop();
         _initScroll = false;
     }
 }

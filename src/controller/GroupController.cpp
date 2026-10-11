@@ -14,9 +14,9 @@ static auto logger = spdlog::basic_logger_mt("GroupController", LOG_FILE());
 GroupController::GroupController(const FileController& files) : _fileController(files) {
 }
 
-void GroupController::initializeUI(WorkspaceTree* t) {
-    if (t == nullptr) throw std::invalid_argument("Workspace tree is null. Application UI not created or corrupted.");
-    _tree = t;
+void GroupController::initializeUI(WorkspaceTree* tree) {
+    if (tree == nullptr) throw std::invalid_argument("Workspace tree is null. Application UI not created or corrupted.");
+    _tree = tree;
 
     connect(_tree, &WorkspaceTree::createGroupRequested, this, &GroupController::createGroup);
     connect(_tree, &WorkspaceTree::deleteGroupRequested, this, &GroupController::deleteGroup);
