@@ -395,7 +395,7 @@ QMenu::icon:checked {
 QMenu::separator {
     height: 2px;
     background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #282a2b, stop:1 #45484b);
-    margin: 0 1px;
+    margin: 6px 1px;
 }
 /*QMenu::indicator {
     width: 13px;
