@@ -126,3 +126,33 @@ TEST_CASE("ReportController - cancelling the plugin dialog publishes no report",
 
     REQUIRE(tree.reportsItem()->childCount() == 0);
 }
+
+TEST_CASE("ReportController - two reports for one dataframe get different ids", "[ReportController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController files;
+    WorkspaceTree tree;
+    QTabWidget tabs;
+    ReportController reports(files);
+    reports.initializeUI(&tree, &tabs);
+    auto library = std::make_shared<PluginLibrary>(samplePluginPath());
+    REQUIRE(library->load());
+    reports.setPluginLibrary(library);
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    files.workspace()->addDataFrame(df);
+
+    // both reports appear in the tree with the same name (the dataframe's), but are separate documents
+    bool okEnabled = false;
+    answerChoosePluginDialog(true, okEnabled);
+    emit tree.generateReportRequested(df->id());
+    answerChoosePluginDialog(true, okEnabled);
+    emit tree.generateReportRequested(df->id());
+    REQUIRE(tree.reportsItem()->childCount() == 2);
+    const auto* n0 = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
+    const auto* n1 = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(1));
+    REQUIRE(okEnabled);
+    REQUIRE(n0 != nullptr);
+    REQUIRE(n1 != nullptr);
+    REQUIRE(n0->report() != n1->report());
+    REQUIRE(n0->report()->property("id").toString().startsWith("rp-"));
+    REQUIRE(n0->report()->property("id") != n1->report()->property("id"));
+}

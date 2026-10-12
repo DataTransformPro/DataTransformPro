@@ -18,6 +18,10 @@ class VectorAlgorithm : public ColumnAlgorithm {
     virtual void processNA() = 0;
 
     virtual bool valid() const = 0;
+
+    // ends the current pass over the values. true means the caller must process() the same values
+    // again and then call nextPass() again. Single pass algorithms never need another
+    virtual bool nextPass() { return false; }
 };
 
 class ReduceAlgorithm : public VectorAlgorithm {

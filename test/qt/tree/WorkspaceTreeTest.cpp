@@ -376,8 +376,9 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for each node type",
     REQUIRE(menuActionTexts(tree, tree.rootItem()) == QStringList{"Rename Workspace"});
     REQUIRE(menuActionTexts(tree, tree.dataFramesItem()) == QStringList{"Load Data Frame"});
     REQUIRE(menuActionTexts(tree, tree.groupsItem()) == QStringList{"Create Group"});
-    REQUIRE(menuActionTexts(tree, tree.groupsItem()->child(0)) == QStringList{"Rename Group", "Delete Group"});
-    REQUIRE(menuActionTexts(tree, tree.dataFramesItem()->child(0)) == QStringList{"Generate Report", "Delete"});
+    // separators are actions with empty text
+    REQUIRE(menuActionTexts(tree, tree.groupsItem()->child(0)) == QStringList{"Rename Group", "", "Delete Group"});
+    REQUIRE(menuActionTexts(tree, tree.dataFramesItem()->child(0)) == QStringList{"Generate Report", "", "Delete"});
     REQUIRE(menuActionTexts(tree, tree.groupsItem()->child(0)->child(0)) == QStringList{"Remove From Group"});
     REQUIRE(tree.buildContextMenu(tree.visualItemRect(tree.reportsItem()).center()) == nullptr);
     tree.hide();

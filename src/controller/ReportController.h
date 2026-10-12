@@ -31,7 +31,7 @@ class ReportController : public QObject {
 
     void initializeUI(WorkspaceTree* t, QTabWidget* tabContainer);
 
-    void showReport(const Id& dataFrameId, const TextDocumentPtr& report) const;
+    void showReport(const QString& dataframe, const Id& dataFrameId, const TextDocumentPtr& report) const;
 
     ReportController(const ReportController&) = delete;
 

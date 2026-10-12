@@ -530,6 +530,7 @@ add_executable(UnitTests
         test/model/UserPreferenceListTest.cpp
         test/model/SingleReportTest.cpp
         test/worker/StatisticsThreadTest.cpp
+        test/worker/ReportGeneratorTest.cpp
         test/helper/PreferenceHelper.cpp
         test/helper/PreferenceHelper.h
         test/qt/model/MemoryMapModelTest.cpp

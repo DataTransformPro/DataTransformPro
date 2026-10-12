@@ -41,6 +41,9 @@ static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
     : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _groupController(_fileController), _reportController(_fileController), _app(application), _kdePlugin(nullptr) {
     _ui->setupUi(this);
+    // macOS style defaults to no scroll buttons and no eliding, so overflowing tabs are clipped off-screen
+    _ui->dataTab->setUsesScrollButtons(true);
+    _ui->dataTab->setElideMode(Qt::ElideRight);
     assert(_app != nullptr);
     _statsCache = std::make_shared<DataframeStatsCache>();
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
@@ -203,7 +206,8 @@ void DataTransformPro::selectTreeItem() const {
             selectTabByName(_ui->dataTab, name.toStdString());
         }
         if (nodeId == NODE_REPORT) {
-            _reportController.showReport(item->dataFrameId(), item->report());
+            const QString dfName = item->text(0);
+            _reportController.showReport(dfName, item->dataFrameId(), item->report());
             std::cout << "Report selected" << std::endl;
         }
     }

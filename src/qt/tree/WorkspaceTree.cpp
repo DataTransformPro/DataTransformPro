@@ -417,6 +417,7 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
         }
         case NODE_GROUP: {
             connect(menu->addAction("Rename Group"), &QAction::triggered, this, [this, item] { renameGroup(item); });
+            menu->addSeparator();
             connect(menu->addAction("Delete Group"), &QAction::triggered, this, [this, id] { emit deleteGroupRequested(id); });
             break;
         }
@@ -426,6 +427,7 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
         }
         case NODE_DATAFRAME: {
             connect(menu->addAction("Generate Report"), &QAction::triggered, this, [this, id] { emit generateReportRequested(id); });
+            menu->addSeparator();
             connect(menu->addAction("Delete"), &QAction::triggered, this, [this, id] { emit deleteDataFrameRequested(id); });
             break;
         }

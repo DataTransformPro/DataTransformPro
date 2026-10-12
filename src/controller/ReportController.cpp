@@ -7,13 +7,12 @@
 #include "io/Directory.h"
 #include "model/ReportCreatedMessage.h"
 #include "qt/ChoosePluginDialog.h"
-#include "qt/DataFrameTab.h"
 #include "qt/ErrorDialog.h"
 #include "qt/algorithm/QtHash.h"
-#include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceTree.h"
 #include "worker/ReportGenerator.h"
 
+#include <QTextBrowser>
 #include <iostream>
 #include <ui_ChoosePluginDialog.h>
 
@@ -37,6 +36,10 @@ void ReportController::initializeUI(WorkspaceTree* tree, QTabWidget* tabContaine
     connect(_tree, &WorkspaceTree::generateReportRequested, this, &ReportController::generateReport);
 }
 
+/**
+ *
+ * @param dataFrameId
+ */
 void ReportController::generateReport(const Id& dataFrameId) const {
     assert(_pluginLibrary != nullptr && "Compile time error not setting plugin library");
 
@@ -75,32 +78,43 @@ void ReportController::generateReport(const Id& dataFrameId) const {
 }
 
 /**
- * show report in DataFrameTab tab
+ * show report in a read-only QTextBrowser tab. The browser's objectName is the report id.
+ * @param dataframe
  * @param dataFrameId
  * @param report
  */
-void ReportController::showReport(const Id& dataFrameId, const TextDocumentPtr& report) const {
+void ReportController::showReport(const QString& dataframe, const Id& dataFrameId, const TextDocumentPtr& report) const {
+    if (_tab == nullptr || report == nullptr) return;
+
     // make sure report only gets one tab, so look for existing tab
-    const std::string tabId = report->property(REPORT_ID).toString().toStdString();
-    const DataFrameTab* found = findTabById(_tab, tabId);
-    if (found)
-        selectTabById(_tab, tabId);
-    else {
-        // create new tab for new report
-        DataFrameTab* dataFrameTab = new DataFrameTab("Report: " + dataFrameId);
-        _tab->addTab(dataFrameTab, dataFrameId.c_str());
-        _tab->setCurrentWidget(dataFrameTab);
+    const QString tabId = report->property(REPORT_ID).toString();
+    for (int i = 0; i < _tab->count(); i++) {
+        if (_tab->widget(i)->objectName() == tabId) {
+            _tab->setCurrentIndex(i);
+            return;
+        }
     }
+
+    // create new tab for new report
+    const std::string title = "Report: " + dataframe.toStdString();
+    QTextBrowser* browser = new QTextBrowser();
+
+    QString qs = report->toPlainText();
+    browser->setObjectName(tabId);
+    // the browser does not own the document - the captured pointer keeps it alive until the browser is destroyed
+    browser->setDocument(report.get());
+    connect(browser, &QObject::destroyed, [report] {});
+    _tab->addTab(browser, QString::fromStdString(title));
+    _tab->setCurrentWidget(browser);
 }
 
 void ReportController::createReport(api::ReportPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc) {
     if (!plugin) return;
 
     ReportGenerator gen(df);
-    SingleReportPtr rep = gen.run();
-    const api::FileReport fd;
+    const SingleReportPtr rep = gen.run();
 
-    plugin->createReport(fd, doc);
+    plugin->createReport(gen.fileReport(), doc);
 
     // give report a unique id
     doc.setProperty(REPORT_ID, QString::fromStdString(rep->id()));

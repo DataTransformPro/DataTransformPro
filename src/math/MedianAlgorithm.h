@@ -72,7 +72,7 @@ class MedianAlgorithm : public ReduceAlgorithm {
 
     // ends the current pass. true means the caller must process() the same values again and then
     // call nextPass() again. Never true for BUFFER_LIMIT values or fewer
-    bool nextPass();
+    bool nextPass() override;
 
     void calculate() override;
 
