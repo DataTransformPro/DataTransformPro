@@ -1,15 +1,12 @@
 #ifndef DTP_REPORTCREATEDMESSAGE_H
 #define DTP_REPORTCREATEDMESSAGE_H
+#include "Report.h"
 #include "core/Message.h"
 #include "core/MessageTypes.h"
 #include "model/dataframe/DataFrame.h"
-
-#include <QTextDocument>
 #include <memory>
 
 namespace dtp {
-
-using TextDocumentPtr = std::shared_ptr<QTextDocument>;
 
 /**
  * Published when a report plugin has generated a report for a dataframe.

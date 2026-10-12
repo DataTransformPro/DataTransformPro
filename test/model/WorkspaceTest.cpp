@@ -5,6 +5,7 @@
 #include <thread>
 
 #include "catch2/matchers/catch_matchers.hpp"
+#include "core/PubSub.h"
 #include "model/Workspace.h"
 
 #include "../helper/PreferenceHelper.h"
@@ -230,4 +231,70 @@ TEST_CASE("Workspace::load skips a dataframe whose file failed to load", "[Works
     REQUIRE(wk2->dataFrameCount() == 1);
     REQUIRE(wk2->getDataFrameByName(goodLoader.dataFrame()->name()) != nullptr);
     REQUIRE(wk2->getDataFrameByName(badLoader.dataFrame()->name()) == nullptr);
+}
+
+namespace {
+TextDocumentPtr createReport(const Id& id, const QString& text) {
+    TextDocumentPtr doc = std::make_shared<QTextDocument>();
+    doc->setPlainText(text);
+    setReportId(*doc, id);
+    return doc;
+}
+}  // namespace
+
+TEST_CASE("Workspace adds report on ReportCreatedMessage", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-report", "workspace-report");
+    TextDocumentPtr doc = createReport("r-1", "report body");
+
+    ReportCreatedMessage msg(nullptr, doc);
+    PubSub::instance()->publish(msg);
+
+    REQUIRE(wk.reportCount() == 1);
+    REQUIRE(wk.getReport("r-1") == doc);
+}
+
+TEST_CASE("Workspace report with same id replaces previous report", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-report", "workspace-report");
+    TextDocumentPtr first = createReport("r-1", "first");
+    TextDocumentPtr second = createReport("r-1", "second");
+
+    wk.addReport(first);
+    wk.addReport(second);
+
+    REQUIRE(wk.reportCount() == 1);
+    REQUIRE(wk.getReport("r-1") == second);
+}
+
+TEST_CASE("Workspace ignores null report and report without id", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-report", "workspace-report");
+
+    wk.addReport(nullptr);
+    wk.addReport(std::make_shared<QTextDocument>());
+
+    REQUIRE(wk.reportCount() == 0);
+    REQUIRE(wk.getReport("missing") == nullptr);
+}
+
+TEST_CASE("save and restore workspace reports", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-report-save", "workspace-report-save");
+    wk.addReport(createReport("r-1", "first report"));
+    wk.addReport(createReport("r-2", "second report"));
+
+    std::filesystem::path output = wk.save(tempDir);
+    ScopedFileCleanup cleanup = {output.string()};
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    REQUIRE(wk2->reportCount() == 2);
+    REQUIRE(wk2->getReport("r-1") != nullptr);
+    REQUIRE(wk2->getReport("r-1")->toPlainText() == "first report");
+    REQUIRE(wk2->getReport("r-2") != nullptr);
+    REQUIRE(wk2->getReport("r-2")->toPlainText() == "second report");
 }

@@ -208,7 +208,6 @@ void DataTransformPro::selectTreeItem() const {
         if (nodeId == NODE_REPORT) {
             const QString dfName = item->text(0);
             _reportController.showReport(dfName, item->dataFrameId(), item->report());
-            std::cout << "Report selected" << std::endl;
         }
     }
 }

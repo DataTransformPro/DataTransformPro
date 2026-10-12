@@ -300,6 +300,8 @@ set(PROJECT_SOURCES
         src/qt/algorithm/QtHash.cpp
         src/model/convert/NAColumnConverter.cpp
         src/model/convert/NAColumnConverter.h
+        src/model/Report.h
+        src/model/Report.cpp
 )
 
 add_executable(PreferenceFileGenerator
@@ -529,6 +531,7 @@ add_executable(UnitTests
         test/model/UserPreferenceTest.cpp
         test/model/UserPreferenceListTest.cpp
         test/model/SingleReportTest.cpp
+        test/model/ReportTest.cpp
         test/worker/StatisticsThreadTest.cpp
         test/worker/ReportGeneratorTest.cpp
         test/helper/PreferenceHelper.cpp

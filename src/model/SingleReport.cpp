@@ -2,10 +2,10 @@
 
 namespace dtp {
 
-SingleReport::SingleReport() : _id(generateId("rp")), _name("My Report") {
+SingleReport::SingleReport() : _id(generateUuid()), _name("My Report") {
 }
 
-SingleReport::SingleReport(const std::string& name) : _id(generateId("rp")), _name(name) {
+SingleReport::SingleReport(const std::string& name) : _id(generateUuid()), _name(name) {
 }
 
 void SingleReport::insertLine(const std::string& line, unsigned index) {

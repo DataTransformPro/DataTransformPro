@@ -3,11 +3,14 @@
 #include <map>
 
 #include "FileGroup.h"
+#include "ReportCreatedMessage.h"
 #include "convert/InputConversion.h"
 #include <filesystem>
 #include "core/Id.h"
 #include "dataframe/DataFrame.h"
 #include "dataframe/DataFrameLoader.h"
+
+#include <QTextDocument>
 
 namespace dtp {
 
@@ -19,6 +22,8 @@ class Workspace : public QObject, public ISubscriber {
     std::string _name = "My Workspace";
     std::unordered_map<Id, DataFramePtr> _dataframes;
     std::unordered_map<Id, FileGroupPtr> _fileGroups;
+    std::unordered_map<Id, TextDocumentPtr> _reports;
+
     UserPreferenceListPtr _preferences = nullptr;  // optional
     // loader for each file path, keyed by hashPath(). Doubles as the "already loading/loaded" check so the same file is not loaded twice
     std::unordered_map<size64, std::shared_ptr<DataFrameLoader>> _loaders;
@@ -41,6 +46,10 @@ class Workspace : public QObject, public ISubscriber {
     void addFileGroup(const FileGroupPtr& fg);
 
     void deleteFileGroup(const Id& groupId);
+
+    void addReport(const TextDocumentPtr& report);
+
+    TextDocumentPtr getReport(const Id& id) const;
 
     void mergePreferences(const UserPreferenceListPtr& globalPrefs);
 
@@ -66,6 +75,8 @@ class Workspace : public QObject, public ISubscriber {
     int groupCount() const;
 
     int dataFrameCount() const;
+
+    int reportCount() const;
 
     void removeDataFrame(const Id& id);
 

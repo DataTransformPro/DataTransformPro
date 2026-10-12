@@ -22,6 +22,7 @@ constexpr std::string_view WORKSPACE_NAME = "workspace";
 constexpr std::string_view DATAFRAMES = "dataframes";
 constexpr std::string_view GROUPS = "groups";
 constexpr std::string_view TABS = "tabs";
+constexpr std::string_view REPORTS = "reports";
 constexpr std::string_view TRANSFORMS = "transforms";
 constexpr std::string_view LAST_DIR = "lastDir";
 
@@ -63,6 +64,7 @@ Workspace::~Workspace() {
 
 void Workspace::initSubscribers() {
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
+    PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
 }
 
 DataFrameVectorPtr Workspace::allDataFrames() const {
@@ -98,6 +100,25 @@ void Workspace::addFileGroup(const FileGroupPtr& fg) {
         logger->debug("File group {} added to workspace {}", fg->name(), name());
     }
     // TODO fire event?
+}
+
+// reports are keyed by their id (see setReportId()). Each generated report gets a new UUID, so a
+// regenerated report is added alongside the old one; only re-adding the same report (same id) replaces it
+void Workspace::addReport(const TextDocumentPtr& report) {
+    if (report == nullptr) return;
+    // these are unique
+    const Id id = getReportId(report).toStdString();
+    if (id.empty()) {
+        logger->warn("Report without id not added to workspace {}", name());
+        return;
+    }
+    _reports.insert_or_assign(id, report);
+    logger->debug("Report {} added to workspace {}", id, name());
+}
+
+TextDocumentPtr Workspace::getReport(const Id& id) const {
+    const auto it = _reports.find(id);
+    return it == _reports.end() ? nullptr : it->second;
 }
 
 void Workspace::deleteFileGroup(const Id& groupId) {
@@ -154,6 +175,12 @@ void Workspace::handleMessage(Message* msg) {
             if (dlm == nullptr) return;
             addDataFrame(dlm->dataFrame());
             logger->debug("Dataframe {} loaded added to workspace {}", dlm->dataFrame()->name(), _name);
+            break;
+        }
+        case ReportCreatedMessage::typeID: {
+            const ReportCreatedMessage* rcm = dynamic_cast<ReportCreatedMessage*>(msg);
+            if (rcm == nullptr) return;
+            addReport(rcm->report());
             break;
         }
     }
@@ -289,6 +316,14 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
     }
     wkJson[GROUPS] = groupArray;
 
+    // report
+    nlohmann::ordered_json reportArray = nlohmann::json::array();
+
+    for (const TextDocumentPtr& report : _reports | std::views::values) {
+        saveReport(report, reportArray);
+    }
+    wkJson[REPORTS] = reportArray;
+
     // transforms
     wkJson[TRANSFORMS] = {};
 
@@ -371,6 +406,19 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
             FileGroupPtr grp = FileGroup::load(item, wk->_dataframes);
             wk->addFileGroup(grp);
         }
+
+        // Load reports - optional, older workspace files have none
+        if (tbl.contains(REPORTS)) {
+            for (const auto& item : tbl[REPORTS]) {
+                // one bad report must not abort the whole load
+                try {
+                    wk->addReport(loadReport(item));
+                } catch (const std::exception& e) {
+                    // already logged by loadReport
+                    logger->warn("Skipping failed report load in workspace [{}]: {}", name, e.what());
+                }
+            }
+        }
         return wk;
     } catch (const std::exception& err) {
         const std::string msg = formatString("Workspace config [{}] load failed unexpectedly: {}", path.string(), err.what());
@@ -405,6 +453,10 @@ int Workspace::groupCount() const {
 
 int Workspace::dataFrameCount() const {
     return static_cast<int>(_dataframes.size());
+}
+
+int Workspace::reportCount() const {
+    return static_cast<int>(_reports.size());
 }
 
 const Id& Workspace::id() const {

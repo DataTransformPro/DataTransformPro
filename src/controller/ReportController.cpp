@@ -23,10 +23,6 @@ static auto logger = spdlog::basic_logger_mt("ReportController", LOG_FILE());
 ReportController::ReportController(const FileController& files) : _files(files) {
 }
 
-namespace {
-const char* REPORT_ID = "id";
-}
-
 void ReportController::initializeUI(WorkspaceTree* tree, QTabWidget* tabContainer) {
     if (tree == nullptr) throw std::invalid_argument("Workspace tree is null. Application UI not created or corrupted.");
     if (tabContainer == nullptr) throw std::invalid_argument("Tab Container is null. Application UI not created or corrupted.");
@@ -87,7 +83,7 @@ void ReportController::showReport(const QString& dataframe, const Id& dataFrameI
     if (_tab == nullptr || report == nullptr) return;
 
     // make sure report only gets one tab, so look for existing tab
-    const QString tabId = report->property(REPORT_ID).toString();
+    const QString tabId = getReportId(report);
     for (int i = 0; i < _tab->count(); i++) {
         if (_tab->widget(i)->objectName() == tabId) {
             _tab->setCurrentIndex(i);
@@ -117,7 +113,7 @@ void ReportController::createReport(api::ReportPluginInterface* plugin, const Da
     plugin->createReport(gen.fileReport(), doc);
 
     // give report a unique id
-    doc.setProperty(REPORT_ID, QString::fromStdString(rep->id()));
+    setReportId(doc, rep->id());
 }
 
 void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {
