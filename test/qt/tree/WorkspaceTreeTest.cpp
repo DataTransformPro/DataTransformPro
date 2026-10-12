@@ -7,6 +7,7 @@
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
 #include "model/FileGroup.h"
+#include "model/Report.h"
 #include "model/Workspace.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -158,6 +159,50 @@ TEST_CASE("WorkspaceTree setWorkspace names the root node and loads existing gro
     REQUIRE(rootData.itemObjectId == ws->id());
     REQUIRE(tree.groupsItem()->childCount() == 1);
     REQUIRE(tree.groupsItem()->isExpanded());
+}
+
+TEST_CASE("WorkspaceTree setWorkspace loads saved reports under their dataframe", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    WorkspacePtr ws = makeWorkspace("Project R");
+    DataFramePtr df = makeDataFrame("sales");
+    ws->addDataFrame(df);
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report body");
+    setReportId(*report, "r-1");
+    setReportDataFrameId(*report, df->id());
+    ws->addReport(report);
+
+    tree.setWorkspace(ws);
+
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+    REQUIRE(tree.reportsItem()->isExpanded());
+    const WorkspaceTreeItemRawPtr reportNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
+    REQUIRE(reportNode != nullptr);
+    REQUIRE(reportNode->text(0).toStdString() == "sales");
+    REQUIRE(reportNode->workSpaceData().nodeId == NODE_REPORT);
+    REQUIRE(reportNode->dataFrameId() == df->id());
+    REQUIRE(reportNode->report() == report);
+    // loading must not select the report, which would open its tab
+    REQUIRE_FALSE(reportNode->isSelected());
+}
+
+TEST_CASE("WorkspaceTree setWorkspace skips saved reports whose dataframe is not in the workspace", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    WorkspacePtr ws = makeWorkspace("Project S");
+    TextDocumentPtr orphan = std::make_shared<QTextDocument>("orphan");
+    setReportId(*orphan, "r-orphan");
+    setReportDataFrameId(*orphan, "missing-df");
+    ws->addReport(orphan);
+    TextDocumentPtr legacy = std::make_shared<QTextDocument>("legacy");  // saved before dataframe id was stored
+    setReportId(*legacy, "r-legacy");
+    ws->addReport(legacy);
+
+    tree.setWorkspace(ws);
+
+    REQUIRE(tree.reportsItem()->childCount() == 0);
 }
 
 TEST_CASE("WorkspaceTree removeWorkspace clears the Files and Groups nodes", "[WorkspaceTree]") {

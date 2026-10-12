@@ -72,6 +72,8 @@ class Workspace : public QObject, public ISubscriber {
 
     FileGroupVector allGroups() const;
 
+    std::vector<TextDocumentPtr> allReports() const;
+
     int groupCount() const;
 
     int dataFrameCount() const;

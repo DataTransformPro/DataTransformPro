@@ -7,6 +7,7 @@
 #include "WorkspaceTreeItem.h"
 #include "core/PubSub.h"
 #include "io/Directory.h"
+#include "model/Report.h"
 #include "model/ReportCreatedMessage.h"
 #include "model/WorkspaceMessage.h"
 
@@ -156,6 +157,20 @@ void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
     }
     _groups->sortChildren(0, Qt::AscendingOrder);
     if (!workspaceGroups.empty()) _groups->setExpanded(true);
+
+    // add saved reports - their dataframes are already registered (Workspace::load waits for them)
+    for (const TextDocumentPtr& report : w->allReports()) {
+        const Id dataFrameId = getReportDataFrameId(report);
+        const DataFramePtr df = w->getDataFrame(dataFrameId);
+        if (df == nullptr) {
+            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", getReportId(report).toStdString(), dataFrameId,
+                         w->name());
+            continue;
+        }
+        addReportItem(df, report);
+    }
+    _reports->sortChildren(0, Qt::AscendingOrder);
+    if (_reports->childCount() > 0) _reports->setExpanded(true);
 }
 
 // Leaf node (dataframe/report) common setup: no children, no drops, name and document icon.
@@ -175,10 +190,15 @@ void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) const {
     _dataFrames->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
 }
 
-void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
+WorkspaceTreeItemRawPtr WorkspaceTree::addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
     WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
     frameItem->setWorkspaceReport(NODE_REPORT, dataFrame->id(), report);
     _reports->addChild(frameItem);
+    return frameItem;
+}
+
+void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
+    const WorkspaceTreeItemRawPtr frameItem = addReportItem(dataFrame, report);
     _reports->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
     _reports->setExpanded(true);
     selectionModel()->clearSelection();

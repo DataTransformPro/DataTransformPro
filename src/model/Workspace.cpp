@@ -83,6 +83,14 @@ FileGroupVector Workspace::allGroups() const {
     return values;
 }
 
+std::vector<TextDocumentPtr> Workspace::allReports() const {
+    std::vector<TextDocumentPtr> values{};
+    for (const auto& report : _reports | std::views::values) {
+        values.push_back(report);
+    }
+    return values;
+}
+
 // does not load DF
 void Workspace::addDataFrame(const DataFramePtr& df) {
     const Id id = df->id();

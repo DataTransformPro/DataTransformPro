@@ -114,6 +114,8 @@ void ReportController::createReport(api::ReportPluginInterface* plugin, const Da
 
     // give report a unique id
     setReportId(doc, rep->id());
+    // so the tree can relink the report to its dataframe when the workspace is reloaded
+    setReportDataFrameId(doc, df->id());
 }
 
 void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {

@@ -38,7 +38,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void handleMessage(Message* msg) override;
 
-    // populates the workspace name and its groups - the workspace is not retained
+    // populates the workspace name, its groups and its saved reports - the workspace is not retained
     void setWorkspace(const WorkspacePtr& w);
 
     void removeWorkspace() const;
@@ -125,6 +125,9 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
    private:
     void initTree();
+
+    // adds a report leaf without sorting or selecting it
+    WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;
 
     void startEditing(WorkspaceTreeItemRawPtr item);
 

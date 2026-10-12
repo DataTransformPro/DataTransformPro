@@ -12,6 +12,11 @@ QString getReportId(TextDocumentPtr doc);
 
 void setReportId(QTextDocument& doc, const Id& id);
 
+// id of the dataframe the report was generated from - empty for reports saved before it was stored
+Id getReportDataFrameId(const TextDocumentPtr& doc);
+
+void setReportDataFrameId(QTextDocument& doc, const Id& dataFrameId);
+
 void saveReport(const TextDocumentPtr& doc, nlohmann::ordered_json& reportArray);
 
 TextDocumentPtr loadReport(const nlohmann::ordered_json& reportData);

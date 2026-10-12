@@ -128,6 +128,30 @@ TEST_CASE("Report - save then load round trips id and content", "[Report]") {
     REQUIRE(loaded->toPlainText() == doc->toPlainText());
 }
 
+TEST_CASE("Report - save then load round trips dataframe id", "[Report]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    auto doc = std::make_shared<QTextDocument>();
+    doc->setPlainText("report body");
+    setReportId(*doc, "r-4");
+    setReportDataFrameId(*doc, "df-1");
+    nlohmann::ordered_json reportArray = nlohmann::json::array();
+    saveReport(doc, reportArray);
+
+    REQUIRE(reportArray[0].at("dataFrameId") == "df-1");
+    const TextDocumentPtr loaded = loadReport(reportArray[0]);
+    REQUIRE(getReportDataFrameId(loaded) == "df-1");
+}
+
+TEST_CASE("Report - load without dataframe id leaves it empty", "[Report]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const nlohmann::ordered_json reportData = {{"id", "r-5"}, {"html", "<p>x</p>"}};
+
+    const TextDocumentPtr loaded = loadReport(reportData);
+
+    REQUIRE(getReportId(loaded).toStdString() == "r-5");
+    REQUIRE(getReportDataFrameId(loaded).empty());
+}
+
 TEST_CASE("Report - multiple reports save and load independently", "[Report]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     auto doc1 = std::make_shared<QTextDocument>();

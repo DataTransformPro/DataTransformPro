@@ -105,17 +105,12 @@ void FileController::removeWorkspace() {
 }
 
 /**
- * Called only on startup
+ * Called on startup and from File -> Open Workspace (after removeWorkspace(), so _workspace may be null)
  * @param workspacePath includes workspace file name
  * @param workspaceName
  */
 void FileController::loadWorkspace(const std::filesystem::path& workspacePath, const std::string& workspaceName) {
     logger->info("Loading workspace {} from path: {}", workspaceName, workspacePath.string());
-
-    if (_workspace == nullptr) {
-        logger->error("Workspace {} is null. Cannot load workspace", workspaceName);
-        return;
-    }
 
     _workspace = Workspace::load(workspacePath, _applicationPreferences);
     if (_tree) _tree->setWorkspace(_workspace);
