@@ -1,5 +1,7 @@
 #include "FilterTable.h"
 
+#include <algorithm>
+
 namespace dtp {
 FilterTable::FilterTable(const std::vector<std::string>& columnNames) {
     for (const auto& name : columnNames) {
@@ -9,9 +11,7 @@ FilterTable::FilterTable(const std::vector<std::string>& columnNames) {
 }
 
 void FilterTable::clearValues() {
-    for (int i = 0; i < _data.size(); i++) {
-        _data[i] = "";
-    }
+    std::ranges::fill(_data, QString());
 }
 
 void FilterTable::setFilterValue(size32 col, const QString& value) {

@@ -1,11 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
-#include <QtTest/qtestcase.h>
 
 #include "qt/FilterTable.h"
 
 using namespace dtp;
-
-using dtp::FilterTable;
 
 TEST_CASE("FilterTable - stores column headers", "[FilterTable]") {
     FilterTable table({"name", "age", "value"});

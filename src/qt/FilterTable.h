@@ -1,8 +1,10 @@
 #ifndef DTP_FILTERTABLE_H
 #define DTP_FILTERTABLE_H
-#include <vector>
+#include <QString>
 
-#include "model/convert/StringColumnConverter.h"
+#include <memory>
+#include <string>
+#include <vector>
 
 #include "core/Global.h"
 
@@ -19,6 +21,7 @@ public:
     ~FilterTable() = default;
 
     QString header(size32 col) const {
+        if (col >= _header.size()) return QString();
         return _header[col];
     }
 

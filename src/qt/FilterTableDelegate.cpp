@@ -10,8 +10,6 @@ FilterTableDelegate::FilterTableDelegate(QObject* parent) : QStyledItemDelegate(
 
 QWidget* FilterTableDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
     QLineEdit* editor = new QLineEdit(parent);
-    // Don't select all text when entering edit mode
-    editor->setProperty("selectAllOnFocus", false);
     return editor;
 }
 
@@ -21,7 +19,7 @@ void FilterTableDelegate::setEditorData(QWidget* editor, const QModelIndex& inde
         QString value = index.model()->data(index, Qt::DisplayRole).toString();
         lineEdit->setText(value);
         // Position cursor at end instead of selecting all
-        lineEdit->setCursorPosition(value.length());
+        lineEdit->setCursorPosition(value.size());
     }
 }
 
