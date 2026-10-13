@@ -99,9 +99,8 @@ void FileController::removeWorkspace() {
             // removeTab() leaves the widget alive; the models are children of the tab so die with it
             dfTab->deleteLater();
         }
-
-        _workspace.reset();
     }
+    _workspace.reset();
 }
 
 /**
@@ -130,14 +129,14 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
                                                           "All Supported Files (*.csv *.txt *.tsv);;CSV Files (*.csv);;Text Files (*.txt);;Tab Files (*.tsv)");
     if (fileName.isEmpty()) return;
 
-    std::filesystem::path path(fileName.toStdString());
+    std::filesystem::path path(fileName.toStdU16String());
     std::vector<std::string> sample;
     sampleFile(path, 60, sample);
     DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(std::move(sample));
     analyzer->analyzeFully();
 
     if (analyzer->isEmptyFile()) {
-        QMessageBox::warning(_parent, "Empty File", QString("Data file %1 was empty. File load aborted.").arg(path.string().c_str()));
+        QMessageBox::warning(_parent, "Empty File", QString("Data file %1 was empty. File load aborted.").arg(QString::fromStdU16String(path.u16string())));
     }
     else {
         FieldAnalyzerDialog dialog(analyzer);
