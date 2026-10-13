@@ -30,7 +30,7 @@ class FieldDelimiterDialog : public QDialog {
     }
 
    public slots:
-    void delimiterUpdated(size32 index);
+    void delimiterUpdated(int index);
 
    public:
     FieldDelimiterDialog(const FieldDelimiterDialog&) = delete;
