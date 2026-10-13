@@ -164,12 +164,18 @@ void MemoryMap::unmapAndClose() {
         _file->close();
         _file.reset();
     }
+    clearIndexes();
+    _size = 0;
+}
+
+// Drops the row index so no at()/row() call parses through a stale or unmapped _map.
+void MemoryMap::clearIndexes() {
+    _indexGeneration = 0;
     _rowCheckpoints.clear();
     _rowStride = 1;
     _rowCount = 0;
     _columns.clear();
     _maxColumns = 0;
-    _size = 0;
 }
 
 bool MemoryMap::loadFile(const QString& path, bool hasHeader, const std::atomic<bool>* cancelRequested) {
@@ -196,6 +202,7 @@ bool MemoryMap::loadFile(const QString& path, bool hasHeader, const std::atomic<
 
 // Maps the open file (temp copy if copy-on-write is enabled, otherwise the original file
 // directly) into memory and rebuilds indexes. The file must already be open before calling this.
+// Returns false on failure or cancellation; a cancelled load is unmapped and closed.
 bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
     // buildIndexes only supports single-character delimiters
     if (_metadata->delimiter().size() != 1) {
@@ -218,8 +225,7 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
 
     if (_size == 0) {
         // Empty file is valid; indexes stay empty
-        buildIndexes(_metadata->hasHeader(), cancelRequested);
-        return true;
+        return buildIndexes(_metadata->hasHeader(), cancelRequested);
     }
 
     _map = device->map(0, static_cast<qint64>(_size));
@@ -228,7 +234,10 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
         return false;
     }
 
-    buildIndexes(_metadata->hasHeader(), cancelRequested);
+    if (!buildIndexes(_metadata->hasHeader(), cancelRequested)) {
+        unmapAndClose();
+        return false;
+    }
     return true;
 }
 
@@ -237,9 +246,9 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
  * _rowStride rows), the row count and the widest row (_maxColumns). Column boundaries are
  * deliberately not indexed: a per-cell index costs 8 bytes per field, which for short fields can
  * exceed the file size. Cell access instead parses forward from the row's checkpoint via
- * locateRow().
+ * locateRow(). Returns false if cancelled, leaving the index cleared.
  */
-void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested) {
+bool MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested) {
     _indexGeneration = nextIndexGeneration.fetch_add(1, std::memory_order_relaxed);
     _rowCheckpoints.clear();
     _rowStride = 1;
@@ -270,7 +279,8 @@ void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
     for (size64 i = startOffset; i < _size;) {
         if (_rowCount % 50 == 0 && cancelRequested && cancelRequested->load(std::memory_order_relaxed)) {
             logger->debug("buildIndexes: terminated cleanly after {} rows", _rowCount);
-            return;
+            clearIndexes();
+            return false;
         }
 
         // checkpoint k always holds the start of row k * _rowStride
@@ -300,6 +310,7 @@ void MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
 
         startCols.clear();
     }
+    return true;
 }
 
 // Strips a row's trailing line terminator - "\n", "\r", or "\r\n" (parseLine()/consumeNewline()
@@ -507,20 +518,23 @@ bool MemoryMap::rewriteFromData(const char* data, qint64 size) {
         _map = nullptr;
     }
 
-    _tempFile->seek(0);
-    _tempFile->resize(0);
+    // _map is gone - drop the index now so a failure below can't leave at()/row() parsing
+    // through a null map
+    clearIndexes();
+    _size = 0;
 
-    if (_tempFile->write(data, size) != size) {
-        logger->error("rewriteFromData: write failed");
+    if (!_tempFile->seek(0) || !_tempFile->resize(0)) {
+        logger->error("rewriteFromData: cannot truncate temp file: {}", _tempFile->errorString().toStdString());
         return false;
     }
-    _tempFile->flush();
-
-    _rowCheckpoints.clear();
-    _rowStride = 1;
-    _rowCount = 0;
-    _columns.clear();
-    _maxColumns = 0;
+    if (_tempFile->write(data, size) != size) {
+        logger->error("rewriteFromData: write failed: {}", _tempFile->errorString().toStdString());
+        return false;
+    }
+    if (!_tempFile->flush()) {
+        logger->error("rewriteFromData: flush failed: {}", _tempFile->errorString().toStdString());
+        return false;
+    }
 
     return remapFile();
 }

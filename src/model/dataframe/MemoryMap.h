@@ -87,6 +87,7 @@ class MemoryMap {
 
     // cancelRequested, if non-null, is polled during index building so a load of a large file
     // can be abandoned promptly (cooperative cancellation) instead of running to completion.
+    // Returns false on failure or cancellation; after a cancel the map is left empty.
     bool loadFile(const QString& path, bool hasHeader = true, const std::atomic<bool>* cancelRequested = nullptr);
 
     bool isDirty() const;
@@ -122,7 +123,9 @@ class MemoryMap {
     MemoryMap& operator=(MemoryMap&&) = delete;
 
    private:
-    void buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested = nullptr);
+    // false if cancelled via cancelRequested
+    bool buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequested = nullptr);
+    void clearIndexes();
     void readColumnNames(const std::vector<size64>& startCols, size64 lineEnd);
 
     // Locates row rowIdx and returns this thread's cursor positioned on it. rowIdx must be

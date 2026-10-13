@@ -89,6 +89,8 @@ void DataFrame::load(const std::atomic<bool>* cancelRequested) {
         const QString path = QString::fromStdString(_path.string());
         _map = std::make_shared<MemoryMap>(_preferences, _metadata);
         if (!_map->loadFile(path, _metadata->hasHeader(), cancelRequested)) {
+            // a cancel is not a failure - the caller re-checks cancelRequested
+            if (cancelRequested && cancelRequested->load(std::memory_order_relaxed)) return;
             throw LoadException("Failed to load dataframe from file: " + _path.string());
         }
     } catch (std::exception& e) {
