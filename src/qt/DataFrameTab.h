@@ -5,9 +5,11 @@
 #include <ui_DataFrameTab.h>
 #include <QtWidgets/QFrame>
 #include <QtWidgets/QTableWidget>
+#include <map>
+#include <optional>
+#include <utility>
 
 #include "model/dataframe/ColumnStatistics.h"
-#include "core/CellPosition.h"
 #include "core/Global.h"
 #include "model/DataFrameQtModel.h"
 #include "model/dataframe/DataFrameMessage.h"
@@ -35,7 +37,10 @@ class DataFrameTab : public QFrame {
 
     Id _id;
     std::string _tabName;
-    std::map<size32, CellPosition> _selectedCells;
+    // selected cells keyed by exact source (dataframe column, row), each holding its parsed numeric
+    // value (empty if non-numeric) - parsed once when selected, so a selection change only reads
+    // the newly selected cells from the memory map rather than re-reading the whole selection
+    std::map<std::pair<size32, size32>, std::optional<double>> _selectedCells;
     bool _initScroll = true;
     size32 _columns = 0;
 

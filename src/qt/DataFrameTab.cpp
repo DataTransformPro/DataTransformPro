@@ -48,6 +48,19 @@ class HeaderToolTipStyle : public QProxyStyle {
         return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
 };
+
+// Compiles user-typed filter text case-insensitively. An invalid pattern (e.g. a lone '(' or '[')
+// never matches anything in QString::contains(), which would silently hide every row - so report
+// the error in a tooltip under `anchor` and fall back to matching the text literally.
+QRegularExpression filterRegex(const QString& text, const QWidget* anchor) {
+    QRegularExpression regex(text, QRegularExpression::CaseInsensitiveOption);
+    if (regex.isValid()) return regex;
+
+    const QString error = QString("Invalid filter pattern (%1) - matching as plain text").arg(regex.errorString());
+    logger->warn("Filter '{}': {}", text.toStdString(), error.toStdString());
+    if (anchor != nullptr) QToolTip::showText(anchor->mapToGlobal(QPoint(0, anchor->height())), error, nullptr);
+    return QRegularExpression(QRegularExpression::escape(text), QRegularExpression::CaseInsensitiveOption);
+}
 }  // namespace
 
 DataFrameTab::DataFrameTab(const std::string& name, QWidget* parent) : QFrame(parent), _id(name), _tabName(name), _ui(new Ui::DataFrameTab) {
@@ -328,22 +341,26 @@ void DataFrameTab::tableSelectionChanged(const QItemSelection& selected, const Q
     // selection indexes are in the sorted/filtered proxy's coordinate space - map back to the
     // source DataFrame's row/column, otherwise a sorted table reads the wrong cells below.
     const DataFrameQtSortModel* proxyModel = sortModel();
+    const DataFrameQtModel* dfModel = dataframeModel();
 
-    if (proxyModel != nullptr) {
-        for (const QModelIndex& index : selected.indexes()) {
-            const QModelIndex sourceIndex = proxyModel->mapToSource(index);
-            // row number column excluded - it's UI-only, not a dataframe column, so CellPosition.x
-            // stores the real dataframe column index (source column shifted back by the row-number column)
-            if (sourceIndex.column() != dtp::ROWNUMBER_COLUMN) {
-                CellPosition p(sourceIndex.column() - 1, sourceIndex.row());
-                _selectedCells[p.hash()] = p;
-            }
-        }
-        // remove these
+    if (proxyModel != nullptr && dfModel != nullptr) {
+        const DataFramePtr df = dfModel->dataFrame();
+        // remove deselected
         for (const QModelIndex& index : deselected.indexes()) {
             const QModelIndex sourceIndex = proxyModel->mapToSource(index);
             if (sourceIndex.column() == dtp::ROWNUMBER_COLUMN) continue;
-            _selectedCells.erase(CellPosition::generateHash(sourceIndex.column() - 1, sourceIndex.row()));
+            _selectedCells.erase({static_cast<size32>(sourceIndex.column() - 1), static_cast<size32>(sourceIndex.row())});
+        }
+        for (const QModelIndex& index : selected.indexes()) {
+            const QModelIndex sourceIndex = proxyModel->mapToSource(index);
+            // row number column excluded - it's UI-only, not a dataframe column, so the key stores
+            // the real dataframe column index (source column shifted back by the row-number column)
+            if (sourceIndex.column() == dtp::ROWNUMBER_COLUMN) continue;
+            const size32 col = sourceIndex.column() - 1;
+            const size32 row = sourceIndex.row();
+            // only read/parse cells not already held - the rest of the selection keeps its cached value
+            auto [it, inserted] = _selectedCells.try_emplace({col, row});
+            if (inserted) it->second = strutil::parseNumber<double>(df->at(col, row));
         }
 
         // mean, min, max, and so on
@@ -351,25 +368,20 @@ void DataFrameTab::tableSelectionChanged(const QItemSelection& selected, const Q
     }
 
     if (_selectedCells.size() == 1) {
-        const DataFrameQtModel* model = dataframeModel();
-        if (model == nullptr) return;
-        ColumnSelectedMessage msg(model->dataFrame(), _selectedCells.begin()->second.x());
+        if (dfModel == nullptr) return;
+        ColumnSelectedMessage msg(dfModel->dataFrame(), _selectedCells.begin()->first.first);
         PubSub::instance()->publish(msg);
     }
 }
 
 // mean, min, max etc
 void DataFrameTab::calculateSummaryFields() {
+    // values were parsed when each cell was selected (tableSelectionChanged), so this touches
+    // no cell data - just the cached numbers
     std::vector<double> valueList;
-    const DataFrameQtModel* m = dataframeModel();
-    if (m == nullptr) return;
-    const DataFramePtr df = m->dataFrame();
-
+    valueList.reserve(_selectedCells.size());
     for (const auto& value : _selectedCells | std::views::values) {
-        const std::string_view cell = df->at(value.x(), value.y());
-
-        std::optional<double> val = strutil::parseNumber<double>(cell);
-        if (val.has_value()) valueList.push_back(val.value());
+        if (value.has_value()) valueList.push_back(value.value());
     }
     // now calculate summary details from list of numeric atoms
     NumericStatistics stats;
@@ -464,9 +476,10 @@ void DataFrameTab::navigateToEnd() const {
 
 void DataFrameTab::navigateToRandom() {
     QTableView* view = _ui->dataFrameTable;
-    auto dfModel = dataframeModel();
-    if (dfModel == nullptr) return;
-    size32 rows = dfModel->dataFrame()->rowCount();
+    DataFrameQtModel* dfModel = dataframeModel();
+    const DataFrameQtSortModel* proxy = sortModel();
+    if (dfModel == nullptr || proxy == nullptr) return;
+    const size32 rows = dfModel->dataFrame()->rowCount();
     QAbstractItemModel* model = _ui->dataFrameTable->model();
 
     initScrollTo(view);
@@ -474,11 +487,20 @@ void DataFrameTab::navigateToRandom() {
     size32 randomRow = 0;
     if (rows > MIN_ROWS_IN_DATA) randomRow = randomSize32(rows);
 
-    if (rows - randomRow > MIN_ROWS_IN_DATA) {
+    // randomRow is a source (file) row - with a filter active the proxy can't be indexed by it
+    // (see navigateToMiddle), so jump to the matching row nearest it instead.
+    QModelIndex target;
+    if (proxy->hasFilter()) {
+        target = nearestFilteredRow(dfModel, proxy, randomRow);
+    } else if (rows - randomRow > MIN_ROWS_IN_DATA) {
         ensureRowLoaded(model, randomRow);
-        view->scrollTo(model->index(static_cast<int>(randomRow), 0));
-    } else
+        target = model->index(static_cast<int>(randomRow), 0);
+    } else {
         view->scrollToBottom();
+        return;
+    }
+    if (!target.isValid()) return;  // no rows pass the filter
+    view->scrollTo(target);
 }
 
 void DataFrameTab::navigateUp() const {
@@ -533,10 +555,8 @@ void DataFrameTab::applyQuickFilter(const QString& filter) const {
 
     if (filter.trimmed().isEmpty())
         model->setFilterRegularExpression(QRegularExpression());
-    else {
-        const QRegularExpression regex(filter, QRegularExpression::CaseInsensitiveOption);
-        model->setFilterRegularExpression(regex);
-    }
+    else
+        model->setFilterRegularExpression(filterRegex(filter, _ui->filterText));
 }
 
 void DataFrameTab::applyRowFilter(const QModelIndex& topLeft, const QModelIndex& bottomRight, const QVector<int>& roles) const {
@@ -562,7 +582,7 @@ void DataFrameTab::applyRowFilter(const QModelIndex& topLeft, const QModelIndex&
             if (text.isEmpty())
                 dataModel->setColumnFilter(col, noFilter);
             else
-                dataModel->setColumnFilter(col, QRegularExpression(text, QRegularExpression::CaseInsensitiveOption));
+                dataModel->setColumnFilter(col, filterRegex(text, filterView));
         }
         resizeAllFilterColumns();
     }
