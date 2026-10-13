@@ -4,6 +4,9 @@
 
 namespace dtp {
 
+// POSIX only for now: on Windows (DTP_WINDOWS) the install*() functions are stubs that report
+// failure (installThreadAltStack() returns true) and setCrashReportExePath() is a no-op.
+
 // Human-readable name for a signal number, e.g. "SIGSEGV (Segmentation fault)". Pure/allocation-free,
 // so it's safe to call both from crashHandler() (signal context) and from the relaunched
 // --crash-report process (main.cpp) when formatting the resolved crash entry.

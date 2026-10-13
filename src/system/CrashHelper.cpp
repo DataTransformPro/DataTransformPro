@@ -8,26 +8,15 @@
 #include <string>
 #include <cpptrace/cpptrace.hpp>
 #include <csignal>
+
+#ifndef DTP_WINDOWS
 #include <unistd.h>
 #include <fcntl.h>
 
 extern char** environ;
+#endif
 
 namespace dtp {
-
-namespace {
-char s_crashReportExePath[PATH_MAX] = {};
-char s_rawCrashDumpPath[PATH_MAX] = {};
-
-// Size of the per-thread alternate signal stack installed by installThreadAltStack(). Fixed
-// size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime function call, not a
-// compile-time constant, so it can't size a static array.
-constexpr std::size_t ALT_STACK_SIZE = 64 * 1024;
-}  // namespace
-
-void setCrashReportExePath(const char* path) {
-    std::strncpy(s_crashReportExePath, path, sizeof(s_crashReportExePath) - 1);
-}
 
 const char* getSignalName(int sig) {
     switch (sig) {
@@ -43,15 +32,56 @@ const char* getSignalName(int sig) {
             return "SIGSEGV (Segmentation fault)";
         case SIGTERM:
             return "SIGTERM (Termination)";
+#ifndef DTP_WINDOWS
         case SIGBUS:
             return "SIGBUS (Bus error)";
         case SIGQUIT:
             return "SIGQUIT (Quit)";
         case SIGTRAP:
             return "SIGTRAP (Trace/breakpoint trap)";
+#endif
         default:
             return "Unknown signal";
     }
+}
+
+#ifdef DTP_WINDOWS
+// Not yet implemented on Windows (fork/execve/sigaltstack/pipe are POSIX-only). The stubs
+// report failure so main.cpp logs its existing warnings and falls back to default OS
+// crash/termination handling. A future port could use SetUnhandledExceptionFilter() +
+// CreateProcess() for the --crash-report relaunch.
+void setCrashReportExePath(const char*) {
+}
+
+bool installThreadAltStack() {
+    return true;  // nothing to install; not a failure worth warning about per thread
+}
+
+bool installCrashHandler() {
+    return false;
+}
+
+int installTerminationHandler() {
+    return -1;
+}
+
+void drainTerminationSignal() {
+}
+
+#else
+
+namespace {
+char s_crashReportExePath[PATH_MAX] = {};
+char s_rawCrashDumpPath[PATH_MAX] = {};
+
+// Size of the per-thread alternate signal stack installed by installThreadAltStack(). Fixed
+// size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime function call, not a
+// compile-time constant, so it can't size a static array.
+constexpr std::size_t ALT_STACK_SIZE = 64 * 1024;
+}  // namespace
+
+void setCrashReportExePath(const char* path) {
+    std::strncpy(s_crashReportExePath, path, sizeof(s_crashReportExePath) - 1);
 }
 
 static void crashHandler(int sig) {
@@ -200,5 +230,7 @@ void drainTerminationSignal() {
     while (::read(s_terminationPipe[0], buf, sizeof(buf)) > 0) {
     }
 }
+
+#endif  // DTP_WINDOWS
 
 }  // namespace dtp
