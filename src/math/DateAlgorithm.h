@@ -14,6 +14,7 @@ namespace dtp {
 class DateAlgorithm : public ColumnAlgorithm {
     QDateTime _oldest;
     QDateTime _newest;
+    size64 _invalid = 0;
     size32 _rows = 0;
 
    public:
@@ -28,6 +29,8 @@ class DateAlgorithm : public ColumnAlgorithm {
     const QDateTime& oldest() const;
 
     const QDateTime& newest() const;
+
+    size64 invalid() const;
 
     DateAlgorithm(const DateAlgorithm&) = delete;
 

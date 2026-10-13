@@ -1,6 +1,5 @@
 #include "ReportGenerator.h"
 
-#include <unordered_map>
 
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
@@ -116,15 +115,10 @@ CategoryStatisticsPtr ReportGenerator::categoryStatistics(size64 column) const {
     }
     algorithm.calculate();
 
-    // look percentages up by label - rounding can tie two different counts, so the percentage
-    // order is not guaranteed to match the count order
-    std::unordered_map<std::string_view, double> percentages;
-    for (const StringPercentage& p : algorithm.labelPercentages()) percentages[p.value] = p.count.value_or(0);
-
-    for (const StringCount& c : algorithm.labelCounts()) {
-        stats->labelCounts.push_back(c.count.value_or(0));
-        stats->labels.emplace_back(c.value);
-        stats->labelPercentages.push_back(percentages[c.value]);
+    for (const LabelStatistic& s : algorithm.labelStatistics()) {
+        stats->labelCounts.push_back(s.count);
+        stats->labels.emplace_back(s.label);
+        stats->labelPercentages.push_back(s.percent);
     }
     stats->categories = static_cast<size16>(stats->labels.size());
     return stats;

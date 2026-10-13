@@ -1,6 +1,7 @@
 #ifndef DTP_CATEGORYALGO_H
 #define DTP_CATEGORYALGO_H
 
+#include <string_view>
 #include <vector>
 
 #include "ColumnAlgorithm.h"
@@ -10,13 +11,20 @@
 
 namespace dtp {
 
+// one label's count and percentage, kept together so they can't be mispaired
+struct LabelStatistic {
+    std::string_view label;  // view of the Category-owned label
+    size32 count = 0;
+    double percent = 0.0;
+};
+
 // this is used on a known category column, after its loaded so differs from CategoryConverter
 // count lables
 class CategoryAlgorithm : public ColumnAlgorithm {
     CategoryPtr _category;
     size32 _rows = 0;
     std::unordered_map<std::string_view, size32> _labelCounts;
-    std::unordered_map<std::string_view, double> _labelPercentages;
+    std::vector<LabelStatistic> _labelStatistics;  // built by calculate(), highest count first
 
    public:
     explicit CategoryAlgorithm(const std::string& columnName);
@@ -31,7 +39,8 @@ class CategoryAlgorithm : public ColumnAlgorithm {
 
     std::vector<StringCount> labelCounts() const;
 
-    std::vector<StringPercentage> labelPercentages() const;
+    // count and percentage per label, highest count first (ties broken by label); valid after calculate()
+    const std::vector<LabelStatistic>& labelStatistics() const;
 
     CategoryAlgorithm(const CategoryAlgorithm&) = delete;
 

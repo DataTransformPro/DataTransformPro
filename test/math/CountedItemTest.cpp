@@ -1,6 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <set>
+#include <string>
+#include <type_traits>
 #include <vector>
 
 #include "math/CountedItem.h"
@@ -92,4 +94,18 @@ TEST_CASE("CountedItem instances can be sorted in a std::set", "[CountedItem]") 
 
     // std::set<T> orders by operator< (ascending count, ties by value)
     REQUIRE(ordered == std::vector<std::string_view>{"cherry", "banana", "apple"});
+}
+
+// rule of zero: a user-declared destructor would silently drop the implicit move members
+TEST_CASE("CountedItem is nothrow movable", "[CountedItem]") {
+    STATIC_REQUIRE(std::is_nothrow_move_constructible_v<CountedItem<std::string>>);
+    STATIC_REQUIRE(std::is_nothrow_move_assignable_v<CountedItem<std::string>>);
+    STATIC_REQUIRE(std::is_copy_constructible_v<CountedItem<std::string>>);
+    STATIC_REQUIRE(std::is_copy_assignable_v<CountedItem<std::string>>);
+
+    CountedItem<std::string> source(std::string(64, 'x'), 3);  // long enough to avoid SSO
+    const char* buffer = source.value.data();
+    CountedItem<std::string> moved(std::move(source));
+    REQUIRE(moved.value.data() == buffer);  // heap buffer was stolen, not copied
+    REQUIRE(moved.count == 3u);
 }

@@ -19,7 +19,8 @@ struct CountedItem {
     CountedItem(T val, C n) : value(val), count(n) {
     }
 
-    ~CountedItem() = default;
+    // no user-declared destructor or copy/move members (rule of zero) - declaring any of them
+    // suppresses the implicit move, so CountedItem<std::string> would copy on vector growth/sort
 
     // ties broken by value so ordering is deterministic regardless of the
     // unordered_map iteration order callers build these from

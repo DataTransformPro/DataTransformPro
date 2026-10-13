@@ -11,6 +11,11 @@ DateAlgorithm::DateAlgorithm() : _oldest(LATEST_DATE), _newest(EARLIEST_DATE) {
 }
 
 void DateAlgorithm::process(const QDateTime& date) {
+    // invalid dates should be ignored
+    if (!date.isValid()) {
+        _invalid++;
+        return;
+    }
     if (date > _newest) _newest = date;
     if (date < _oldest) _oldest = date;
     _rows++;
@@ -21,6 +26,10 @@ void DateAlgorithm::calculate() {
 
 size32 DateAlgorithm::rows() const {
     return _rows;
+}
+
+size64 DateAlgorithm::invalid() const {
+    return _invalid;
 }
 
 const QDateTime& DateAlgorithm::oldest() const {

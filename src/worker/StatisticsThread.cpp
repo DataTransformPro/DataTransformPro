@@ -275,16 +275,10 @@ void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
 
         assert(algo.rows() == rows);
         stats->n = rows;
-        const std::vector<StringCount> labelCounts = algo.labelCounts();
-
-        for (auto const& c : labelCounts) {
-            stats->labelCounts.push_back(c.count.value_or(0));
-            stats->labels.push_back(std::string(c.value));
-        }
-
-        std::vector<StringPercentage> labelPercent = algo.labelPercentages();
-        for (auto const& p : labelPercent) {
-            stats->labelPercentages.push_back(p.count.value_or(0));
+        for (const LabelStatistic& s : algo.labelStatistics()) {
+            stats->labels.emplace_back(s.label);
+            stats->labelCounts.push_back(s.count);
+            stats->labelPercentages.push_back(s.percent);
         }
         return true;
     });
