@@ -68,6 +68,8 @@ correct, not just declared:
 - Workspace: `Workspace`, `FileController`
 - Plugins: `PluginLibrary`
 - Statistics: `math/`, `StatisticsThread`
+- Reports: `ReportController`, `ReportGenerator`, `model/Report`
+- Crash handling: `system/CrashHelper`, `main.cpp`
 
 ## Testing Expectations
 
@@ -80,8 +82,10 @@ correct, not just declared:
 
 ## Build
 
-CMake + Qt6 6.11–6.12 (Core, Gui, Widgets, Charts, Test) + nlohmann_json (`find_package`) + spdlog +
-cpptrace + Catch2 + plugin_api (FetchContent). C++20. AUTOMOC/AUTORCC/AUTOUIC on.
+CMake + Qt6 6.11–6.12 (Core, Gui, Widgets, Test) + nlohmann_json (`find_package`) + cpptrace + Catch2 +
+plugin_api (FetchContent). spdlog has no `find_package` — it's picked up from the system include path
+(Homebrew). C++20. AUTOMOC/AUTORCC/AUTOUIC on. Platform macros: `DTP_OSX`/`DTP_WINDOWS`/`DTP_LINUX`;
+`REPO_DIR` = source root (tests use it for fixtures).
 
 ```sh
 ./refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
@@ -95,14 +99,18 @@ Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-
 
 Key targets:
 - `DataTransformPro` — the app.
-- `RunFieldAnalyzerDialog`/`RunPluginDialog`/`RunPreferenceDialog`/`ThreadRunner` — standalone
-  dialog/concurrency harnesses. `RunPluginDialog --samples` shows the sample plugins instead of
-  the real ones.
+- `RunFieldAnalyzerDialog`/`RunPluginDialog`/`RunChoosePluginDialog`/`RunPreferenceDialog`/`ThreadRunner`
+  — standalone dialog/concurrency harnesses (sources in `test/dialog/`). `RunPluginDialog --samples`
+  shows the sample plugins instead of the real ones.
 - `SamplePlugins` — macOS only; builds dummy plugin dylibs into `test/samplePlugins/` (see Sample
-  plugins below). `UnitTests` and `RunPluginDialog` depend on it.
+  plugins below). `UnitTests`, `RunPluginDialog` and `RunChoosePluginDialog` depend on it.
 - `UnitTests` — full Catch2 suite.
 - `Regression` — Qt UI/app regression tests.
 - `PreferenceFileGenerator` — fast-iteration target, skips `PROJECT_SOURCES`.
+- `KDE` — standalone kernel density estimator executable (`test/main_kde.cpp`).
+- `check_include_guards` — runs before `DataTransformPro`; fails unless every header under `src/` uses
+  a `DTP_`-prefixed include guard (`script/check_include_guard.sh`).
+- `coverage` — only with `-DENABLE_COVERAGE=ON`; use `script/run_coverage.sh`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests
@@ -145,16 +153,30 @@ cmake --build . --target UnitTests -- -j4
     `InputMapping`/`InputConversion` (raw CSV column → typed `DataFrame` column mapping).
   - `Workspace` — owns loaded `DataFrame`s/`FileGroup`s, persists as JSON, tracks preferences/loaders.
   - `UserPreference`/`UserPreferenceList` — see Preferences hierarchy below.
-  - `ApplicationConfiguration`, `FileGroup`, `SingleReport`.
-- `controller/` — `FileController` (open/load orchestration), `DelimiterAnalyzer`.
+  - `ApplicationConfiguration`, `FileGroup`, `SingleReport`, `Theme`/`DefaultTheme`.
+  - `Report` — free functions over `TextDocumentPtr` (`std::shared_ptr<QTextDocument>`): report id /
+    source-dataframe id stored on the document, JSON `saveReport`/`loadReport`.
+    `ReportCreatedMessage` (pub-sub), `SampleFileReport` (sample `api::FileReport` for plugin previews).
+- `controller/` — `FileController` (open/load orchestration, owns the `Workspace`), `GroupController`
+  (`FileGroup` create/rename/delete/membership), `ReportController` (report plugin selection and
+  generation), `DelimiterAnalyzer`. `WorkspaceTree` delegates logic to these controllers; group/report
+  controllers read the workspace via `FileController`.
 - `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`.
-- `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`),
-  models (`qt/model/`: `DataFrameQtModel`, `FilterQtModel`, `MemoryMapModel`,
-  `IndexedMapQtModel`), UI helpers (`qt/tree/`, `qt/tab/`, `qt/chart/`, `qt/stats/`).
+- `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`,
+  `PluginDialog`, `ChoosePluginDialog`, `ThemeDialog`, `DataFrameTab`), `ErrorDialog` (free
+  `showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog` that also log), models
+  (`qt/model/`: `DataFrameQtModel`, `DataFrameQtSortModel`, `FilterQtModel`, `MemoryMapModel`),
+  UI helpers (`qt/tree/`, `qt/tab/` (`TabUtil` find/select tab by name or id), `qt/stats/`,
+  `qt/widget/` (`ComboHelper`), `qt/algorithm/` (`QtHash` — hash of a `QTextDocument`)).
 - `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =
   `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
   Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
   the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
+- `system/` — `CrashHelper`: fatal-signal handler + per-thread alt stack (call
+  `installThreadAltStack()` at the start of every `QThread::run()`), relaunches the exe with
+  `--crash-report` to show a crash dialog, SIGINT/SIGTERM → clean Qt quit via self-pipe. POSIX only:
+  under `DTP_WINDOWS` the functions are stubs that report failure, so `main.cpp` falls back to default
+  OS handling.
 - `app/` — `DataTransformPro` main window.
 
 ### Cross-cutting patterns
@@ -195,6 +217,12 @@ cmake --build . --target UnitTests -- -j4
   building dir's flags: ones from `build-debug` (ASan) only load into ASan hosts — rebuild
   `SamplePlugins` from the matching build dir. Tests load them via
   `PluginLibrary(REPO_DIR "/test/samplePlugins")`.
+
+- **Reports**: `WorkspaceTree` → `ReportController::generateReport(dataFrameId)` → `ChoosePluginDialog`
+  (lists `ReportPluginInterface` plugins) → `ReportGenerator` builds an `api::FileReport` from column
+  statistics → plugin renders into a parentless `QTextDocument` → `ReportCreatedMessage` published;
+  `Workspace` (stores/persists reports keyed by report id) and `WorkspaceTree` (adds a report node)
+  subscribe. Each report gets a new id, so one tab per report.
 
 ### Preferences hierarchy
 
