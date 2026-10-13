@@ -1,4 +1,7 @@
 #include "MeanAlgorithm.h"
+
+#include <cmath>
+
 #include "Math.h"
 
 namespace dtp {
@@ -6,7 +9,10 @@ namespace dtp {
 MeanAlgorithm::~MeanAlgorithm() {
 }
 
+// NaN (from_chars accepts "nan") would poison the running sum, so it is skipped like MedianAlgorithm
 void MeanAlgorithm::process(double v) {
+    if (std::isnan(v)) return;
+
     _sum += v;
     _n++;
 }

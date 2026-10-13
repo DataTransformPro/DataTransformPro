@@ -7,7 +7,7 @@ namespace dtp {
 
 class MinAlgorithm : public ReduceAlgorithm {
     double _min = DTP_DOUBLE_MAX;
-    size32 _n = 0;
+    size64 _n = 0;
 
    public:
     MinAlgorithm() = default;
@@ -15,8 +15,11 @@ class MinAlgorithm : public ReduceAlgorithm {
     ~MinAlgorithm() override;
 
     MinAlgorithm(const MinAlgorithm&) = delete;
+
     MinAlgorithm(MinAlgorithm&&) = delete;
+
     MinAlgorithm& operator=(const MinAlgorithm&) = delete;
+
     MinAlgorithm& operator=(MinAlgorithm&&) = delete;
 
     void process(double v) override;

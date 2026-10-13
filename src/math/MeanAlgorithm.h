@@ -6,7 +6,7 @@
 namespace dtp {
 
 class MeanAlgorithm : public ReduceAlgorithm {
-    size32 _n = 0;
+    size64 _n = 0;
     double _sum = 0.0;
     double _mean = DTP_DOUBLE_UNDEFINED;
 

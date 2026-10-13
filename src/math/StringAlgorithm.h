@@ -17,7 +17,7 @@ class StringAlgorithm : public ColumnAlgorithm {
     size32 _shortest = DTP_INTEGER_MAX;
     size32 _longest = 0;
     size32 _emptyCount = 0;
-    size32 _rows = 0;
+    size64 _rows = 0;
     size32 _maxCommonValues = STRING_ALGO_MAX_COMMON_VALUES;
 
     // owning std::string keys - process() only borrows its argument, callers may pass a
@@ -32,26 +32,16 @@ class StringAlgorithm : public ColumnAlgorithm {
 
     void process(std::string_view val);
 
-    size32 shortest() const {
-        return _shortest;
-    }
+    size32 shortest() const;
 
-    size32 longest() const {
-        return _longest;
-    }
+    size32 longest() const;
 
-    void setRows(size32 rows) {
-        _rows = rows;
-    }
+    void setRows(size64 rows);
 
-    size32 emptyCount() const {
-        return _emptyCount;
-    }
+    size32 emptyCount() const;
 
     // highest count first - descending order
-    const std::vector<CountedItem<std::string>>& commonValues() const {
-        return _commonValues;
-    }
+    const std::vector<CountedItem<std::string>>& commonValues() const;
 
     void calculate() override;
 };

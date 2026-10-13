@@ -43,3 +43,32 @@ void StringAlgorithm::calculate() {
 }
 
 }  // namespace dtp
+
+namespace dtp {
+
+size32 StringAlgorithm::shortest() const
+{
+    return _shortest;
+}
+
+size32 StringAlgorithm::longest() const
+{
+    return _longest;
+}
+
+void StringAlgorithm::setRows(size64 rows)
+{
+    _rows = rows;
+}
+
+size32 StringAlgorithm::emptyCount() const
+{
+    return _emptyCount;
+}
+
+const std::vector<CountedItem<std::string>>& StringAlgorithm::commonValues() const
+{
+    return _commonValues;
+}
+
+}  // namespace dtp

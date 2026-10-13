@@ -11,7 +11,7 @@ namespace dtp {
 
 class VectorAlgorithm : public ColumnAlgorithm {
    public:
-    virtual ~VectorAlgorithm() = default;
+    ~VectorAlgorithm() override = default;
 
     virtual void process(double v) = 0;
 

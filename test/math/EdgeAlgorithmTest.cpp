@@ -138,6 +138,19 @@ TEST_CASE("Sum - single zero", "[SumAlgorithm]") {
     REQUIRE(0 == algo.result());
 }
 
+TEST_CASE("Sum - skips NaN", "[SumAlgorithm]") {
+    SumAlgorithm algo;
+
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    REQUIRE_FALSE(algo.valid());
+
+    algo.process(1.5);
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    algo.process(2.5);
+    REQUIRE(algo.valid());
+    REQUIRE(4.0 == algo.result());
+}
+
 TEST_CASE("Mean - single zero", "[MeanAlgorithm]") {
     MeanAlgorithm algo;
 
@@ -155,6 +168,21 @@ TEST_CASE("Mean - valid when the computed mean is +Infinity", "[MeanAlgorithm]")
 
     REQUIRE(algo.valid());
     REQUIRE(algo.result() == std::numeric_limits<double>::infinity());
+}
+
+TEST_CASE("Mean - skips NaN", "[MeanAlgorithm]") {
+    MeanAlgorithm algo;
+
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    algo.calculate();
+    REQUIRE_FALSE(algo.valid());
+
+    algo.process(1.0);
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    algo.process(3.0);
+    algo.calculate();
+    REQUIRE(algo.valid());
+    REQUIRE(2.0 == algo.result());
 }
 
 TEST_CASE("Median - single zero", "[MedianAlgorithm]") {

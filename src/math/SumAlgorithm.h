@@ -6,7 +6,7 @@
 namespace dtp {
 
 class SumAlgorithm : public ReduceAlgorithm {
-    size32 _n = 0;
+    size64 _n = 0;
     double _sum = 0.0;
 
    public:
@@ -15,8 +15,11 @@ class SumAlgorithm : public ReduceAlgorithm {
     ~SumAlgorithm() override;
 
     SumAlgorithm(const SumAlgorithm&) = delete;
+
     SumAlgorithm(SumAlgorithm&&) = delete;
+
     SumAlgorithm& operator=(const SumAlgorithm&) = delete;
+
     SumAlgorithm& operator=(SumAlgorithm&&) = delete;
 
     void process(double v) override;

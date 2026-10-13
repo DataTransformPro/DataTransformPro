@@ -8,7 +8,7 @@ namespace dtp {
 
 class MaxAlgorithm : public ReduceAlgorithm {
     double _max = DTP_DOUBLE_NEG_INFINITY;
-    size32 _n = 0;
+    size64 _n = 0;
 
    public:
     MaxAlgorithm() = default;
@@ -16,8 +16,11 @@ class MaxAlgorithm : public ReduceAlgorithm {
     ~MaxAlgorithm() override;
 
     MaxAlgorithm(const MaxAlgorithm&) = delete;
+
     MaxAlgorithm(MaxAlgorithm&&) = delete;
+
     MaxAlgorithm& operator=(const MaxAlgorithm&) = delete;
+
     MaxAlgorithm& operator=(MaxAlgorithm&&) = delete;
 
     void process(double v) override;
