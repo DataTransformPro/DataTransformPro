@@ -74,7 +74,6 @@ bool DateParser::parse(std::string_view data) {
     if (data.size() == 8 || data.size() == 6) {
         // ensure all chars in string are digits as other things like 1p35.43 is parsed as an integer
         if (strutil::parseNumber<int>(data)) return processNumericOnlyDate(data);
-        return false;
     }
     if (data.size() >= 19) {
         if (tryFullTimestamps(data)) return true;
@@ -122,9 +121,9 @@ bool DateParser::tryFullTimestamps(std::string_view data) {
         const std::string_view::size_type plusPos = data.find('+');
         const std::string_view::size_type minusPos = data.find('-', 10);
         if (plusPos != std::string_view::npos || minusPos != std::string_view::npos) {
-            // Has timezone offset like +01:00 or -05:00 - the sign is a literal in the Qt
-            // format string, so it must match the sign actually present in the data
-            format += (plusPos != std::string_view::npos) ? "+HH:mm" : "-HH:mm";
+            // Has timezone offset like +01:00 or -05:00 - "ttt" is Qt's +hh:mm offset specifier
+            // (covers both signs); "HH:mm" here would re-read the offset as a second time field
+            format += "ttt";
         } else if (data.back() == 'Z') {
             format += "Z";
         }

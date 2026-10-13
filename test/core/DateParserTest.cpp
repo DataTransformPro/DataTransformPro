@@ -5,6 +5,15 @@
 
 using namespace dtp;
 
+namespace {
+// a guessed format is only useful if it parses the value it was guessed from - feed it back
+// through the user-format path (easyParse) the same way a saved format is applied later
+bool roundTrips(const std::string& format, std::string_view data) {
+    DateParser parser(format);
+    return parser.parse(data);
+}
+}  // namespace
+
 TEST_CASE("special date - length 8", "[DateParser]") {
     DateParser parser;
 
@@ -79,6 +88,17 @@ TEST_CASE("guess date MM/dd/yyyy same", "[DateParser]") {
     REQUIRE(true == isDate);
 }
 
+TEST_CASE("short dates which are not all numeric", "[DateParser]") {
+    DateParser parser;
+
+    bool isDate = parser.parse("1/2/2024");
+    const std::vector<std::string> formats = parser.dateFormats();
+    REQUIRE(1 == formats.size());
+    REQUIRE(std::string("dd/MM/yyyy") == formats.front());
+    REQUIRE(true == isDate);
+}
+
+
 TEST_CASE("just year", "[DateParser]") {
     DateParser parser;
 
@@ -115,8 +135,9 @@ TEST_CASE("ISO Date with ms", "[DateParser]") {
     bool isDate = parser.parse("2025-12-26T10:30:00.123+01:00");
     const std::vector<std::string> formats = parser.dateFormats();
     REQUIRE(1 == formats.size());
-    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzz+HH:mm") == formats.front());
+    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzzttt") == formats.front());
     REQUIRE(true == isDate);
+    REQUIRE(roundTrips(formats.front(), "2025-12-26T10:30:00.123+01:00"));
 }
 
 TEST_CASE("ISO Date with ms and negative UTC offset", "[DateParser]") {
@@ -125,8 +146,20 @@ TEST_CASE("ISO Date with ms and negative UTC offset", "[DateParser]") {
     bool isDate = parser.parse("2025-12-26T10:30:00.123-05:00");
     const std::vector<std::string> formats = parser.dateFormats();
     REQUIRE(1 == formats.size());
-    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzz-HH:mm") == formats.front());
+    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzzttt") == formats.front());
     REQUIRE(true == isDate);
+    REQUIRE(roundTrips(formats.front(), "2025-12-26T10:30:00.123-05:00"));
+}
+
+TEST_CASE("ISO Date with UTC offset and no ms", "[DateParser]") {
+    DateParser parser;
+
+    bool isDate = parser.parse("2025-12-26T10:30:00+05:30");
+    const std::vector<std::string> formats = parser.dateFormats();
+    REQUIRE(1 == formats.size());
+    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ssttt") == formats.front());
+    REQUIRE(true == isDate);
+    REQUIRE(roundTrips(formats.front(), "2025-12-26T10:30:00+05:30"));
 }
 
 // '#' is neither a digit, a letter, nor one of the recognised separators ('/', '-', ':').
@@ -176,8 +209,9 @@ TEST_CASE("Confirm reset clears state", "[DateParser]") {
     bool isDate = parser.parse("2025-12-26T10:30:00.123+01:00");
     const std::vector<std::string> formats = parser.dateFormats();
     REQUIRE(1 == formats.size());
-    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzz+HH:mm") == formats.front());
+    REQUIRE(std::string("yyyy-MM-ddTHH:mm:ss.zzzttt") == formats.front());
     REQUIRE(true == isDate);
+    REQUIRE(roundTrips(formats.front(), "2025-12-26T10:30:00.123+01:00"));
 
     parser.reset();
 
