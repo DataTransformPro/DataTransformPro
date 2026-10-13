@@ -26,7 +26,16 @@ std::string getSystemDateFormat() {
     return format.toStdString();
 }
 
-DateParser::DateParser(std::string_view userFormat) : _userFormat(QString::fromUtf8(userFormat.data(), static_cast<qsizetype>(userFormat.size()))) {
+// true if the locale's short date format puts the day before the month, e.g. "d/M/yy" (en_AU) vs "M/d/yy" (en_US)
+static bool isDayFirst(const QLocale& locale) {
+    const QString format = locale.dateFormat(QLocale::ShortFormat);
+    const qsizetype day = format.indexOf('d');
+    const qsizetype month = format.indexOf('M');
+    return day >= 0 && month >= 0 && day < month;
+}
+
+DateParser::DateParser(std::string_view userFormat, const QLocale& locale)
+    : _userFormat(QString::fromUtf8(userFormat.data(), static_cast<qsizetype>(userFormat.size()))), _dayFirst(isDayFirst(locale)) {
 }
 
 const std::vector<std::string>& DateParser::dateFormats() const {
@@ -158,7 +167,7 @@ bool DateParser::guessFormat() {
     return true;
 }
 
-bool DateParser::isFragment(const std::string& data, std::vector<DateFragment>& fragments) {
+bool DateParser::isFragment(const std::string& data, std::vector<DateFragment>& fragments) const {
     const std::optional<int> parsed = strutil::parseNumber<int>(data);
     if (!parsed) {
         fragments.clear();
@@ -167,10 +176,10 @@ bool DateParser::isFragment(const std::string& data, std::vector<DateFragment>& 
     const int n = *parsed;
     switch (data.size()) {
         case 1: {
-            if (fragments.empty())
-                fragments.push_back(DateFragment::Day);  // guess
-            else if (fragments.back() == DateFragment::Year)
-                fragments.push_back(DateFragment::Day);
+            if (fragments.empty())  // always <= 12, so day or month - the locale decides
+                fragments.push_back(_dayFirst ? DateFragment::Day : DateFragment::Month);
+            else if (fragments.back() == DateFragment::Year)  // year first is ISO order: yyyy/M/d
+                fragments.push_back(DateFragment::Month);
             else if (fragments.back() == DateFragment::Day)
                 fragments.push_back(DateFragment::Month);
             else if (fragments.back() == DateFragment::Month)
@@ -179,7 +188,8 @@ bool DateParser::isFragment(const std::string& data, std::vector<DateFragment>& 
         }
         case 2: {
             if (fragments.empty()) {
-                if (n > 12)
+                // <= 12 could be day or month - the locale decides
+                if (n > 12 || _dayFirst)
                     fragments.push_back(DateFragment::Day);
                 else
                     fragments.push_back(DateFragment::Month);

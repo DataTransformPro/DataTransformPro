@@ -79,7 +79,7 @@ TEST_CASE("guess date dd/MM/yyyy", "[DateParser]") {
 }
 
 TEST_CASE("guess date MM/dd/yyyy same", "[DateParser]") {
-    DateParser parser;
+    DateParser parser("", QLocale(QLocale::English, QLocale::UnitedStates));
 
     bool isDate = parser.parse("12/09/2025");
     const std::vector<std::string> formats = parser.dateFormats();
@@ -89,13 +89,50 @@ TEST_CASE("guess date MM/dd/yyyy same", "[DateParser]") {
 }
 
 TEST_CASE("short dates which are not all numeric", "[DateParser]") {
-    DateParser parser;
+    DateParser parser("", QLocale(QLocale::English, QLocale::Australia));
 
     bool isDate = parser.parse("1/2/2024");
     const std::vector<std::string> formats = parser.dateFormats();
     REQUIRE(1 == formats.size());
     REQUIRE(std::string("dd/MM/yyyy") == formats.front());
     REQUIRE(true == isDate);
+}
+
+TEST_CASE("ambiguous leading token - padded and unpadded agree for day-first locale", "[DateParser]") {
+    const QLocale locale(QLocale::English, QLocale::Australia);
+    for (const char* value : {"1/02/2024", "01/2/2024", "01/02/2024", "1/2/2024"}) {
+        DateParser parser("", locale);
+        INFO(value);
+        REQUIRE(true == parser.parse(value));
+        REQUIRE(std::string("dd/MM/yyyy") == parser.dateFormat());
+    }
+}
+
+TEST_CASE("ambiguous leading token - padded and unpadded agree for month-first locale", "[DateParser]") {
+    const QLocale locale(QLocale::English, QLocale::UnitedStates);
+    for (const char* value : {"1/02/2024", "01/2/2024", "01/02/2024", "1/2/2024"}) {
+        DateParser parser("", locale);
+        INFO(value);
+        REQUIRE(true == parser.parse(value));
+        REQUIRE(std::string("MM/dd/yyyy") == parser.dateFormat());
+    }
+}
+
+TEST_CASE("year first - padded and unpadded agree whatever the locale", "[DateParser]") {
+    for (const QLocale& locale : {QLocale(QLocale::English, QLocale::Australia), QLocale(QLocale::English, QLocale::UnitedStates)}) {
+        for (const char* value : {"2024/1/05", "2024/01/5", "2024/01/05", "2024/1/5"}) {
+            DateParser parser("", locale);
+            INFO(value);
+            REQUIRE(true == parser.parse(value));
+            REQUIRE(std::string("yyyy/MM/dd") == parser.dateFormat());
+        }
+    }
+}
+
+TEST_CASE("leading token > 12 is a day whatever the locale", "[DateParser]") {
+    DateParser parser("", QLocale(QLocale::English, QLocale::UnitedStates));
+    REQUIRE(true == parser.parse("13/2/2024"));
+    REQUIRE(std::string("dd/MM/yyyy") == parser.dateFormat());
 }
 
 

@@ -1,5 +1,6 @@
 #ifndef DTP_DATEPARSER_H
 #define DTP_DATEPARSER_H
+#include <QLocale>
 #include <QString>
 #include <memory>
 #include <string>
@@ -23,9 +24,10 @@ class DateParser {
     std::string _token;
     DateParserState _state = DateParserState::Start;
     QString _userFormat = "";  // users choice
+    bool _dayFirst = false;    // locale writes day before month - resolves ambiguous leading tokens
 
    public:
-    explicit DateParser(std::string_view userFormat = "");
+    explicit DateParser(std::string_view userFormat = "", const QLocale& locale = QLocale());
 
     ~DateParser() = default;
 
@@ -49,7 +51,7 @@ class DateParser {
 
     bool guessFormat();
 
-    static bool isFragment(const std::string& data, std::vector<DateFragment>& fragments);
+    bool isFragment(const std::string& data, std::vector<DateFragment>& fragments) const;
 
     void buildFormatString(const std::vector<DateFragment>& fragments);
 
