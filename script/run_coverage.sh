@@ -33,8 +33,7 @@ cd "${BUILD_DIR}"
 cmake "${ROOT}" \
     -DENABLE_COVERAGE=ON \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DCOVERAGE_EXCLUDE_FILES="${COVERAGE_EXCLUDE_FILES}" \
-    -DQt6Charts_DIR=/opt/homebrew/Cellar/qtcharts/6.11.1/lib/cmake/Qt6Charts
+    -DCOVERAGE_EXCLUDE_FILES="${COVERAGE_EXCLUDE_FILES}"
 
 cmake --build . --target coverage -- -j4
 
