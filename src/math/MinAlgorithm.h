@@ -6,7 +6,7 @@
 namespace dtp {
 
 class MinAlgorithm : public ReduceAlgorithm {
-    double _min = DTP_DOUBLE_MAX;
+    double _min = DTP_DOUBLE_POS_INFINITY;
     size64 _n = 0;
 
    public:
