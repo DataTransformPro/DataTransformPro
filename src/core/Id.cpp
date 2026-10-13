@@ -14,9 +14,9 @@ namespace dtp {
 static auto logger = spdlog::basic_logger_mt("Id", LOG_FILE());
 
 Id generateId(const char* prefix, unsigned randseed) {
+    if (randseed > 0) seedRandom(randseed);
     if (prefix == nullptr || *prefix == '\0') return std::to_string(randomSize32(DTP_SIZE32_MAX));
 
-    if (randseed > 0) seedRandom(randseed);
     const auto suffix = randomSize32(DTP_SIZE32_MAX);
     return std::string(prefix) + "-" + std::to_string(suffix);
 }
