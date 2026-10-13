@@ -16,7 +16,7 @@ struct CountedItem {
     CountedItem() : value{}, count(std::nullopt) {
     }
 
-    CountedItem(T val, C n) : value(val), count(n) {
+    CountedItem(T val, C n) : value(std::move(val)), count(n) {
     }
 
     // no user-declared destructor or copy/move members (rule of zero) - declaring any of them
