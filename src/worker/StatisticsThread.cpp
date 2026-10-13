@@ -239,8 +239,11 @@ void StatisticsThread::runDate() {
         dateAlgorithm.calculate();  // find top values
 
         stats->n = rows;
-        stats->oldestDate = dateAlgorithm.oldest();
-        stats->newestDate = dateAlgorithm.newest();
+        // oldest/newest stay invalid when the column has no valid dates
+        if (dateAlgorithm.valid()) {
+            stats->oldestDate = dateAlgorithm.oldest();
+            stats->newestDate = dateAlgorithm.newest();
+        }
         return true;
     });
 }

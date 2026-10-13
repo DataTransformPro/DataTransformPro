@@ -166,7 +166,7 @@ DateStatisticsPtr ReportGenerator::dateStatistics(size64 column) const {
     algorithm.calculate();
 
     // oldest/newest stay invalid when the column has no valid dates
-    if (algorithm.rows() > 0) {
+    if (algorithm.valid()) {
         stats->oldestDate = algorithm.oldest();
         stats->newestDate = algorithm.newest();
     }

@@ -21,6 +21,21 @@ TEST_CASE("DateAlgorithm - basic", "[DateAlgorithm]") {
     algo.calculate();
 
     REQUIRE(algo.rows() == 3);
+    REQUIRE(algo.valid());
     REQUIRE(algo.oldest() == lastWeek);
     REQUIRE(algo.newest() == now);
+}
+
+TEST_CASE("DateAlgorithm - no valid dates", "[DateAlgorithm]") {
+    DateAlgorithm algo;
+    REQUIRE_FALSE(algo.valid());
+
+    algo.process(QDateTime());
+    algo.calculate();
+
+    REQUIRE(algo.rows() == 0);
+    REQUIRE(algo.invalidCount() == 1);
+    REQUIRE_FALSE(algo.valid());
+    REQUIRE_FALSE(algo.oldest().isValid());
+    REQUIRE_FALSE(algo.newest().isValid());
 }

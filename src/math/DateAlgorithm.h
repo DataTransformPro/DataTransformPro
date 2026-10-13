@@ -26,11 +26,14 @@ class DateAlgorithm : public ColumnAlgorithm {
 
     size32 rows() const;
 
+    // false until at least one valid date is processed; oldest()/newest() are invalid QDateTimes until then
+    bool valid() const;
+
     const QDateTime& oldest() const;
 
     const QDateTime& newest() const;
 
-    size64 invalid() const;
+    size64 invalidCount() const;
 
     DateAlgorithm(const DateAlgorithm&) = delete;
 
