@@ -6,17 +6,9 @@
 #include <unordered_map>
 
 #include "core/Global.h"
+#include "math/Hash.h"
 
 namespace dtp {
-
-// lets the label map be searched with a std::string_view without building a std::string
-struct TransparentStringHash {
-    using is_transparent = void;
-
-    size_t operator()(std::string_view s) const {
-        return std::hash<std::string_view>{}(s);
-    }
-};
 
 /**
  * Models categorical variables

@@ -13,9 +13,13 @@ void StringAlgorithm::process(std::string_view val) {
     if (n > _longest) _longest = n;
     if (n == 0) _emptyCount++;
 
-    // find commonest strings - materialize an owning copy since val may point into a
-    // short-lived caller buffer that won't outlive this StringAlgorithm instance
-    _valueCount[std::string(val)]++;
+    // find commonest strings - look up by view first; only materialize an owning copy on a
+    // miss, since val may point into a short-lived caller buffer that won't outlive this instance
+    if (auto it = _valueCount.find(val); it != _valueCount.end()) {
+        it->second++;
+        return;
+    }
+    _valueCount.emplace(std::string(val), 1);
 }
 
 void StringAlgorithm::calculate() {

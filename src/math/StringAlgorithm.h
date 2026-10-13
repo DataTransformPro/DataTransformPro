@@ -6,6 +6,7 @@
 
 #include "ColumnAlgorithm.h"
 #include "CountedItem.h"
+#include "Hash.h"
 #include "Math.h"
 #include "core/Global.h"
 
@@ -21,8 +22,9 @@ class StringAlgorithm : public ColumnAlgorithm {
     size32 _maxCommonValues = STRING_ALGO_MAX_COMMON_VALUES;
 
     // owning std::string keys - process() only borrows its argument, callers may pass a
-    // view into a short-lived buffer, so the count map must not retain the view itself
-    std::unordered_map<std::string, size32> _valueCount;
+    // view into a short-lived buffer, so the count map must not retain the view itself.
+    // transparent hash lets process() look up by std::string_view without allocating
+    std::unordered_map<std::string, size32, TransparentStringHash, std::equal_to<>> _valueCount;
     std::vector<CountedItem<std::string>> _commonValues;
 
    public:
