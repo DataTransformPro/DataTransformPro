@@ -217,7 +217,21 @@ QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QSt
         });
         QString savedValue = QString::fromStdString(pref->value());
         if (savedValue == "\t") savedValue = TAB_DESCRIPTION;  // inverse of the commit-time mapping
-        int item = combo->findText(savedValue, Qt::MatchContains);
+        // match the stored value exactly - a substring match on the label would pick e.g.
+        // "Date (dd-MM-yyyy)" for "dd-MM-yy", and accept() would then overwrite the saved value
+        int item = -1;
+        for (int i = 0; i < combo->count(); ++i) {
+            if (combo->itemData(i).value<DisplayValue>().value == savedValue) {
+                item = i;
+                break;
+            }
+        }
+        // a saved value that isn't listed is kept as a custom entry rather than replaced
+        if (item == -1 && !savedValue.isEmpty()) {
+            const auto dv = DisplayValue("Custom", savedValue, true);
+            combo->addItem(dv.toString(), QVariant::fromValue(dv));
+            item = combo->count() - 1;
+        }
         combo->setCurrentIndex(item != -1 ? item : 0);
 
         // constrain width to the longest item so the combo doesn't stretch across the row
