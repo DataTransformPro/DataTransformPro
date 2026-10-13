@@ -30,8 +30,6 @@ class ThreadController : public QObject {
 
     void killWorker() const;
 
-    void wait() const;
-
    public slots:
 
     void handleResults() const;

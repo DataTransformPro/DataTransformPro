@@ -42,7 +42,9 @@ TEST_CASE("UserPreferenceList - merge local override", "[UserPreferenceList]") {
     UserPreferencePtr pref = local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM);
     REQUIRE(pref->value() == ",");
 
-    REQUIRE_NOTHROW(local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES));
+    UserPreferencePtr stripQuotes = local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES);
+    REQUIRE(stripQuotes != nullptr);
+    REQUIRE(stripQuotes->value() == "true");
 }
 
 TEST_CASE("UserPreferenceList - merge global override", "[UserPreferenceList]") {
@@ -56,7 +58,9 @@ TEST_CASE("UserPreferenceList - merge global override", "[UserPreferenceList]") 
     UserPreferencePtr pref = local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM);
     REQUIRE(pref->value() == "|");  // global value
 
-    REQUIRE_NOTHROW(local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES));
+    UserPreferencePtr stripQuotes = local->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES);
+    REQUIRE(stripQuotes != nullptr);
+    REQUIRE(stripQuotes->value() == "true");
 }
 
 TEST_CASE("UserPreferenceList - update preference", "[UserPreferenceList]") {

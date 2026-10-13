@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "helper/LoadHelper.h"
 #include "helper/PreferenceHelper.h"
+#include "helper/ScopedFileCleanup.h"
 
 #include <thread>
 #include <chrono>
@@ -108,8 +109,10 @@ TEST_CASE("NumericRowVisitor - multi-pass median of large 64-bit integers", "[Vi
     constexpr std::int64_t BASE = 5'000'000'000;
     constexpr size64 ROWS = MedianAlgorithm::BUFFER_LIMIT * 2 + 1;
     const std::filesystem::path path = std::filesystem::path("temp") / "numeric_row_visitor_large.csv";
+    const ScopedFileCleanup cleanup{path};
     {
         std::ofstream out(path);
+        REQUIRE(out);
         out << "id\n";
         for (size64 i = 0; i < ROWS; i++) out << BASE + static_cast<std::int64_t>(i) << "\n";
     }

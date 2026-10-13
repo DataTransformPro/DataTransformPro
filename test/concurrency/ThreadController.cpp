@@ -62,21 +62,8 @@ ThreadController::~ThreadController() {
         logger->info("ThreadController thread - destroy OK");
 }
 
-void ThreadController::wait() const {
-    if (!_workerThread) return;
-
-    _workerThread->quit();
-    size16 retry = 20;
-    // the thread can delete itself mid-loop once it shuts down, so re-check the QPointer
-    while (_workerThread && _workerThread->isRunning() && --retry > 0) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    }
-    // No deleteLater() here: the thread's lifetime is already owned by the finished->deleteLater
-    // connection wired up in the ctor. Scheduling it a second time from here would also risk
-    // destroying a thread that is still running, if the retry loop above timed out - the very
-    // hazard the destructor deliberately leaks the thread to avoid.
-}
-
+// Non-blocking: completion is signal-driven (Worker::finished -> handleResults/quit, wired in the
+// ctor). The only bounded join is the QThread::wait() in the destructor at shutdown.
 void ThreadController::spawnWorker() const {
     if (_workerThread) _workerThread->start();
 }

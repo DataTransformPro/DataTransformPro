@@ -8,6 +8,7 @@
 #include <string>
 
 #include "core/Preference.h"
+#include "helper/ScopedFileCleanup.h"
 #include "model/dataframe/MemoryMap.h"
 
 using namespace dtp;
@@ -493,6 +494,7 @@ TEST_CASE("loadFile with short rows uses a sparse index and still finds every ro
 // field may span lines. Short rows force a sparse index; every 7th row has an embedded newline.
 TEST_CASE("sparse index skips rows containing quoted newlines correctly", "[MemoryMap][stride][quotes]") {
     const std::filesystem::path path = std::filesystem::path("temp") / "memorymap_stride_newlines.csv";
+    const ScopedFileCleanup cleanup{path};
     constexpr size64 ROWS = 150;
     {
         std::ofstream out(path, std::ios::binary);
@@ -516,6 +518,7 @@ TEST_CASE("sparse index skips rows containing quoted newlines correctly", "[Memo
 
 TEST_CASE("loadFile with wide rows indexes every row", "[MemoryMap][loadFile][stride]") {
     const std::filesystem::path path = std::filesystem::path("temp") / "memorymap_stride_wide.csv";
+    const ScopedFileCleanup cleanup{path};
     constexpr size64 ROWS = 120;
     const std::string wide(600, 'w');
     {

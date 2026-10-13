@@ -259,7 +259,7 @@ TEST_CASE("toLower - mutates in place", "[Str Util]") {
 }
 
 TEST_CASE("toLower - const overload leaves original untouched", "[Str Util]") {
-    constexpr std::string s = "HeLLo WoRLD";
+    const std::string s = "HeLLo WoRLD";
     std::string result = strutil::toLower(s);
     REQUIRE(result == "hello world");
     REQUIRE(s == "HeLLo WoRLD");

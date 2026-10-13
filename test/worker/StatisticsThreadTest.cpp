@@ -4,6 +4,7 @@
 #include <thread>
 #include <chrono>
 #include "core/Preference.h"
+#include "helper/LoadHelper.h"
 #include "model/dataframe/DataFrameLoader.h"
 #include "worker/StatisticsThread.h"
 
@@ -11,29 +12,6 @@
 
 using namespace dtp;
 
-static UserPreferenceListPtr stripQuotesPref() {
-    UserPreferenceListPtr prefList = std::make_shared<UserPreferenceList>();
-
-    UserPreferencePtr pref =
-        std::make_shared<UserPreference>(PREF_FIELD_STRIP_QUOTES, PREF_CAT_DATA_PROCESS, "strip quotes from data", UserPreferenceType::Boolean);
-    pref->setValue(true);
-    prefList->addPreference(pref);
-
-    UserPreferencePtr pref2 = std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "field delimiter", UserPreferenceType::Factor);
-    pref2->setValue(",");
-    prefList->addPreference(pref2);
-    return prefList;
-}
-
-// name,age,value
-static DataFrameMetadataPtr smallFileMetadata() {
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-    meta->setColumnType(0, characterColumn);
-    meta->setColumnType(1, integerColumn);
-    meta->setColumnType(2, realColumn);
-    return meta;
-}
 // name,age,value
 static DataFrameMetadataPtr categoryFileMetadata() {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
@@ -50,7 +28,8 @@ static DataFramePtr loadTestCsv(const char* name, const DataFrameMetadataPtr& me
     DataFrameLoader dfl(path, meta, prefList, input);
     dfl.spawn(NO_ID);
 
-    while (!dfl.hasCompleted()) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    waitForLoad(dfl);
+    REQUIRE(!dfl.loadFailed());
 
     return dfl.dataFrame();
 }

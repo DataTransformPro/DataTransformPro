@@ -16,7 +16,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 
 void MainWindow::spawnWorker() {
     _controller.spawnWorker();
-    _controller.wait();
 }
 
 void MainWindow::killWorker() {
