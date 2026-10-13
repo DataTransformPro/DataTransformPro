@@ -38,6 +38,7 @@ class DelimiterAnalyzer {
 
     void analyzeFully(bool hasHeader = true);
 
+    // makes c the only delimiter and re-parses the sample with it (header, column types, date formats)
     void setDelimiter(char c);
 
     const std::vector<char>& delimiters() const;
@@ -66,6 +67,8 @@ class DelimiterAnalyzer {
 
    private:
     void resetState();
+    // parses header and column types with _delimiters.front(); candidates must already be found
+    void analyzeColumns();
 
     void frequencyCount(const char* line);
 

@@ -70,7 +70,7 @@ void FieldAnalyzerDialog::cancelClicked() {
     this->close();
 }
 
-void FieldAnalyzerDialog::rowSelected(const QTableWidgetItem* current, QTableWidgetItem* old) const {
+void FieldAnalyzerDialog::rowSelected(const QTableWidgetItem* current, QTableWidgetItem* old) {
     if (current == nullptr) return;
 
     // show output type
@@ -88,13 +88,21 @@ void FieldAnalyzerDialog::dateFormatUpdated() {
     item->setText(dateFormat);
 }
 
-void FieldAnalyzerDialog::delimiterUpdated() const {
+void FieldAnalyzerDialog::delimiterUpdated() {
     const QString delimiter = _ui->delimiterCombo->currentText();
     if (delimiter.isEmpty()) return;
     _analyzer->setDelimiter(delimiter.at(0).toLatin1());
+
+    // columns are re-analyzed, so previous date format choices no longer apply
+    _selectedDateFormat.clear();
+    fillFieldTable(_ui->hasHeaderCheck->isChecked());
+    _ui->sampleList->clear();
+    _ui->typeCombo->setCurrentIndex(-1);
+    _ui->dateFormatLabel->setVisible(false);
+    _ui->dateCombo->setVisible(false);
 }
 
-void FieldAnalyzerDialog::outputTypeUpdated() const {
+void FieldAnalyzerDialog::outputTypeUpdated() {
     const QString newOutputType = _ui->typeCombo->currentText();
 
     const QTableWidget* w = _ui->fieldTable;
@@ -113,27 +121,28 @@ std::vector<ColumnType> FieldAnalyzerDialog::outputTypes() const {
     return result;
 }
 
-void FieldAnalyzerDialog::fillFieldData(const QTableWidgetItem* item) const {
+void FieldAnalyzerDialog::fillFieldData(const QTableWidgetItem* item) {
     if (item == nullptr) return;
     QString type = item->text();
     _ui->typeCombo->setCurrentText(type);
 
-    const int col = item->row();
+    // each table row represents one CSV column, so the row is the analyzer's column index
+    const int column = item->row();
     if (type == "Date") {
         _ui->dateFormatLabel->setVisible(true);
         _ui->dateCombo->setVisible(true);
 
         // what analyzer picked up
         const QSignalBlocker blocker(_ui->dateCombo);
-        const std::vector<std::string> formats = _analyzer->columnDateFormats(col);
+        const std::vector<std::string> formats = _analyzer->columnDateFormats(column);
         _ui->dateCombo->clear();
         for (const std::string& f : formats) {
             _ui->dateCombo->addItem(QString::fromStdString(f));
         }
 
         // did user already pick a format - use that as selection
-        if (_selectedDateFormat.contains(col)) {
-            std::string s = _selectedDateFormat.at(col);
+        if (_selectedDateFormat.contains(column)) {
+            std::string s = _selectedDateFormat.at(column);
             _ui->dateCombo->setCurrentText(QString::fromStdString(s));
         } else {
             _ui->dateCombo->setCurrentIndex(0);
@@ -148,21 +157,21 @@ void FieldAnalyzerDialog::fillFieldData(const QTableWidgetItem* item) const {
         _ui->dateCombo->clear();
     }
     // sample data
-    const std::vector<std::string> values = _analyzer->columnValues(col);
+    const std::vector<std::string> values = _analyzer->columnValues(column);
     _ui->sampleList->clear();
     for (const std::string& v : values) {
         _ui->sampleList->addItem(QString::fromStdString(v));
     }
 }
 
-void FieldAnalyzerDialog::toggleColumnNames(int state) const {
+void FieldAnalyzerDialog::toggleColumnNames(int state) {
     const QTableWidget* w = _ui->fieldTable;
-    const std::vector<std::string> possibleHeader = _analyzer->firstLine();
+    const std::vector<std::string>& possibleHeader = _analyzer->firstLine();
     const int rows = w->rowCount();
 
     for (int row = 0; row < rows; row++) {
         QString field;
-        if (state > 0)  // 0 not checked, 2 if checked
+        if (state > 0 && row < static_cast<int>(possibleHeader.size()))  // 0 not checked, 2 if checked
             field = QString::fromStdString(possibleHeader[row]);
         else
             field = QString::fromLatin1("field ") + QString::number(row + 1);
@@ -172,29 +181,49 @@ void FieldAnalyzerDialog::toggleColumnNames(int state) const {
     }
 }
 
-// asssumes QTableWidget is empty
-void FieldAnalyzerDialog::initFields(bool hasHeader) const {
+void FieldAnalyzerDialog::initFields(bool hasHeader) {
+    // blocked: the first addItem() selects it and would re-analyze with delimiterUpdated()
+    {
+        const QSignalBlocker blocker(_ui->delimiterCombo);
+        for (const char c : _analyzer->delimiters()) {
+            _ui->delimiterCombo->addItem(QString(QChar(c)));
+        }
+    }
+
+    fillFieldTable(hasHeader);
+
+    // init field types in order most commonly expected in data
+    _ui->typeCombo->addItem(columnTypeToQString(integerColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(realColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(categoryColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(characterColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(booleanColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(dateColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(NAColumn));
+    _ui->typeCombo->addItem(columnTypeToQString(unknownColumn));
+
+    _ui->typeCombo->setCurrentIndex(-1);
+
+    _ui->dateFormatLabel->setVisible(false);
+    _ui->dateCombo->setVisible(false);
+}
+
+void FieldAnalyzerDialog::fillFieldTable(bool hasHeader) {
     QTableWidget* w = _ui->fieldTable;
 
     if (w == nullptr) {
         logger->error("FieldAnalyzerDialog UI component ui->fieldTable is null, but should exist");
         return;
     }
+    // blocked: removing the current row would call rowSelected() mid-rebuild
+    const QSignalBlocker blocker(w);
+    w->setRowCount(0);
 
-    // 1. Get the current row count (which will be the index of the new, last row)
-    int currentRow = w->rowCount();
-
+    int currentRow = 0;
     QString date1;
-    std::vector<std::string> possibleHeader = _analyzer->firstLine();
-
-    const std::vector<char> delim = _analyzer->delimiters();
-
-    for (const char c : delim) {
-        _ui->delimiterCombo->addItem(QString(QChar(c)));
-    }
+    const std::vector<std::string>& possibleHeader = _analyzer->firstLine();
 
     int col = 0;
-    // 2. Insert a new row at the end of the table
     for (const ColumnType colType : _analyzer->columns()) {
         w->insertRow(currentRow);
 
@@ -220,20 +249,6 @@ void FieldAnalyzerDialog::initFields(bool hasHeader) const {
         currentRow++;
         col++;
     }
-    // init field types in order most commonly expected in data
-    _ui->typeCombo->addItem(columnTypeToQString(integerColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(realColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(categoryColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(characterColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(booleanColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(dateColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(NAColumn));
-    _ui->typeCombo->addItem(columnTypeToQString(unknownColumn));
-
-    _ui->typeCombo->setCurrentIndex(-1);
-
-    _ui->dateFormatLabel->setVisible(false);
-    _ui->dateCombo->setVisible(false);
 }
 
 }  // namespace dtp

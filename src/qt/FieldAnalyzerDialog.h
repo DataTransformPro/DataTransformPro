@@ -36,15 +36,17 @@ class FieldAnalyzerDialog : public QDialog {
    public slots:
     void loadClicked();
     void cancelClicked();
-    void rowSelected(const QTableWidgetItem* current, QTableWidgetItem* old) const;
-    void outputTypeUpdated() const;
+    void rowSelected(const QTableWidgetItem* current, QTableWidgetItem* old);
+    void outputTypeUpdated();
     void dateFormatUpdated();
-    void delimiterUpdated() const;
-    void toggleColumnNames(int state) const;
+    void delimiterUpdated();
+    void toggleColumnNames(int state);
 
    private:
-    void initFields(bool hasHeader) const;
-    void fillFieldData(const QTableWidgetItem* item) const;
+    void initFields(bool hasHeader);
+    // one row per analyzed column; clears the table first
+    void fillFieldTable(bool hasHeader);
+    void fillFieldData(const QTableWidgetItem* item);
 };
 
 }  // namespace dtp

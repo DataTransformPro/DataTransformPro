@@ -308,3 +308,24 @@ TEST_CASE("analyzeFully - header-only input does not underflow", "[DelimiterAnal
     REQUIRE(da.isEmptyFile());
     REQUIRE(da.delimiters().empty());
 }
+TEST_CASE("setDelimiter re-parses the sample with the new delimiter", "[DelimiterAnalyzer]") {
+    std::vector<std::string> data;
+    data.push_back(std::string("name;born,place"));
+    data.push_back(std::string("serge;2023-02-25,x"));
+    data.push_back(std::string("edward;2024-03-26,y"));
+    data.push_back(std::string("bill;2025-04-27,z"));
+
+    DelimiterAnalyzer da(data, "txt");
+    da.analyzeFully(true);
+    REQUIRE(std::ranges::find(da.delimiters(), ';') != da.delimiters().end());
+    REQUIRE(da.chosenDelimiter() == ",");
+    REQUIRE(da.columns().size() == 2);
+    REQUIRE(da.isDateColumn(1) == false);
+
+    da.setDelimiter(';');
+    REQUIRE(da.chosenDelimiter() == ";");
+    REQUIRE(da.columns().size() == 2);
+    REQUIRE(da.firstLine() == std::vector<std::string>{"name", "born,place"});
+    REQUIRE(da.columnValues(0) == std::vector<std::string>{"serge", "edward", "bill"});
+    REQUIRE(da.isDateColumn(0) == false);
+}

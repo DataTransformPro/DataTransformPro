@@ -60,7 +60,10 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
     }
     const size32 expectedFreqDelim = _lines.size() - 1;
     findCandidates(expectedFreqDelim);
+    analyzeColumns();
+}
 
+void DelimiterAnalyzer::analyzeColumns() {
     // header processing - header is skipped, not erased, so _lines stays intact for repeat analysis
     size_t start = 0;
     if (_hasHeader && !_delimiters.empty()) {
@@ -171,6 +174,14 @@ void DelimiterAnalyzer::findCandidates(size32 expectedFreqDelim) {
 void DelimiterAnalyzer::setDelimiter(char c) {
     _delimiters.clear();
     _delimiters.push_back(c);
+
+    // fields parsed with the old delimiter are stale
+    _data.clear();
+    _columns.clear();
+    _dateColumns.clear();
+    _firstLine.clear();
+    if (isEmptyFile()) return;
+    analyzeColumns();
 }
 
 const std::vector<char>& DelimiterAnalyzer::delimiters() const {
