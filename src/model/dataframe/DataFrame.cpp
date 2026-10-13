@@ -54,9 +54,9 @@ void DataFrame::initProcessingFlags() {
     if (_preferences != nullptr) {
         const UserPreferencePtr showQuotes = _preferences->preference(PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
         if (showQuotes)
-            _showQuotes = showQuotes->valueAsBoolean();
+            _showQuotes.store(showQuotes->valueAsBoolean(), std::memory_order_relaxed);
         else
-            _showQuotes = true;  // sensible default
+            _showQuotes.store(true, std::memory_order_relaxed);  // sensible default
     } else {
         logger->warn("DataFrame {} preferences are null so not stripping quotes or other things.", _niceName);
     }
@@ -155,7 +155,7 @@ std::string_view DataFrame::at(size64 col, size64 row) const {
         return std::string_view{};
     }
     std::string_view view = _map->at(col, row);
-    if (!_showQuotes) view = strutil::stripMatchingQuotes(view);
+    if (!_showQuotes.load(std::memory_order_relaxed)) view = strutil::stripMatchingQuotes(view);
     return view;
 }
 

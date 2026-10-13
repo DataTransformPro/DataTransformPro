@@ -1,7 +1,6 @@
 #ifndef WORKER_H
 #define WORKER_H
 #include <QtCore/QObject>
-#include <atomic>
 #include <mutex>
 #include <string>
 
@@ -23,8 +22,6 @@ class Worker : public QObject {
                                       // (not queued slots) reachable from any thread
     size_t _duration = 45 * 1000;     // simulated task runs for 45 seconds
    public:
-    std::atomic<bool> _terminate = false;
-
     void setResult(const std::string& data);
 
     // safe to call any time; returns the last-known result, which is only meaningful

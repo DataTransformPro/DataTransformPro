@@ -36,9 +36,7 @@ class DataFrame : public ISubscriber {
     DataFrameMetadataPtr _metadata = nullptr;
     UserPreferenceListPtr _preferences = nullptr;
     MemoryMapPtr _map = nullptr;
-
-    // processing state
-    bool _showQuotes = false;
+    std::atomic<bool> _showQuotes = false;
 
    public:
     DataFrame(const std::string& name, UserPreferenceListPtr preferences);

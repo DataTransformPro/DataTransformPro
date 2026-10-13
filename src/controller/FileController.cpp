@@ -121,6 +121,9 @@ void FileController::loadWorkspace(const std::filesystem::path& workspacePath, c
 
 // Load new data frame into workspace
 void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) const {
+    if (!_workspace)
+        throw std::runtime_error("No workspace loaded");
+
     std::string lastDir = _workspace->lastDirectory();
     if (lastDir.empty()) lastDir = homeDirectory();
     const QString fileName = QFileDialog::getOpenFileName(_parent, "Open File", QString::fromStdString(lastDir),
@@ -151,6 +154,9 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
 void FileController::doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
                                         const std::vector<ColumnType>& columnTypes, const std::string& delim) const {
     // we have conversions from end-user here
+    if (!_workspace)
+        throw std::runtime_error("No workspace loaded");
+
     _workspace->loadNewDataFrame(path, columnTypes, conversion, delim, globalPrefs);
 }
 

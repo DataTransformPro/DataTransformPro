@@ -106,7 +106,7 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
 
 bool DelimiterAnalyzer::isEmptyFile() const {
     if (_hasHeader)
-        return _lines.size() == 1;
+        return _lines.size() <= 1;
     return _lines.empty();
 }
 

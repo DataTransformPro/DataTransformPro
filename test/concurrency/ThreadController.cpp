@@ -38,7 +38,7 @@ ThreadController::~ThreadController() {
     if (_workerThread->isRunning()) {
         // quit() only tells the event loop to exit once the current slot call returns - it
         // cannot preempt Worker::process(), which is a single long-running slot that only
-        // checks _terminate periodically. Without this, wait(5000) below would time out on
+        // checks isInterruptionRequested() periodically. Without this, wait(5000) below would time out on
         // almost every shutdown that happens mid-task.
         killWorker();
         _workerThread->quit();
@@ -82,7 +82,10 @@ void ThreadController::spawnWorker() const {
 }
 
 void ThreadController::killWorker() const {
-    if (_worker) _worker->_terminate = true;
+    // Never touch _worker here: it deleteLater()s itself on the worker thread, so a QPointer
+    // check on this thread can pass and the Worker still be freed before the write. The
+    // QThread lives on (and is only deleted from) this thread, so the guard below is safe.
+    if (_workerThread) _workerThread->requestInterruption();
 }
 
 void ThreadController::handleResults() const {

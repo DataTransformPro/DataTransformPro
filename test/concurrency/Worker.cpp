@@ -1,5 +1,6 @@
 #include "Worker.h"
 
+#include <QtCore/QThread>
 #include <iostream>
 #include <random>
 #include <thread>
@@ -40,7 +41,8 @@ void Worker::process() {
     int step = 100;  // ms
     while (elapsed < _duration) {
         std::this_thread::sleep_for(std::chrono::milliseconds(step));
-        if (_terminate.load()) break;
+        // cancel flag lives on the QThread, not the Worker - see ThreadController::killWorker()
+        if (QThread::currentThread()->isInterruptionRequested()) break;
         elapsed += step;
     }
 

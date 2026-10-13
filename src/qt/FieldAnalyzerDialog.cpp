@@ -199,9 +199,12 @@ void FieldAnalyzerDialog::initFields(bool hasHeader) const {
         w->insertRow(currentRow);
 
         QString field;
-        if (hasHeader)
-            field = QString::fromStdString(possibleHeader[col]);
-        else
+        if (hasHeader) {
+            if (col < possibleHeader.size())
+                field = QString::fromStdString(possibleHeader[col]);
+            else
+                field = QString::fromLatin1("field ") + QString::number(currentRow + 1);
+        } else
             field = QString::fromLatin1("field ") + QString::number(currentRow + 1);
 
         w->setItem(currentRow, COLUMN_FIELD_NAME, new QTableWidgetItem(field));
