@@ -1,6 +1,7 @@
 #include "UserPreferenceList.h"
 
 #include "ApplicationConfiguration.h"
+#include "DefaultPreference.h"
 
 #include <spdlog/sinks/basic_file_sink.h>
 #include "core/ContainerHelper.h"
@@ -183,11 +184,16 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
             logger->warn("Preference version mismatch. Expected [{}] but found [{}]", _version, version);
         }
 
-        const nlohmann::ordered_json& preferenceArray = jsonObj[PREFERENCE_LIST];
+        const nlohmann::ordered_json& preferenceArray = jsonObj.at(PREFERENCE_LIST);
         for (const auto& elem : preferenceArray) {
-            UserPreferencePtr pref = std::make_shared<UserPreference>();
-            pref->load(elem);
-            addPreference(std::move(pref));
+            // one bad entry must not discard the rest: the next save() would overwrite the user's file with defaults
+            try {
+                UserPreferencePtr pref = std::make_shared<UserPreference>();
+                pref->load(elem);
+                addPreference(std::move(pref));
+            } catch (const std::exception& err) {
+                logger->warn("Skipping invalid preference in [{}] : {}", conf.string(), err.what());
+            }
         }
     } catch (const std::exception& err) {
         logger->error("Preference [{}] load failed : {}", conf.string(), err.what());
@@ -230,20 +236,11 @@ void UserPreferenceList::save(const std::filesystem::path& conf) const {
 void UserPreferenceList::createDefaultPreferences() {
     _domains.clear();
     _preferences.clear();
-    std::vector<std::string> dataDomains = {"load", "field"};
-    std::vector<std::string> dateDomains = {"date", "format"};
-
-    UserPreferencePtr dateFormat =
-        std::make_shared<UserPreference>(PREF_FIELD_DATE_FORMAT, PREF_CAT_DATA_PROCESS, "Date format", "dd-MM-yyyy", dateDomains, UserPreferenceType::String);
-    addPreference(std::move(dateFormat));
-
-    UserPreferencePtr delimiter =
-        std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ",", dataDomains, UserPreferenceType::String);
-    addPreference(std::move(delimiter));
-
-    UserPreferencePtr quotes =
-        std::make_shared<UserPreference>(PREF_FIELD_STRIP_QUOTES, PREF_CAT_DATA_PROCESS, "strip quotes", "true", dataDomains, UserPreferenceType::Boolean);
-    addPreference(std::move(quotes));
+    // single source of defaults - see DefaultPreference.cpp
+    const UserPreferenceListPtr defaults = defaultPreferences();
+    for (const auto& pref : defaults->preferences()) {
+        addPreference(pref);
+    }
 }
 
 }  // namespace dtp

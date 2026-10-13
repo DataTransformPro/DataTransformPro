@@ -7,6 +7,7 @@
 #include "catch2/matchers/catch_matchers.hpp"
 #include "core/PubSub.h"
 #include "model/Workspace.h"
+#include "core/Preference.h"
 
 #include "../helper/PreferenceHelper.h"
 #include "../helper/ApplicationHelper.h"
@@ -297,4 +298,37 @@ TEST_CASE("save and restore workspace reports", "[Workspace]") {
     REQUIRE(wk2->getReport("r-1")->toPlainText() == "first report");
     REQUIRE(wk2->getReport("r-2") != nullptr);
     REQUIRE(wk2->getReport("r-2")->toPlainText() == "second report");
+}
+
+TEST_CASE("workspace preference overrides persist and win over later global edits", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    UserPreferenceListPtr global = std::make_shared<UserPreferenceList>();
+    global->addPreference(
+        std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ",", std::vector<std::string>{"data"}, UserPreferenceType::String));
+    global->addPreference(std::make_shared<UserPreference>(PREF_FIELD_DATE_FORMAT, PREF_CAT_DATA_PROCESS, "Date Format", "dd-MM-yyyy",
+                                                           std::vector<std::string>{"date"}, UserPreferenceType::String));
+
+    Workspace wk("id-pref-save", "workspace-pref-save");
+    wk.preferences()->addPreference(
+        std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ";", std::vector<std::string>{"data"}, UserPreferenceType::String));
+
+    std::filesystem::path output = wk.save(tempDir);
+    ScopedFileCleanup cleanup = {output.string()};
+
+    WorkspacePtr wk2 = Workspace::load(output, global);
+    // only the override is stored - globals are not copied into the workspace layer
+    REQUIRE(wk2->preferences()->size() == 1);
+
+    // a global edit made after the workspace loaded is still picked up
+    global->updatePreference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DATE_FORMAT, "yyyy-MM-dd");
+    global->updatePreference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM, "|");
+
+    UserPreferenceListPtr effective = wk2->effectivePreferences(global);
+    REQUIRE(effective->size() == 2);
+    REQUIRE(effective->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM)->value() == ";");
+    REQUIRE(effective->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DATE_FORMAT)->value() == "yyyy-MM-dd");
+    // the effective list is a copy - editing it does not change the workspace overrides
+    effective->updatePreference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM, "\t");
+    REQUIRE(wk2->preferences()->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM)->value() == ";");
 }

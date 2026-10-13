@@ -25,6 +25,7 @@ constexpr std::string_view TABS = "tabs";
 constexpr std::string_view REPORTS = "reports";
 constexpr std::string_view TRANSFORMS = "transforms";
 constexpr std::string_view LAST_DIR = "lastDir";
+constexpr std::string_view PREFERENCES = "preferences";
 
 static auto logger = spdlog::basic_logger_mt("Workspace", LOG_FILE());
 
@@ -229,8 +230,7 @@ void Workspace::initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaD
                                const UserPreferenceListPtr& globalPrefs, const InputConversionPtr& conversion) {
     const size64 hash = hashPath(path);
     if (!_loaders.contains(hash)) {
-        mergePreferences(globalPrefs);
-        std::shared_ptr<DataFrameLoader> dfl = std::make_shared<DataFrameLoader>(path, metaData, _preferences, conversion);
+        std::shared_ptr<DataFrameLoader> dfl = std::make_shared<DataFrameLoader>(path, metaData, effectivePreferences(globalPrefs), conversion);
         _loaders.insert_or_assign(hash, dfl);
 
         // asynchronous
@@ -289,6 +289,14 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
     wkJson[WORKSPACE_NAME] = _name;
     wkJson[WORKSPACE_VERSION] = _version;
     wkJson[LAST_DIR] = _lastDirectory;
+
+    nlohmann::ordered_json preferenceArray = nlohmann::json::array();
+    for (const auto& pref : _preferences->preferences()) {
+        nlohmann::ordered_json prefObj;
+        pref->save(prefObj);
+        preferenceArray.emplace_back(prefObj);
+    }
+    wkJson[PREFERENCES] = preferenceArray;
 
     nlohmann::json dataframeArray = nlohmann::json::array();
 
@@ -377,8 +385,21 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
         std::string lastDir = tbl[LAST_DIR];
 
         WorkspacePtr wk = std::make_shared<Workspace>(id, name);
-        wk->mergePreferences(globalPrefs);
         wk->updateLastDirectory(lastDir);
+
+        // workspace preference overrides - optional, older workspace files have none
+        if (tbl.contains(PREFERENCES)) {
+            for (const auto& item : tbl[PREFERENCES]) {
+                // one bad preference must not abort the whole load
+                try {
+                    UserPreferencePtr pref = std::make_shared<UserPreference>();
+                    pref->load(item);
+                    wk->_preferences->addPreference(std::move(pref));
+                } catch (const std::exception& e) {
+                    logger->warn("Skipping invalid preference in workspace [{}]: {}", name, e.what());
+                }
+            }
+        }
 
         // Load data frames first
         nlohmann::json dfArray = tbl[DATAFRAMES];
@@ -387,7 +408,7 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
             // async. One bad entry must not abort the whole load: loaders already spawned for earlier
             // entries are still running and would be torn down with the half-built workspace
             try {
-                wk->loadWorkspaceDataFrame(item, wk->preferences());
+                wk->loadWorkspaceDataFrame(item, globalPrefs);
             } catch (const std::exception& e) {
                 // already logged by loadWorkspaceDataFrame; skip this dataframe but keep the rest
                 logger->warn("Skipping failed dataframe load in workspace [{}]: {}", name, e.what());
@@ -442,12 +463,14 @@ DataFramePtr Workspace::getDataFrameByName(const std::string& name) const {
     return nullptr;
 }
 
-void Workspace::mergePreferences(const UserPreferenceListPtr& globalPrefs) {
-    if (globalPrefs == nullptr) return;
-    if (_preferences == nullptr) {
-        _preferences = std::make_shared<UserPreferenceList>();
+// fresh list of workspace overrides merged over the current global prefs, so later global edits are picked up
+UserPreferenceListPtr Workspace::effectivePreferences(const UserPreferenceListPtr& globalPrefs) const {
+    UserPreferenceListPtr merged = std::make_shared<UserPreferenceList>();
+    for (const auto& pref : _preferences->preferences()) {
+        merged->addPreference(std::make_shared<UserPreference>(*pref));
     }
-    _preferences->merge(*globalPrefs, Merge::LOCAL_OVERRIDES);
+    if (globalPrefs != nullptr) merged->merge(*globalPrefs, Merge::LOCAL_OVERRIDES);
+    return merged;
 }
 
 DataFramePtr Workspace::getDataFrame(const Id& id) const {

@@ -24,7 +24,8 @@ class Workspace : public QObject, public ISubscriber {
     std::unordered_map<Id, FileGroupPtr> _fileGroups;
     std::unordered_map<Id, TextDocumentPtr> _reports;
 
-    UserPreferenceListPtr _preferences = nullptr;  // optional
+    // workspace-level overrides only (persisted in the .wk file); merged over the current global prefs per load
+    UserPreferenceListPtr _preferences = std::make_shared<UserPreferenceList>();
     // loader for each file path, keyed by hashPath(). Doubles as the "already loading/loaded" check so the same file is not loaded twice
     std::unordered_map<size64, std::shared_ptr<DataFrameLoader>> _loaders;
 
@@ -51,7 +52,7 @@ class Workspace : public QObject, public ISubscriber {
 
     TextDocumentPtr getReport(const Id& id) const;
 
-    void mergePreferences(const UserPreferenceListPtr& globalPrefs);
+    UserPreferenceListPtr effectivePreferences(const UserPreferenceListPtr& globalPrefs) const;
 
     static std::shared_ptr<Workspace> load(const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs);
 
