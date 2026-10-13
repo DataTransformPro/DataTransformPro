@@ -80,7 +80,7 @@ class UserPreference {
 
     void save(nlohmann::ordered_json& json) const;
 
-    void load(nlohmann::ordered_json& json);
+    void load(const nlohmann::ordered_json& json);
 
     void setValue(const std::string& value);
 

@@ -15,7 +15,7 @@ struct ConvertValue {
     }
 
     // default ctor is set to NA
-    ConvertValue(bool isNA) : isNA(isNA) {
+    explicit ConvertValue(bool isNA) : isNA(isNA) {
     }
 
     ConvertValue(const ConvertValue& other) = default;

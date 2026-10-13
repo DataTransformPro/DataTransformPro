@@ -2,6 +2,7 @@
 
 #include "core/DateParser.h"
 #include "core/Preference.h"
+#include "DefaultTheme.h"
 
 namespace dtp {
 
@@ -61,7 +62,7 @@ UserPreferenceListPtr defaultPreferences() {
     list->addPreference(dateColour);
 
     const UserPreferencePtr theme =
-        std::make_shared<UserPreference>(PREF_FIELD_THEME, PREF_CAT_DISPLAY, "Theme", "Dark", uiDomains, UserPreferenceType::String);
+        std::make_shared<UserPreference>(PREF_FIELD_THEME, PREF_CAT_DISPLAY, "Theme", DARK_THEME_ID, uiDomains, UserPreferenceType::String);
     list->addPreference(theme);
 
     return list;

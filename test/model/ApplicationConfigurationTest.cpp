@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <fstream>
 
 #include "model/ApplicationConfiguration.h"
 #include "helper/ScopedFileCleanup.h"
@@ -81,4 +82,36 @@ TEST_CASE("save and load round trip persists workspace and recent workspaces", "
     REQUIRE(reloaded->currentWorkspace() == "workspaceA");
     REQUIRE(reloaded->workspaces().size() == conf->workspaces().size());
     REQUIRE(reloaded->globalPreferences() != nullptr);
+}
+
+TEST_CASE("load falls back to defaults for missing keys", "[ApplicationConfiguration]") {
+    const std::filesystem::path confPath = std::filesystem::path("temp") / "app_config_missing_keys.conf";
+    const ScopedFileCleanup confCleanup{confPath};
+    std::ofstream(confPath) << R"({"workspace": "w1"})";
+
+    ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+    REQUIRE(conf != nullptr);
+    REQUIRE(conf->currentWorkspace() == "w1");
+    REQUIRE(conf->workspaces().empty());
+    REQUIRE(conf->globalPreferences() != nullptr);
+}
+
+TEST_CASE("load returns default configuration for malformed file", "[ApplicationConfiguration]") {
+    const std::filesystem::path confPath = std::filesystem::path("temp") / "app_config_malformed.conf";
+    const ScopedFileCleanup confCleanup{confPath};
+
+    SECTION("not json") {
+        std::ofstream(confPath) << "{ not json";
+    }
+    SECTION("wrongly typed key") {
+        std::ofstream(confPath) << R"({"version": 1, "workspace": 42, "recentWorkspaces": []})";
+    }
+
+    ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+    REQUIRE(conf != nullptr);
+    REQUIRE(conf->currentWorkspace().empty());
+    REQUIRE(conf->globalPreferences() != nullptr);
+    REQUIRE(conf->theme(DEFAULT_THEME_ID)->id() == DEFAULT_THEME_ID);
 }

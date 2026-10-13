@@ -251,3 +251,25 @@ TEST_CASE("UserPreference - save and load round-trips every preference type", "[
         REQUIRE(type == loaded.type());
     }
 }
+
+TEST_CASE("UserPreference - load tolerates missing optional keys", "[UserPreference]") {
+    const nlohmann::ordered_json obj = {{"name", "theme"}, {"category", "display"}, {"type", "string"}, {"value", "2"}};
+
+    UserPreference pref;
+    pref.load(obj);
+
+    REQUIRE(pref.name() == "theme");
+    REQUIRE(pref.value() == "2");
+    REQUIRE(pref.subcategory().empty());
+    REQUIRE(pref.domains().empty());
+    REQUIRE(pref.customValues().empty());
+    // const json - load must not insert null entries for the missing keys
+    REQUIRE(obj.size() == 4);
+}
+
+TEST_CASE("UserPreference - load throws on missing required key", "[UserPreference]") {
+    const nlohmann::ordered_json obj = {{"name", "theme"}, {"category", "display"}, {"type", "string"}};
+
+    UserPreference pref;
+    REQUIRE_THROWS(pref.load(obj));
+}

@@ -204,27 +204,30 @@ void UserPreference::save(nlohmann::ordered_json& json) const {
     json[CUSTOM_VALUES] = valuesJson;
 }
 
-void UserPreference::load(nlohmann::ordered_json& json) {
+void UserPreference::load(const nlohmann::ordered_json& json) {
     try {
-        _name = json[NAME];
-        _category = json[CATEGORY];
-        _subcategory = json[SUBCATEGORY];
-        _version = json[VERSION];
-        _description = json[DESCRIPTION];
-        _type = stringToPreferenceType(json[TYPE]);
-        _value = json[VALUE];
+        // required keys - at() throws on a missing key rather than inserting null
+        _name = json.at(NAME).get<std::string>();
+        _category = json.at(CATEGORY).get<std::string>();
+        _type = stringToPreferenceType(json.at(TYPE).get<std::string>());
+        _value = json.at(VALUE).get<std::string>();
 
-        nlohmann::json domainArray = json[DOMAINS];
+        // optional keys - may be absent in older preference files
+        _subcategory = json.value(SUBCATEGORY, std::string());
+        _version = json.value(VERSION, _version);
+        _description = json.value(DESCRIPTION, std::string());
 
-        for (auto& domainJson : domainArray) {
-            _domains.insert(domainJson.get<std::string>());
+        if (const auto it = json.find(DOMAINS); it != json.end()) {
+            for (const auto& domainJson : *it) {
+                _domains.insert(domainJson.get<std::string>());
+            }
         }
 
         // custom values
-        nlohmann::json valuesArray = json[CUSTOM_VALUES];
-
-        for (auto& valueJson : valuesArray) {
-            _customValues.insert(valueJson.get<std::string>());
+        if (const auto it = json.find(CUSTOM_VALUES); it != json.end()) {
+            for (const auto& valueJson : *it) {
+                _customValues.insert(valueJson.get<std::string>());
+            }
         }
     } catch (std::exception& e) {
         logger->error("Failed to load user preference from json: {}", e.what());

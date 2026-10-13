@@ -175,7 +175,7 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
         }
 
         std::ifstream f(conf);
-        nlohmann::json jsonObj = nlohmann::json::parse(f);
+        nlohmann::ordered_json jsonObj = nlohmann::ordered_json::parse(f);
 
         // TODO handle BAD data
         std::string version = jsonObj[PREFERENCE_VERSION];
@@ -183,11 +183,10 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
             logger->warn("Preference version mismatch. Expected [{}] but found [{}]", _version, version);
         }
 
-        nlohmann::json preferenceArray = jsonObj[PREFERENCE_LIST];
+        const nlohmann::ordered_json& preferenceArray = jsonObj[PREFERENCE_LIST];
         for (const auto& elem : preferenceArray) {
             UserPreferencePtr pref = std::make_shared<UserPreference>();
-            nlohmann::ordered_json orderedElem = elem;
-            pref->load(orderedElem);
+            pref->load(elem);
             addPreference(std::move(pref));
         }
     } catch (const std::exception& err) {

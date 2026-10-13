@@ -7,6 +7,7 @@
 #include "core/DateParser.h"
 #include "io/Directory.h"
 #include "model/DefaultPreference.h"
+#include "model/DefaultTheme.h"
 #include "model/Theme.h"
 
 using namespace dtp;
@@ -30,7 +31,7 @@ void generatePreferences() {
 void generateThemes() {
     // LIGHT THEME
     ThemePtr lightTheme = std::make_shared<Theme>();
-    lightTheme->setId(std::string("1"));
+    lightTheme->setId(DEFAULT_THEME_ID);
     lightTheme->setName("Light");
     lightTheme->setStyleSheet(":/image/light.qss");
 
@@ -58,7 +59,7 @@ void generateThemes() {
 
     // DARK THEME
     ThemePtr darkTheme = std::make_shared<Theme>();
-    darkTheme->setId(std::string("2"));
+    darkTheme->setId(DARK_THEME_ID);
     darkTheme->setName("Dark");
     darkTheme->setStyleSheet(":/image/dark.qss");
 

@@ -172,7 +172,7 @@
             "version": 1,
             "description": "Theme",
             "type": "string",
-            "value": "Dark",
+            "value": "2",
             "domains": [
                 "UI",
                 "colour",

@@ -7,7 +7,6 @@
 #include <iomanip>
 #include <spdlog/sinks/basic_file_sink.h>
 #include <nlohmann/json.hpp>
-#include "LoadException.h"
 #include "SaveException.h"
 #include <filesystem>
 #include "core/ContainerHelper.h"
@@ -43,20 +42,23 @@ ApplicationConfigurationPtr ApplicationConfiguration::load(const std::filesystem
         }
 
         std::ifstream f(fullPath);
-        nlohmann::json jsonObj = nlohmann::json::parse(f);
+        const nlohmann::json jsonObj = nlohmann::json::parse(f);
 
-        // TODO handle BAD data
-        unsigned short version = jsonObj[DATA_VERSION_TAG];
-        std::string currentWorkspace = jsonObj[WORKSPACE_CURRENT];
+        // every key is optional - a missing key falls back to its default, a wrongly typed one
+        // throws and drops through to the default configuration below
+        const unsigned short version = jsonObj.value(DATA_VERSION_TAG, DATA_VERSION);
+        if (version != DATA_VERSION) {
+            logger->warn("Application config [{}] version mismatch. Expected [{}] but found [{}]", fullPath.string(), DATA_VERSION, version);
+        }
 
         ApplicationConfigurationPtr config = std::make_shared<ApplicationConfiguration>();
         config->_version = version;
-        config->_workspace = currentWorkspace;
+        config->_workspace = jsonObj.value(WORKSPACE_CURRENT, std::string());
 
-        nlohmann::json arr = jsonObj[WORKSPACES_RECENT];
-        for (auto& elem : arr) {
-            std::string workspaceName = elem;
-            config->_recentWorkspaces.emplace_back(workspaceName);
+        if (const auto it = jsonObj.find(WORKSPACES_RECENT); it != jsonObj.end()) {
+            for (const auto& elem : *it) {
+                config->_recentWorkspaces.emplace_back(elem.get<std::string>());
+            }
         }
 
         // themes
@@ -68,7 +70,9 @@ ApplicationConfigurationPtr ApplicationConfiguration::load(const std::filesystem
         config->_globalPreferences = prefs;
         return config;
     } catch (const std::exception& err) {
-        throw LoadException("Application config [" + conf.string() + "] load failed : " + err.what());
+        logger->error("Application config [{}] load failed : {}. Generating new, default configuration", conf.string(), err.what());
+        logger->flush();
+        return generateDefaultConfiguration();
     }
 }
 
