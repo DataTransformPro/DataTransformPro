@@ -21,22 +21,10 @@ DataFrameLoader::DataFrameLoader(const std::filesystem::path& path, const DataFr
 }
 
 DataFrameLoader::~DataFrameLoader() {
-    // QThread::terminate() is deliberately not used: it can stop the thread mid-MemoryMap-load
-    // with no guarantee the file mapping/temp file is released cleanly. Request cooperative
-    // cancellation and wait for it to be noticed; escalate to an unbounded wait only if that
-    // takes unusually long, rather than ever forcing the thread down.
-    if (_dataFrameDataThread->isRunning()) {
-        loaderlog->debug("dataFrameDataThread {} still running in loader {}. Requesting cooperative shutdown..", _dataFrameDataThread->currentThreadId(),
-                         _path.filename().string());
-
-        _dataFrameDataThread->requestCancel();
-        if (!_dataFrameDataThread->wait(5000)) {
-            loaderlog->error("dataFrameDataThread {} did not stop within 5s of cancel request; continuing to wait rather than terminate()",
-                             _dataFrameDataThread->currentThreadId());
-            _dataFrameDataThread->wait();
-        }
-        loaderlog->debug("dataFrameDataThread {} shut down OK", _dataFrameDataThread->currentThreadId());
-    }
+    // dataThread() hands out shared ownership, so the thread may outlive this loader - stop it
+    // explicitly rather than relying on its destructor.
+    loaderlog->debug("Shutting down dataFrameDataThread for loader {}", _path.filename().string());
+    _dataFrameDataThread->shutdown();
 }
 
 // load big or small Dataframes from config - so use the Id if present

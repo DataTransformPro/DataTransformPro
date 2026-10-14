@@ -13,16 +13,21 @@
 
 using namespace dtp;
 
+namespace {
+
+std::filesystem::path smallCsvPath() {
+    return std::filesystem::path(REPO_DIR) / "data" / "small.csv";
+}
+
+// loader for data/small.csv inputs (metadata from smallFileMetadata()); path overridable for failure cases
+DataFrameLoader makeSmallLoader(const std::filesystem::path& path = smallCsvPath()) {
+    return DataFrameLoader(path, smallFileMetadata(), stripQuotesPref(), std::make_shared<InputConversion>());
+}
+
+}  // namespace
+
 TEST_CASE("DataFrameLoader load small", "[DataFrameLoader]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
-    InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data";
-    path /= "small.csv";
-
-    DataFrameLoader dfl(path, meta, prefList, input);
+    DataFrameLoader dfl = makeSmallLoader();
     dfl.spawn(NO_ID);
 
     waitForLoad(dfl);
@@ -55,15 +60,7 @@ TEST_CASE("DataFrameLoader load biobank", "[DataFrameLoader]") {
 }
 
 TEST_CASE("DataFrameLoader dataThread exposes the underlying worker thread", "[DataFrameLoader]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
-    InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data";
-    path /= "small.csv";
-
-    DataFrameLoader dfl(path, meta, prefList, input);
+    DataFrameLoader dfl = makeSmallLoader();
 
     REQUIRE(dfl.dataThread() != nullptr);
     // not yet failed/spawned
@@ -71,15 +68,7 @@ TEST_CASE("DataFrameLoader dataThread exposes the underlying worker thread", "[D
 }
 
 TEST_CASE("DataFrameLoader setCompleted marks the loader complete directly", "[DataFrameLoader]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
-    InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data";
-    path /= "small.csv";
-
-    DataFrameLoader dfl(path, meta, prefList, input);
+    DataFrameLoader dfl = makeSmallLoader();
 
     REQUIRE(dfl.hasCompleted() == false);
     dfl.setCompleted();
@@ -87,15 +76,7 @@ TEST_CASE("DataFrameLoader setCompleted marks the loader complete directly", "[D
 }
 
 TEST_CASE("DataFrameLoader loadFailed is true when the underlying load throws", "[DataFrameLoader]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
-    InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data";
-    path /= "does_not_exist.csv";
-
-    DataFrameLoader dfl(path, meta, prefList, input);
+    DataFrameLoader dfl = makeSmallLoader(std::filesystem::path(REPO_DIR) / "data" / "does_not_exist.csv");
     dfl.spawn(NO_ID);
 
     waitForLoad(dfl);
@@ -106,11 +87,8 @@ TEST_CASE("DataFrameLoader loadFailed is true when the underlying load throws", 
 TEST_CASE("DataFrameLoader dataFrameThreadFinished marks complete and publishes DataFrameLoadedMessage", "[DataFrameLoader]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
     InputConversionPtr input = std::make_shared<InputConversion>();
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
-    meta->setDelimiter(",");
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data";
-    path /= "small.csv";
+    DataFrameMetadataPtr meta = smallFileMetadata();
+    const std::filesystem::path path = smallCsvPath();
 
     // build a fully loaded DataFrame synchronously, independent of the loader under test
     DataFrameDataThread thread(path, input);

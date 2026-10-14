@@ -36,6 +36,10 @@ class DataFrameDataThread : public QThread {
     // with no guarantee the file mapping is released cleanly.
     void requestCancel();
 
+    // Requests cancellation and blocks until run() returns (no-op if not running). Called by the
+    // destructor and by owners that must not outlive the load (e.g. DataFrameLoader).
+    void shutdown();
+
     // True once run() has caught an exception from _dataframe->load() - complete() is never
     // emitted in that case, so callers waiting on this thread must check this rather than
     // assuming a finished thread means a successfully loaded dataframe.

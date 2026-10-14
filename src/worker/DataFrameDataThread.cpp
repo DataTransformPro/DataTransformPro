@@ -15,21 +15,26 @@ DataFrameDataThread::DataFrameDataThread(const std::filesystem::path& path, cons
 }
 
 DataFrameDataThread::~DataFrameDataThread() {
+    shutdown();
+}
+
+void DataFrameDataThread::shutdown() {
     // QThread::terminate() is deliberately not used: it can stop run() at an arbitrary point
     // inside DataFrame::load() -> MemoryMap::loadFile()/buildIndexes(), with no guarantee the
     // temp file/mapping is released cleanly. Request cooperative cancellation instead and wait
     // for run() to notice and return; escalate to an unbounded wait only if that takes unusually
     // long, rather than ever forcing the thread down.
-    if (this->isRunning()) {
-        requestCancel();
-        logger->debug("DataFrameDataThread {} still running - cancel requested, waiting for cooperative shutdown", _id);
-        if (!this->wait(5000)) {
-            logger->error("DataFrameDataThread {} did not stop within 5s of cancel request; continuing to wait rather than terminate()", _id);
-            this->wait();
-        }
-        logger->info("DataFrameDataThread {} - destroy OK after wait", _id);
-    } else
-        logger->info("DataFrameDataThread {} - destroy OK", _id);
+    if (!this->isRunning()) {
+        logger->info("DataFrameDataThread {} - shutdown OK", _id);
+        return;
+    }
+    requestCancel();
+    logger->debug("DataFrameDataThread {} still running - cancel requested, waiting for cooperative shutdown", _id);
+    if (!this->wait(5000)) {
+        logger->error("DataFrameDataThread {} did not stop within 5s of cancel request; continuing to wait rather than terminate()", _id);
+        this->wait();
+    }
+    logger->info("DataFrameDataThread {} - shutdown OK after wait", _id);
 }
 
 void DataFrameDataThread::setDataFrame(const DataFramePtr& df) {

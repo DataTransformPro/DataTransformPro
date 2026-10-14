@@ -10,23 +10,14 @@
 
 namespace dtp {
 
-struct RowStats {
-    size32 rows = 0;
-    size32 rowBytes = 0;
-};
-
 class DataFrameLoader : public QObject {
     Q_OBJECT
 
     std::filesystem::path _path;
-    std::vector<std::string> _header;
     DataFramePtr _dataFrame = nullptr;
-    RowStats _rowStats;
     std::atomic<bool> _hasCompleted{false};
-    // contains real rowcount, not all of which may be loaded
     std::shared_ptr<DataFrameDataThread> _dataFrameDataThread;
-    InputConversionPtr _conversion = nullptr;  // optional - passed in user adding a DF
-    DataFrameMetadataPtr _metadata;            // mandatory - created by caller
+    DataFrameMetadataPtr _metadata;  // mandatory - created by caller
     UserPreferenceListPtr _preferences;
 
    public:
