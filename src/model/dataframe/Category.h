@@ -1,5 +1,6 @@
 #ifndef DTP_CATEGORY_H
 #define DTP_CATEGORY_H
+#include <deque>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -17,7 +18,9 @@ namespace dtp {
  */
 class Category {
     std::string _name;
-    std::unordered_map<size32, std::string> _indexMap;  // internal index -> label
+    // label for internal index i is at _labels[i - 1]; deque (not vector) so references returned by
+    // getLabel() stay valid as labels are added (CategoryAlgorithm keys on them)
+    std::deque<std::string> _labels;
     std::unordered_map<std::string, size32, TransparentStringHash, std::equal_to<>> _labelMap;  // label -> internal index
     size32 _count = 0;
 

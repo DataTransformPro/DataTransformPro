@@ -16,15 +16,14 @@ size32 Category::addLabel(std::string_view label) {
 
     _count++;
     _labelMap.emplace(std::string(label), _count);
-    _indexMap.emplace(_count, std::string(label));
+    _labels.emplace_back(label);
     return _count;
 }
 
 // return empty string if not found
 const std::string& Category::getLabel(size32 index) const {
-    const auto it = _indexMap.find(index);
-    if (it == _indexMap.end()) return EMPTY_STRING;
-    return it->second;
+    if (index == EMPTY_INDEX || index > _labels.size()) return EMPTY_STRING;
+    return _labels[index - 1];
 }
 
 size32 Category::getIndex(std::string_view label) const {
