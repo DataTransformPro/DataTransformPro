@@ -36,8 +36,6 @@ TEST_CASE("QtHash - hashString equals hashArray", "[QtHash]") {
     auto app = createTestApplicationShared();
     QTextDocument doc("some text");
 
-    std::cout << "DDD= " << hashString(doc).toStdString() << std::endl;
-
     REQUIRE(hashString(doc) == QString::fromUtf8(hashArray(doc)));
 }
 
