@@ -1,5 +1,6 @@
 #include "StatisticsThread.h"
 
+#include "core/Preference.h"
 #include "core/StrUtil.h"
 #include "io/Directory.h"
 #include "math/CategoryAlgorithm.h"
@@ -218,6 +219,9 @@ void StatisticsThread::runString() {
 void StatisticsThread::runDate() {
     runWithStats<DateStatistics>("date", [this](const DateStatisticsPtr& stats) {
         DateAlgorithm dateAlgorithm;
+        DateParser dateParser;
+        const QString preferredFormat = preferredDateFormat();
+        QString dateFormat;  // detected from the first cell that parses, reused for the rest of the column
 
         const size64 rows = _dataframe->rowCount();
 
@@ -228,10 +232,8 @@ void StatisticsThread::runDate() {
             if (cell == NA_DEFAULT) {  // TODO handle configurable NA
                 stats->naCount += 1;
             } else {
-                // TODO cache dates?????
-                const QString qstr = QString::fromUtf8(cell.data(), cell.size());
-                const QDateTime dt = QDateTime::fromString(qstr, Qt::ISODate);  // TODO parser get date string format
-                dateAlgorithm.process(dt);
+                const QString qstr = QString::fromUtf8(cell.data(), static_cast<qsizetype>(cell.size()));
+                dateAlgorithm.process(parseDateCell(qstr, cell, preferredFormat, dateParser, dateFormat));
             }
             if (_terminateRequested.load(std::memory_order_relaxed)) return false;
         }
@@ -276,7 +278,8 @@ void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
 
         algo.calculate();  // find top values
 
-        assert(algo.rows() == rows);
+        // NA cells are counted separately and empty cells are skipped by the algorithm
+        assert(algo.rows() + stats->naCount <= rows);
         stats->n = rows;
         for (const LabelStatistic& s : algo.labelStatistics()) {
             stats->labels.emplace_back(s.label);
@@ -285,6 +288,43 @@ void StatisticsThread::runCategory(const DataFrameMetadataPtr& meta) {
         }
         return true;
     });
+}
+
+// empty if the dataframe has no date format preference
+QString StatisticsThread::preferredDateFormat() const {
+    const UserPreferenceListPtr& prefs = _dataframe->preferences();
+    if (prefs == nullptr) return {};
+    const UserPreferencePtr pref = prefs->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DATE_FORMAT);
+    if (pref == nullptr) return {};
+    return QString::fromStdString(pref->value());
+}
+
+// Parses with the user's preferred format, then the column's detected format, falling back to ISO.
+// Until a format is detected, the DateParser guesses candidates from the cell and the first one that
+// parses becomes the column format.
+QDateTime StatisticsThread::parseDateCell(const QString& qstr, std::string_view cell, const QString& preferredFormat, DateParser& dateParser,
+                                          QString& dateFormat) {
+    if (!preferredFormat.isEmpty()) {
+        const QDateTime dt = QDateTime::fromString(qstr, preferredFormat);
+        if (dt.isValid()) return dt;
+    }
+    if (!dateFormat.isEmpty()) {
+        const QDateTime dt = QDateTime::fromString(qstr, dateFormat);
+        if (dt.isValid()) return dt;
+    }
+    const QDateTime iso = QDateTime::fromString(qstr, Qt::ISODate);
+    if (iso.isValid() || !dateFormat.isEmpty()) return iso;
+
+    if (!dateParser.parse(cell)) return {};
+    for (const std::string& fmt : dateParser.dateFormats()) {
+        const QString candidate = QString::fromStdString(fmt);
+        const QDateTime dt = QDateTime::fromString(qstr, candidate);
+        if (dt.isValid()) {
+            dateFormat = candidate;
+            return dt;
+        }
+    }
+    return {};
 }
 
 std::optional<double> StatisticsThread::parseNumericCell(ColumnType cellType, std::string_view cell) {

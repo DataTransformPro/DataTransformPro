@@ -27,7 +27,7 @@ class DataFrameQtSortModel : public QSortFilterProxyModel {
    public:
     explicit DataFrameQtSortModel(QObject* parent = nullptr);
 
-    void setColumnFilter(int column, const QRegularExpression& regex);
+    void setColumnFilters(const QHash<int, QRegularExpression>& filters);
 
     void clearFilter();
 

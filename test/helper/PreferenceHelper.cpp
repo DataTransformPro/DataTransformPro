@@ -56,4 +56,10 @@ UserPreferenceListPtr stripQuotesPref() {
     return list;
 }
 
+UserPreferenceListPtr dateFormatPref(const std::string& fmt) {
+    UserPreferenceListPtr list = stripQuotesPref();
+    list->addPreference(makeDateFormatPref("Date Format", fmt));
+    return list;
+}
+
 }  // namespace dtp

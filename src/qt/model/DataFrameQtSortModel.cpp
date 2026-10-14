@@ -157,8 +157,16 @@ bool DataFrameQtSortModel::filterAcceptsRow(int sourceRow, const QModelIndex& so
     return quickFilterResult && columnFilterResult;
 }
 
-void DataFrameQtSortModel::setColumnFilter(int column, const QRegularExpression& regex) {
-    _columnFilters[column] = regex;
+// sets several column filters, re-filtering once, not once per column (each pass scans every row).
+// An empty pattern removes that column's filter, so hasFilter() goes false once all are cleared.
+void DataFrameQtSortModel::setColumnFilters(const QHash<int, QRegularExpression>& filters) {
+    if (filters.isEmpty()) return;
+    for (auto it = filters.constBegin(); it != filters.constEnd(); ++it) {
+        if (it.value().pattern().isEmpty())
+            _columnFilters.remove(it.key());
+        else
+            _columnFilters[it.key()] = it.value();
+    }
     endFilterChange();
 }
 

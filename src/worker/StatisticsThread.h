@@ -2,8 +2,10 @@
 #define DTP_STATISTICSTHREAD_H
 #include <optional>
 #include <atomic>
+#include <QDateTime>
 #include <QThread>
 
+#include "core/DateParser.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/ColumnStatistics.h"
 #include "math/VectorAlgorithm.h"
@@ -50,6 +52,13 @@ class StatisticsThread : public QThread {
 
     // nullopt if the cell is not a valid number for the column type
     static std::optional<double> parseNumericCell(ColumnType cellType, std::string_view cell);
+
+    // date format preference of the dataframe, empty if not set
+    QString preferredDateFormat() const;
+
+    // invalid QDateTime if the cell is not a date; sets dateFormat once a format is detected
+    static QDateTime parseDateCell(const QString& qstr, std::string_view cell, const QString& preferredFormat, DateParser& dateParser,
+                                   QString& dateFormat);
 
     StatisticsThread(const StatisticsThread& other) = delete;
     StatisticsThread(StatisticsThread&& other) = delete;

@@ -496,7 +496,7 @@ void DataFrameTab::navigateToRandom() {
         ensureRowLoaded(model, randomRow);
         target = model->index(static_cast<int>(randomRow), 0);
     } else {
-        view->scrollToBottom();
+        navigateToEnd();  // force-fetches all rows; a bare scrollToBottom() stops at the first batch
         return;
     }
     if (!target.isValid()) return;  // no rows pass the filter
@@ -573,17 +573,16 @@ void DataFrameTab::applyRowFilter(const QModelIndex& topLeft, const QModelIndex&
     DataFrameQtSortModel* dataModel = sortModel();
     if (dataModel) {
         // dataChanged can span multiple columns (e.g. FilterQtModel::clearRow() reports the whole
-        // row in one signal) - update every column in range, not just topLeft's.
-        const QRegularExpression noFilter;
+        // row in one signal) - update every column in range, not just topLeft's. Collect them and
+        // apply in one call so the proxy re-filters once rather than once per column.
+        QHash<int, QRegularExpression> filters;
         for (int col = topLeft.column(); col <= bottomRight.column(); col++) {
             const QModelIndex index = filterModel->index(topLeft.row(), col);
             const QString text = filterModel->data(index, Qt::DisplayRole).toString().trimmed();
             // each column has its own pattern so the regex can't be hoisted, but blank ones needn't be compiled
-            if (text.isEmpty())
-                dataModel->setColumnFilter(col, noFilter);
-            else
-                dataModel->setColumnFilter(col, filterRegex(text, filterView));
+            filters.insert(col, text.isEmpty() ? QRegularExpression() : filterRegex(text, filterView));
         }
+        dataModel->setColumnFilters(filters);
         resizeAllFilterColumns();
     }
 }

@@ -71,6 +71,9 @@ class DataFrame : public ISubscriber {
 
     DataFrameMetadataPtr metadata() const;
 
+    // may be null
+    const UserPreferenceListPtr& preferences() const;
+
     std::string_view operator()(size64 col, size64 row) const;
 
     std::string_view at(size64 col, size64 row) const;

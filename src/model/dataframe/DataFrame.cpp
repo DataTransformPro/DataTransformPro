@@ -177,6 +177,10 @@ DataFrameMetadataPtr DataFrame::metadata() const {
     return _metadata;
 }
 
+const UserPreferenceListPtr& DataFrame::preferences() const {
+    return _preferences;
+}
+
 size64 DataFrame::rowCount() const {
     return _map->rowCount();
 }

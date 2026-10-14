@@ -21,8 +21,17 @@ static DataFrameMetadataPtr categoryFileMetadata() {
     return meta;
 }
 
-static DataFramePtr loadTestCsv(const char* name, const DataFrameMetadataPtr& meta) {
-    UserPreferenceListPtr prefList = stripQuotesPref();
+// iso,dmy,ambiguous - every column has one NA row
+static DataFrameMetadataPtr dateFileMetadata() {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
+    meta->setDelimiter(",");
+    meta->setColumnType(0, dateColumn);
+    meta->setColumnType(1, dateColumn);
+    meta->setColumnType(2, dateColumn);
+    return meta;
+}
+
+static DataFramePtr loadTestCsv(const char* name, const DataFrameMetadataPtr& meta, const UserPreferenceListPtr& prefList = stripQuotesPref()) {
     InputConversionPtr input = std::make_shared<InputConversion>();
     std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data" / name;
     DataFrameLoader dfl(path, meta, prefList, input);
@@ -99,4 +108,63 @@ TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
     REQUIRE(vectorContains<std::string>(result->labels, "vanilla"));
     REQUIRE(vectorContains<std::string>(result->labels, "chocolate"));
     REQUIRE(result->naCount == 0);
+}
+
+static DateStatisticsPtr runDateStatistics(const DataFramePtr& df, size64 column) {
+    StatisticsThread thread(df, column);
+    QObject context;
+    DateStatisticsPtr result;
+    QObject::connect(
+        &thread, QOverload<const DateStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        [&result](const DateStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+
+    thread.start();
+    thread.wait();
+    return result;
+}
+
+static QDateTime date(int year, int month, int day) {
+    return QDateTime(QDate(year, month, day), QTime(0, 0));
+}
+
+TEST_CASE("StatisticsThread date column - ISO format", "[StatisticsThread]") {
+    DataFramePtr df = loadTestCsv("dates.csv", dateFileMetadata());
+
+    const DateStatisticsPtr result = runDateStatistics(df, 0);  // 2021-06-15, 2019-01-03, NA, 2020-12-25
+    REQUIRE(result != nullptr);
+    REQUIRE(result->n == 4);
+    REQUIRE(result->naCount == 1);
+    REQUIRE(result->oldestDate == date(2019, 1, 3));
+    REQUIRE(result->newestDate == date(2021, 6, 15));
+}
+
+TEST_CASE("StatisticsThread date column - detected non-ISO format", "[StatisticsThread]") {
+    DataFramePtr df = loadTestCsv("dates.csv", dateFileMetadata());
+
+    const DateStatisticsPtr result = runDateStatistics(df, 1);  // 25-12-2020, 03-01-2019, NA, 15-06-2021
+    REQUIRE(result != nullptr);
+    REQUIRE(result->n == 4);
+    REQUIRE(result->naCount == 1);
+    REQUIRE(result->oldestDate == date(2019, 1, 3));
+    REQUIRE(result->newestDate == date(2021, 6, 15));
+}
+
+TEST_CASE("StatisticsThread date column - preferred format resolves ambiguous dates", "[StatisticsThread]") {
+    // 03/04/2020, 01/02/2021, NA, 05/01/2020
+    SECTION("day first") {
+        DataFramePtr df = loadTestCsv("dates.csv", dateFileMetadata(), dateFormatPref("dd/MM/yyyy"));
+        const DateStatisticsPtr result = runDateStatistics(df, 2);
+        REQUIRE(result != nullptr);
+        REQUIRE(result->naCount == 1);
+        REQUIRE(result->oldestDate == date(2020, 1, 5));
+        REQUIRE(result->newestDate == date(2021, 2, 1));
+    }
+    SECTION("month first") {
+        DataFramePtr df = loadTestCsv("dates.csv", dateFileMetadata(), dateFormatPref("MM/dd/yyyy"));
+        const DateStatisticsPtr result = runDateStatistics(df, 2);
+        REQUIRE(result != nullptr);
+        REQUIRE(result->naCount == 1);
+        REQUIRE(result->oldestDate == date(2020, 3, 4));
+        REQUIRE(result->newestDate == date(2021, 1, 2));
+    }
 }
