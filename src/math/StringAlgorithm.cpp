@@ -1,6 +1,7 @@
 #include "StringAlgorithm.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace dtp {
 
@@ -8,7 +9,8 @@ StringAlgorithm::StringAlgorithm(size32 topN) : _maxCommonValues(topN) {
 }
 
 void StringAlgorithm::process(std::string_view val) {
-    size32 n = val.length();
+    // clamp rather than wrap - a cell longer than size32 max reports the max length
+    const auto n = static_cast<size32>(std::min<size_t>(val.length(), std::numeric_limits<size32>::max()));
     if (n < _shortest) _shortest = n;
     if (n > _longest) _longest = n;
     if (n == 0) _emptyCount++;
@@ -50,10 +52,6 @@ void StringAlgorithm::calculate() {
     }
 }
 
-}  // namespace dtp
-
-namespace dtp {
-
 size32 StringAlgorithm::shortest() const
 {
     return _shortest;
@@ -62,11 +60,6 @@ size32 StringAlgorithm::shortest() const
 size32 StringAlgorithm::longest() const
 {
     return _longest;
-}
-
-void StringAlgorithm::setRows(size64 rows)
-{
-    _rows = rows;
 }
 
 size32 StringAlgorithm::emptyCount() const

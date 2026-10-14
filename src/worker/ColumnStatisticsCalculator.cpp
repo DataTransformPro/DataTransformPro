@@ -153,7 +153,6 @@ StringStatisticsPtr calculateStringStatistics(const DataFrame& df, size64 column
 
     const size64 rows = df.rowCount();
     StringAlgorithm stringAlgorithm;
-    stringAlgorithm.setRows(rows);
 
     for (size64 i = 0; i < rows; i++) {
         const std::string_view cell = df.at(column, i);
