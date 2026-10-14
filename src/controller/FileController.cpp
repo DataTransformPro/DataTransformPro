@@ -158,22 +158,16 @@ void FileController::doLoadNewDataFrame(const std::filesystem::path& path, const
     _workspace->loadNewDataFrame(path, columnTypes, conversion, delim, globalPrefs);
 }
 
-void FileController::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSub Message was null");
-        return;
-    }
-    switch (msg->id()) {
+void FileController::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case DataFramePrepareDeleteMessage::typeID: {
-            const DataFramePrepareDeleteMessage* dm = dynamic_cast<DataFramePrepareDeleteMessage*>(msg);
-            if (dm == nullptr) return;
-            deleteDataFrameUI(dm->dataFrame());
+            const DataFramePrepareDeleteMessage& dm = dynamic_cast<const DataFramePrepareDeleteMessage&>(msg);
+            deleteDataFrameUI(dm.dataFrame());
             break;
         }
         case DataFrameLoadedMessage::typeID: {
-            const DataFrameLoadedMessage* dm = dynamic_cast<DataFrameLoadedMessage*>(msg);
-            if (dm == nullptr) return;
-            addDataFrameUI(dm->dataFrame());
+            const DataFrameLoadedMessage& dm = dynamic_cast<const DataFrameLoadedMessage&>(msg);
+            addDataFrameUI(dm.dataFrame());
             break;
         }
         case LoadNewDataFrameMessage::typeID: {

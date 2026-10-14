@@ -10,7 +10,7 @@ class TestSubscriber : public ISubscriber {
     TestSubscriber();
     ~TestSubscriber() override;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     size32 _rows = 0;
     size32 _columns = 0;

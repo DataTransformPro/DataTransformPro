@@ -18,8 +18,6 @@ void charToBuffer(size16 bufferSize, const char* source, char* dest);
 
 bool isNumber(std::string_view str);
 
-int levenshteinDistance(const std::string& s1, const std::string& s2);
-
 int levenshteinDistance(std::string_view s1, std::string_view s2);
 
 std::string capitalize(std::string_view str);

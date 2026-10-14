@@ -113,20 +113,15 @@ void WorkspaceTree::initTree() {
     _dataFrames->setExpanded(true);
 }
 
-void WorkspaceTree::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSubMessage was null");
-        return;
-    }
-    switch (msg->id()) {
+void WorkspaceTree::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case WorkspaceDeletedMessage::typeID: {
             removeWorkspace();
             break;
         }
         case ReportCreatedMessage::typeID: {
-            const ReportCreatedMessage* dm = dynamic_cast<ReportCreatedMessage*>(msg);
-            if (dm == nullptr) return;
-            addReport(dm->dataFrame(), dm->report());
+            const ReportCreatedMessage& dm = dynamic_cast<const ReportCreatedMessage&>(msg);
+            addReport(dm.dataFrame(), dm.report());
             break;
         }
     }

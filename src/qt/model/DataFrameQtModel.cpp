@@ -181,16 +181,11 @@ bool DataFrameQtModel::removeRows(int row, int count, const QModelIndex& parent)
     return false;
 }
 
-void DataFrameQtModel::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSubMessage was null");
-        return;
-    }
-    switch (msg->id()) {
+void DataFrameQtModel::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case ThemeUpdatedMessage::typeID: {
-            const ThemeUpdatedMessage* dm = dynamic_cast<ThemeUpdatedMessage*>(msg);
-            if (dm == nullptr) return;
-            generateColorCache(dm->theme());
+            const ThemeUpdatedMessage& dm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
+            generateColorCache(dm.theme());
             break;
         }
     }

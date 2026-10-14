@@ -69,9 +69,14 @@ bool isNumber(std::string_view data) {
     return ec == std::errc{} && ptr == toParse.data() + toParse.size();
 }
 
-// Shared implementation for both public levenshteinDistance() overloads. Taking views costs
-// the std::string callers nothing - std::string converts to std::string_view without copying.
-int levenshteinDistanceImpl(std::string_view s1, std::string_view s2) {
+/**
+ * Not optimized for very large strings
+ * The Levenshtein distance between a zero-length (empty) string and any other string is always equal to the length of the non-empty string
+ * @param s1 may be zero length
+ * @param s2 may be zero length
+ * @return distance measure or -1 if strings are too long
+ */
+int levenshteinDistance(std::string_view s1, std::string_view s2) {
     const size_t m = s1.length();
     const size_t n = s2.length();
 
@@ -105,28 +110,6 @@ int levenshteinDistanceImpl(std::string_view s1, std::string_view s2) {
 
     // After the final swap, the result lives in previousRow
     return previousRow[n];
-}
-
-/**
- * Not optimized for very large strings
- * The Levenshtein distance between a zero-length (empty) string and any other string is always equal to the length of the non-empty string
- * @param s1 may be zero length
- * @param s2 may be zero length
- * @return distance measure or -1 if strings are too long
- */
-int levenshteinDistance(const std::string& s1, const std::string& s2) {
-    return levenshteinDistanceImpl(s1, s2);
-}
-
-/**
- * Not optimized for very large strings
- * The Levenshtein distance between a zero-length (empty) string and any other string is always equal to the length of the non-empty string
- * @param s1 may be zero length
- * @param s2 may be zero length
- * @return distance measure or -1 if strings are too long
- */
-int levenshteinDistance(std::string_view s1, std::string_view s2) {
-    return levenshteinDistanceImpl(s1, s2);
 }
 
 std::string capitalize(std::string_view str) {

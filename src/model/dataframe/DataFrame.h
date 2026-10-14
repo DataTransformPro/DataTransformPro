@@ -96,7 +96,7 @@ class DataFrame : public ISubscriber {
 
     const Id& id() const;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     DataFrame(const DataFrame&) = delete;
 

@@ -33,8 +33,8 @@ class CountingSubscriber : public ISubscriber {
 
     size32 received = 0;
 
-    void handleMessage(Message* msg) override {
-        if (msg != nullptr && msg->id() == _id) received++;
+    void handleMessage(Message& msg) override {
+        if (msg.id() == _id) received++;
     }
 };
 
@@ -161,12 +161,6 @@ TEST_CASE("FileController - saveWorkspace does nothing when no UI tab container 
     FileController controller;
 
     REQUIRE_NOTHROW(controller.saveWorkspace());
-}
-
-TEST_CASE("FileController - handleMessage ignores a null message", "[FileController]") {
-    FileController controller;
-
-    REQUIRE_NOTHROW(controller.handleMessage(nullptr));
 }
 
 TEST_CASE("FileController - DataFramePrepareDeleteMessage is a no-op without a tab container", "[FileController]") {

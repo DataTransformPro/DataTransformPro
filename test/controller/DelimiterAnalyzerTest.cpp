@@ -308,6 +308,18 @@ TEST_CASE("analyzeFully - header-only input does not underflow", "[DelimiterAnal
     REQUIRE(da.isEmptyFile());
     REQUIRE(da.delimiters().empty());
 }
+
+// analyzeSimply must record hasHeader, otherwise isEmptyFile() uses the default (true)
+// and treats the single data line as a header
+TEST_CASE("analyzeSimply - one line without header is not empty", "[DelimiterAnalyzer]") {
+    std::vector<std::string> data;
+    data.push_back(std::string("bob,42,red"));
+
+    DelimiterAnalyzer da(data);
+    da.analyzeSimply(false);
+
+    REQUIRE_FALSE(da.isEmptyFile());
+}
 TEST_CASE("setDelimiter re-parses the sample with the new delimiter", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("name;born,place"));

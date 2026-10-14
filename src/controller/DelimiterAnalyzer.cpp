@@ -26,6 +26,7 @@ void DelimiterAnalyzer::resetState() {
 }
 
 void DelimiterAnalyzer::analyzeSimply(bool hasHeader) {
+    _hasHeader = hasHeader;
     resetState();
     // skip possible header without modifying _lines, so repeated analysis is idempotent
     const size_t start = (hasHeader && !_lines.empty()) ? 1 : 0;

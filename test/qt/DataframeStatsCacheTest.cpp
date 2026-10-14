@@ -31,19 +31,17 @@ class StatsCaptureSubscriber : public ISubscriber {
     NumericStatisticsPtr lastNumeric;
     StringStatisticsPtr lastString;
 
-    void handleMessage(Message* msg) override {
-        switch (msg->id()) {
+    void handleMessage(Message& msg) override {
+        switch (msg.id()) {
             case NumericStatisticsMessage::typeID: {
-                auto* m = dynamic_cast<NumericStatisticsMessage*>(msg);
-                if (m == nullptr) return;
-                lastNumeric = m->statistics();
+                const NumericStatisticsMessage& m = dynamic_cast<const NumericStatisticsMessage&>(msg);
+                lastNumeric = m.statistics();
                 numericCount++;
                 break;
             }
             case StringStatisticsMessage::typeID: {
-                auto* m = dynamic_cast<StringStatisticsMessage*>(msg);
-                if (m == nullptr) return;
-                lastString = m->statistics();
+                const StringStatisticsMessage& m = dynamic_cast<const StringStatisticsMessage&>(msg);
+                lastString = m.statistics();
                 stringCount++;
                 break;
             }

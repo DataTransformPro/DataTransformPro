@@ -269,61 +269,50 @@ void DataTransformPro::loadConfig(const std::string& dir) {
 /**
  * PUB SUB
  */
-void DataTransformPro::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSubMessage was null");
-        return;
-    }
-    switch (msg->id()) {
+void DataTransformPro::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case ColumnSelectedMessage::typeID: {
-            const ColumnSelectedMessage* dm = dynamic_cast<ColumnSelectedMessage*>(msg);
-            if (dm == nullptr) return;
-            _statsCache->getStatistics(dm->dataFrame(), dm->column());
+            const ColumnSelectedMessage& dm = dynamic_cast<const ColumnSelectedMessage&>(msg);
+            _statsCache->getStatistics(dm.dataFrame(), dm.column());
             break;
         }
 
         case NumericStatisticsMessage::typeID: {
-            const NumericStatisticsMessage* dm = dynamic_cast<NumericStatisticsMessage*>(msg);
-            if (dm == nullptr) return;
-            NumericStatisticsPtr bs = dm->statistics();
+            const NumericStatisticsMessage& dm = dynamic_cast<const NumericStatisticsMessage&>(msg);
+            NumericStatisticsPtr bs = dm.statistics();
             showPropertyTable(_ui->propertyTable, bs);
             break;
         }
         case StringStatisticsMessage::typeID: {
-            const StringStatisticsMessage* dm = dynamic_cast<StringStatisticsMessage*>(msg);
-            if (dm == nullptr) return;
-            StringStatisticsPtr bs = dm->statistics();
+            const StringStatisticsMessage& dm = dynamic_cast<const StringStatisticsMessage&>(msg);
+            StringStatisticsPtr bs = dm.statistics();
             showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
         case CategoryStatisticsMessage::typeID: {
-            const CategoryStatisticsMessage* dm = dynamic_cast<CategoryStatisticsMessage*>(msg);
-            if (dm == nullptr) return;
-            const CategoryStatisticsPtr bs = dm->statistics();
+            const CategoryStatisticsMessage& dm = dynamic_cast<const CategoryStatisticsMessage&>(msg);
+            const CategoryStatisticsPtr bs = dm.statistics();
             if (bs == nullptr) return;
             showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
         case DateStatisticsMessage::typeID: {
-            const DateStatisticsMessage* dm = dynamic_cast<DateStatisticsMessage*>(msg);
-            if (dm == nullptr) return;
-            const DateStatisticsPtr bs = dm->statistics();
+            const DateStatisticsMessage& dm = dynamic_cast<const DateStatisticsMessage&>(msg);
+            const DateStatisticsPtr bs = dm.statistics();
             showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
         case KernelDataMessage::typeID: {
-            const KernelDataMessage* kde = dynamic_cast<KernelDataMessage*>(msg);
-            if (kde == nullptr) return;
+            const KernelDataMessage& kde = dynamic_cast<const KernelDataMessage&>(msg);
             updateDensityPlot(kde);
             break;
         }
         case ThemeUpdatedMessage::typeID: {
-            const ThemeUpdatedMessage* dm = dynamic_cast<ThemeUpdatedMessage*>(msg);
-            if (dm == nullptr) return;
-            handleUpdatedTheme(dm->theme());
+            const ThemeUpdatedMessage& dm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
+            handleUpdatedTheme(dm.theme());
         }
     }
 }
@@ -345,7 +334,7 @@ void DataTransformPro::clearDensityPlot() const {
     }
 }
 
-void DataTransformPro::updateDensityPlot(const KernelDataMessage* kde) const {
+void DataTransformPro::updateDensityPlot(const KernelDataMessage& kde) const {
     if (_kdePlugin) {
         _kdePlugin->clearPlot();
 
@@ -360,12 +349,12 @@ void DataTransformPro::updateDensityPlot(const KernelDataMessage* kde) const {
             }
         }
         QString title = "<b>Probability Density: </b>";
-        title.append(QString::fromStdString(kde->columnName()));
+        title.append(QString::fromStdString(kde.columnName()));
 
         _kdePlugin->setTitle(title);
         QVector<DensityPoint> data;
 
-        DensityVectorPtr densityVector = kde->curve();
+        DensityVectorPtr densityVector = kde.curve();
         if (!densityVector) {
             logger->error("densityVector is null, cannot update density plot");
             return;

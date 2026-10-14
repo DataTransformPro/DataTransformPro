@@ -53,6 +53,7 @@ size32 PubSub::id() const {
 }
 
 size32 PubSub::subscriberCount(MessageId id) const {
+    assertUiThread();
     const auto it = _subscribers.find(id);
     if (it == _subscribers.end()) return 0;
     return it->second.size();
@@ -95,7 +96,7 @@ void PubSub::publish(Message& msg) {
     // copy is a use-after-free. Subscribers must defer their own destruction (e.g. Qt's
     // deleteLater()) rather than deleting themselves/each other directly from handleMessage.
     auto subscriberCopy = it->second;
-    for (auto* h : subscriberCopy) h->handleMessage(&msg);
+    for (auto* h : subscriberCopy) h->handleMessage(msg);
 }
 
 }  // namespace dtp

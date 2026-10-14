@@ -13,15 +13,15 @@ class ClassSubscriber : public ISubscriber {
 
     ~ClassSubscriber() override = default;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     size_t textMessagesReceived = 0;
     size_t numberMessagesReceived = 0;
 
    private:
-    void processText(TextMessage* m);
+    void processText(const TextMessage& m);
 
-    void processNumber(NumberMessage* m);
+    void processNumber(const NumberMessage& m);
 };
 
 }  // namespace dtp

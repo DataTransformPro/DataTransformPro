@@ -39,7 +39,7 @@ class FileController : public QObject, public ISubscriber {
 
     void initializeUI(WorkspaceTree* t, QTabWidget* tabContainer);
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     void selectDataFrame(const std::string& df) const;
 

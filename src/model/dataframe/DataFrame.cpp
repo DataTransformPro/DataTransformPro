@@ -62,17 +62,12 @@ void DataFrame::initProcessingFlags() {
     }
 }
 
-void DataFrame::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSubMessage was null");
-        return;
-    }
-    switch (msg->id()) {
+void DataFrame::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case PreferenceUpdatedMessage::typeID: {
-            const PreferenceUpdatedMessage* pm = dynamic_cast<PreferenceUpdatedMessage*>(msg);
-            if (pm == nullptr) return;
+            const PreferenceUpdatedMessage& pm = dynamic_cast<const PreferenceUpdatedMessage&>(msg);
             if (_preferences != nullptr) {
-                for (const auto& pref : pm->updatedPreferences()) {
+                for (const auto& pref : pm.updatedPreferences()) {
                     _preferences->updatePreference(pref);
                 }
                 initProcessingFlags();

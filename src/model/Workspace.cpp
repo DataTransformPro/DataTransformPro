@@ -175,23 +175,17 @@ DataFrameMetadataPtr Workspace::loadDataFrameMetadata(const nlohmann::json& dfJs
     }
 }
 
-void Workspace::handleMessage(Message* msg) {
-    if (msg == nullptr) {
-        logger->error("PubSubMessage was null");
-        return;
-    }
-    switch (msg->id()) {
+void Workspace::handleMessage(Message& msg) {
+    switch (msg.id()) {
         case DataFrameLoadedMessage::typeID: {
-            const DataFrameLoadedMessage* dlm = dynamic_cast<DataFrameLoadedMessage*>(msg);
-            if (dlm == nullptr) return;
-            addDataFrame(dlm->dataFrame());
-            logger->debug("Dataframe {} loaded added to workspace {}", dlm->dataFrame()->name(), _name);
+            const DataFrameLoadedMessage& dlm = dynamic_cast<const DataFrameLoadedMessage&>(msg);
+            addDataFrame(dlm.dataFrame());
+            logger->debug("Dataframe {} loaded added to workspace {}", dlm.dataFrame()->name(), _name);
             break;
         }
         case ReportCreatedMessage::typeID: {
-            const ReportCreatedMessage* rcm = dynamic_cast<ReportCreatedMessage*>(msg);
-            if (rcm == nullptr) return;
-            addReport(rcm->report());
+            const ReportCreatedMessage& rcm = dynamic_cast<const ReportCreatedMessage&>(msg);
+            addReport(rcm.report());
             break;
         }
     }

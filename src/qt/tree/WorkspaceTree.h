@@ -36,7 +36,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     ~WorkspaceTree() override;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     // populates the workspace name, its groups and its saved reports - the workspace is not retained
     void setWorkspace(const WorkspacePtr& w);

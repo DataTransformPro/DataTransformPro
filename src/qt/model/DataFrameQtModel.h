@@ -37,7 +37,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     bool removeRows(int row, int count, const QModelIndex& parent) override;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     Qt::ItemFlags flags(const QModelIndex& index) const override;
 

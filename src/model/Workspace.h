@@ -101,7 +101,7 @@ class Workspace : public QObject, public ISubscriber {
 
     UserPreferenceListPtr preferences() const;
 
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     Workspace(const Workspace&) = delete;
 

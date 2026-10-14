@@ -48,7 +48,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     api::KernelDensityPluginInterface* _kdePlugin;
 
    public:
-    void handleMessage(Message* msg) override;
+    void handleMessage(Message& msg) override;
 
     explicit DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent = nullptr);
 
@@ -78,7 +78,7 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     void selectTheme();
 
    private:
-    void updateDensityPlot(const KernelDataMessage* kde) const;
+    void updateDensityPlot(const KernelDataMessage& kde) const;
 
     void updateTheme(const Id& themeId) const;
 
