@@ -2,12 +2,15 @@
 
 #include "ApplicationConfiguration.h"
 #include "DefaultPreference.h"
+#include "SaveException.h"
 
 #include <spdlog/sinks/basic_file_sink.h>
 #include "core/ContainerHelper.h"
 #include "io/Directory.h"
 #include <fstream>
 #include <algorithm>
+#include <charconv>
+#include <iomanip>
 
 #include "core/Preference.h"
 
@@ -164,6 +167,34 @@ void UserPreferenceList::updatePreference(const std::string& category, const std
     }
 }
 
+// a missing or malformed version is only a warning: throwing here would replace the user's preferences with defaults
+void UserPreferenceList::checkVersion(const nlohmann::ordered_json& jsonObj) const {
+    const auto it = jsonObj.find(PREFERENCE_VERSION);
+    if (it == jsonObj.end()) {
+        logger->warn("Preference version not found. Expected [{}]", _version);
+        return;
+    }
+
+    int version = 0;
+    bool parsed = false;
+    if (it->is_number_integer()) {
+        version = it->get<int>();
+        parsed = true;
+    } else if (it->is_string()) {
+        const std::string& text = it->get_ref<const std::string&>();
+        const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), version);
+        parsed = ec == std::errc() && ptr == text.data() + text.size();
+    }
+
+    if (!parsed) {
+        logger->warn("Preference version [{}] is not a valid integer. Expected [{}]", it->dump(), _version);
+        return;
+    }
+    if (version != _version) {
+        logger->warn("Preference version mismatch. Expected [{}] but found [{}]", _version, version);
+    }
+}
+
 void UserPreferenceList::load(const std::filesystem::path& conf) {
     _domains.clear();
     _preferences.clear();
@@ -178,10 +209,7 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
         std::ifstream f(conf);
         nlohmann::ordered_json jsonObj = nlohmann::ordered_json::parse(f);
 
-        std::string version = jsonObj.value(PREFERENCE_VERSION, "1");
-        if (_version != std::stoi(version)) {
-            logger->warn("Preference version mismatch. Expected [{}] but found [{}]", _version, version);
-        }
+        checkVersion(jsonObj);
 
         const nlohmann::ordered_json& preferenceArray = jsonObj.at(PREFERENCE_LIST);
         for (const auto& elem : preferenceArray) {
@@ -204,8 +232,7 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
 void UserPreferenceList::save(const std::filesystem::path& conf) const {
     try {
         if (!std::filesystem::exists(conf.parent_path())) {
-            logger->warn("Preference directory [{}] not found. Using default location to save preferences", conf.parent_path().string());
-            // TODO - try and create directory somehow
+            throw std::runtime_error("Preference directory [" + conf.parent_path().string() + "] not found");
         }
         nlohmann::ordered_json preferencesObj;
         preferencesObj[PREFERENCE_VERSION] = std::to_string(_version);
@@ -221,14 +248,18 @@ void UserPreferenceList::save(const std::filesystem::path& conf) const {
         preferencesObj[PREFERENCE_LIST] = preferenceArray;
         // to file
         std::ofstream out(conf);
-        if (out.is_open()) {
-            out << std::setw(4) << preferencesObj;
-        } else {
-            logger->error("Failed to create preference file for writing: {}", conf.string());
+        if (!out.is_open()) {
+            throw std::runtime_error("Failed to create preference file for writing");
+        }
+        out << std::setw(4) << preferencesObj;
+        out.flush();
+        if (!out) {
+            throw std::runtime_error("Failed to write preference file");
         }
     } catch (const std::exception& err) {
         logger->error("Preference [{}] save failed : {}", conf.string(), err.what());
         logger->flush();
+        throw SaveException("Preference [" + conf.string() + "] save failed : " + err.what());
     }
 }
 

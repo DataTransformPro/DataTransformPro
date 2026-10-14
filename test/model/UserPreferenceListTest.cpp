@@ -6,6 +6,9 @@
 #include "helper/PreferenceHelper.h"
 #include "model/UserPreference.h"
 #include "model/UserPreferenceList.h"
+#include "model/SaveException.h"
+
+#include <fstream>
 
 using namespace dtp;
 
@@ -138,4 +141,42 @@ TEST_CASE("UserPreferenceList - save and load", "[UserPreferenceList]") {
     REQUIRE(list.categories().size() == list2.categories().size());
 
     std::filesystem::remove(path.string());
+}
+
+TEST_CASE("UserPreferenceList - bad version keeps preferences", "[UserPreferenceList]") {
+    UserPreferenceList list;
+    std::vector<std::string> domains = {"date"};
+    list.addPreference(std::make_shared<UserPreference>("Date Format", "Formatting", "Date Look", "dd-MM-yyyy", domains, UserPreferenceType::String));
+
+    std::filesystem::path path("temp/userPrefListVersion.json");
+    list.save(path);
+
+    std::ifstream in(path);
+    nlohmann::ordered_json jsonObj = nlohmann::ordered_json::parse(in);
+    in.close();
+
+    // numeric, non-numeric and missing versions must only warn, not fall back to defaults
+    std::vector<nlohmann::ordered_json> versions = {2, "abc", nullptr};
+    for (const auto& version : versions) {
+        if (version.is_null()) {
+            jsonObj.erase("version");
+        } else {
+            jsonObj["version"] = version;
+        }
+        std::ofstream out(path);
+        out << jsonObj;
+        out.close();
+
+        UserPreferenceList loaded;
+        loaded.load(path);
+        REQUIRE(loaded.size() == 1);
+        REQUIRE(loaded.preference("Formatting", "Date Format") != nullptr);
+    }
+
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("UserPreferenceList - save to missing directory throws", "[UserPreferenceList]") {
+    UserPreferenceList list;
+    REQUIRE_THROWS_AS(list.save("temp/no_such_dir/userPrefList.json"), SaveException);
 }

@@ -51,6 +51,7 @@ class UserPreferenceList {
 
     void load(const std::filesystem::path& conf);
 
+    // throws SaveException if the file cannot be written
     void save(const std::filesystem::path& conf) const;
 
     UserPreferenceList(const UserPreferenceList&) = delete;
@@ -64,6 +65,7 @@ class UserPreferenceList {
    private:
     void registerDomains(const UserPreferencePtr& pref);
     void createDefaultPreferences();
+    void checkVersion(const nlohmann::ordered_json& jsonObj) const;
     void mergeLocalOverride(const UserPreferenceList& global);
     void mergeGlobalOverride(const UserPreferenceList& global);
 };
