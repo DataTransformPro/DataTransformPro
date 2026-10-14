@@ -232,6 +232,51 @@ TEST_CASE("Workspace::load skips a dataframe whose file failed to load", "[Works
     REQUIRE(wk2->dataFrameCount() == 1);
     REQUIRE(wk2->getDataFrameByName(goodLoader.dataFrame()->name()) != nullptr);
     REQUIRE(wk2->getDataFrameByName(badLoader.dataFrame()->name()) == nullptr);
+    // the failed loader must not linger, or the file could never be reopened in wk2
+    REQUIRE(wk2->loader(badLoader.dataFrame()) == nullptr);
+}
+
+TEST_CASE("Workspace can reopen a file after a failed load", "[Workspace]") {
+    // A failed DataFrameDataThread never emits complete(), so its loader is not removed by the
+    // normal completion path. loadNewDataFrame() for the same path must still work once the
+    // file has been restored, rather than being ignored as "already loading".
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    const std::filesystem::path path = tempDir / "reopen_after_failed_load.csv";
+    std::filesystem::remove(path);
+    ScopedFileCleanup cleanup = {path.string()};
+
+    InputConversionPtr conversion = std::make_shared<InputConversion>();
+    auto prefs = standardPreferences();
+    // gene_cancer_sig_neg.csv - same layout as createMetadataGeneCancerSig()
+    const std::vector<ColumnType> columnTypes = {characterColumn, characterColumn, categoryColumn, realColumn, realColumn, realColumn,
+                                                 realColumn,      realColumn,      realColumn,     realColumn, realColumn, realColumn,
+                                                 realColumn,      integerColumn,   realColumn,     categoryColumn};
+
+    Workspace wk("id-reopen-test", "workspace-reopen-test");
+
+    // first attempt - file is missing, so the load fails
+    wk.loadNewDataFrame(path, columnTypes, conversion, ",", prefs);
+    // only used to look the loader up by path
+    const DataFramePtr probe = std::make_shared<DataFrame>(path, prefs);
+    const DataFrameLoaderPtr failedLoader = wk.loader(probe);
+    REQUIRE(failedLoader != nullptr);
+    REQUIRE(waitForCompletion(*failedLoader));
+    REQUIRE(failedLoader->loadFailed());
+    REQUIRE(wk.dataFrameCount() == 0);
+
+    // restore the file and try again
+    std::filesystem::copy_file(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_neg.csv", path);
+    wk.loadNewDataFrame(path, columnTypes, conversion, ",", prefs);
+
+    const DataFrameLoaderPtr newLoader = wk.loader(probe);
+    REQUIRE(newLoader != nullptr);
+    REQUIRE(newLoader != failedLoader);
+
+    // completion is delivered via queued signal -> DataFrameLoadedMessage -> Workspace::handleMessage
+    REQUIRE(QTest::qWaitFor([&] { return wk.dataFrameCount() == 1; }, 5000));
+    REQUIRE_FALSE(newLoader->loadFailed());
 }
 
 namespace {

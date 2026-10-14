@@ -117,6 +117,8 @@ class Workspace : public QObject, public ISubscriber {
     void initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaData, const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs,
                         const InputConversionPtr& conversion);
 
+    void eraseFailedLoader(size64 hash);
+
     static size64 hashPath(const std::filesystem::path& path);
 };
 

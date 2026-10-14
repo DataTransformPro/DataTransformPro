@@ -143,6 +143,8 @@ void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::v
                                  const std::string& delim, const UserPreferenceListPtr& globalPrefs) {
     assert(columnTypes.size() > 0);
     const size64 hash = hashPath(path);
+    // a previous failed load of this path must not block reopening it
+    eraseFailedLoader(hash);
     if (!_loaders.contains(hash)) {
         // preferences are merged in initiateLoader
         // create metadata and set column types from field analyzer step, moderated by user type choices e.g. string is a category
@@ -229,6 +231,7 @@ void Workspace::loadWorkspaceDataFrame(const nlohmann::json& dfJson, const UserP
 void Workspace::initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaData, const std::filesystem::path& path,
                                const UserPreferenceListPtr& globalPrefs, const InputConversionPtr& conversion) {
     const size64 hash = hashPath(path);
+    eraseFailedLoader(hash);
     if (!_loaders.contains(hash)) {
         std::shared_ptr<DataFrameLoader> dfl = std::make_shared<DataFrameLoader>(path, metaData, effectivePreferences(globalPrefs), conversion);
         _loaders.insert_or_assign(hash, dfl);
@@ -238,6 +241,17 @@ void Workspace::initiateLoader(const Id& dfId, const DataFrameMetadataPtr& metaD
     } else {
         logger->warn("Dataframe {} already loading", path.string());
     }
+}
+
+// A failed DataFrameDataThread never emits complete(), so nothing else removes its loader:
+// drop it here once finished so the same path can be loaded again.
+void Workspace::eraseFailedLoader(const size64 hash) {
+    const auto it = _loaders.find(hash);
+    if (it == _loaders.end()) return;
+    const DataFrameLoaderPtr& dfl = it->second;
+    if (!dfl->hasCompleted() || !dfl->loadFailed()) return;
+    logger->debug("Removing failed loader for {}", dfl->dataFrame()->filePath().string());
+    _loaders.erase(it);
 }
 
 DataFrameLoaderPtr Workspace::loader(const DataFramePtr& df) const {
@@ -419,14 +433,18 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
         // each spawned loader's DataFrameDataThread must finish (and its dataframe be registered)
         // before FileGroup::load() can resolve them (mirrors the wait done in save() for the same
         // reason).
-        for (const auto& dfl : wk->_loaders | std::views::values) {
+        for (auto it = wk->_loaders.begin(); it != wk->_loaders.end();) {
+            const DataFrameLoaderPtr dfl = it->second;
             dfl->dataThread()->wait();
             if (dfl->loadFailed()) {
                 logger->error("Workspace [{}] failed to load dataframe from [{}] - not adding it to the workspace", name,
                               dfl->dataFrame()->filePath().string());
+                // drop the failed loader so the file can be reopened later
+                it = wk->_loaders.erase(it);
                 continue;
             }
             wk->addDataFrame(dfl->dataFrame());
+            ++it;
         }
 
         // Load file groups
