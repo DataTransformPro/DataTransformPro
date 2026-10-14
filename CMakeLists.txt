@@ -156,6 +156,8 @@ set(PROJECT_SOURCES
         src/qt/model/QtLoadException.cpp
         src/qt/model/QtLoadException.h
         src/qt/stats/Summary.cpp
+        src/qt/stats/PropertyTable.cpp
+        src/qt/stats/PropertyTable.h
         src/math/Rand.h
         src/math/Rand.cpp
         src/math/MinAlgorithm.cpp

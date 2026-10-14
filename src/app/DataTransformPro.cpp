@@ -27,6 +27,7 @@
 #include "qt/ThemeDialog.h"
 
 #include "../qt/ErrorDialog.h"
+#include "qt/stats/PropertyTable.h"
 #include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceNode.h"
 
@@ -63,7 +64,7 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _ui->propertyTable->setColumnWidth(0, 120);
     _ui->propertyTable->setColumnWidth(1, 150);
 
-    setPropertyTableColumnNames();
+    setPropertyTableColumnNames(_ui->propertyTable);
 
     _ui->propertyTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     _ui->propertyTable->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
@@ -124,12 +125,6 @@ void DataTransformPro::initializeDensityPlot() {
     } else {
         logger->error("KernelDensityPlugin not found in plugin library");
     }
-}
-
-void DataTransformPro::setPropertyTableColumnNames() const {
-    QStringList headers;
-    headers << "Column Property" << "Value";
-    _ui->propertyTable->setHorizontalHeaderLabels(headers);
 }
 
 void DataTransformPro::loadWorkspace() {
@@ -207,7 +202,7 @@ void DataTransformPro::selectTreeItem() const {
         }
         if (nodeId == NODE_REPORT) {
             const QString dfName = item->text(0);
-            _reportController.showReport(dfName, item->dataFrameId(), item->report());
+            _reportController.showReport(dfName, item->report());
         }
     }
 }
@@ -291,14 +286,14 @@ void DataTransformPro::handleMessage(Message* msg) {
             const NumericStatisticsMessage* dm = dynamic_cast<NumericStatisticsMessage*>(msg);
             if (dm == nullptr) return;
             NumericStatisticsPtr bs = dm->statistics();
-            updatePropertyTable(bs);
+            showPropertyTable(_ui->propertyTable, bs);
             break;
         }
         case StringStatisticsMessage::typeID: {
             const StringStatisticsMessage* dm = dynamic_cast<StringStatisticsMessage*>(msg);
             if (dm == nullptr) return;
             StringStatisticsPtr bs = dm->statistics();
-            updatePropertyTable(bs);
+            showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
@@ -307,7 +302,7 @@ void DataTransformPro::handleMessage(Message* msg) {
             if (dm == nullptr) return;
             const CategoryStatisticsPtr bs = dm->statistics();
             if (bs == nullptr) return;
-            updatePropertyTable(bs);
+            showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
@@ -315,7 +310,7 @@ void DataTransformPro::handleMessage(Message* msg) {
             const DateStatisticsMessage* dm = dynamic_cast<DateStatisticsMessage*>(msg);
             if (dm == nullptr) return;
             const DateStatisticsPtr bs = dm->statistics();
-            updatePropertyTable(bs);
+            showPropertyTable(_ui->propertyTable, bs);
             clearDensityPlot();
             break;
         }
@@ -341,161 +336,6 @@ void DataTransformPro::handleUpdatedTheme(const ThemePtr& theme) const {
             _kdePlugin->setPen(c);
         }
     }
-}
-
-// stats->n is 0 for an empty (eg. header-only) column - naCount/n would otherwise be a floating
-// point division by zero, silently displaying "nan%" in the property table instead of a sensible value
-static double naPercentage(size32 naCount, size32 n) {
-    if (n == 0) return 0.0;
-    return roundTo((static_cast<double>(naCount) / n) * 100.0);
-}
-
-QTableWidget* DataTransformPro::beginPropertyTable(const std::string& columnName, size32 column, size32 n, size32 totalRows, size32& row) const {
-    QTableWidget* table = _ui->propertyTable;
-    table->clear();
-    setPropertyTableColumnNames();
-    table->setRowCount(totalRows);
-
-    row = 0;
-    std::string columnDetails = columnName + " [" + std::to_string(column) + "]";
-    row = addPropertyRow(std::string("Column"), columnDetails, row, table);
-    row = addIntegerPropertyRow(std::string("Rows"), n, row, table);
-    return table;
-}
-
-size32 DataTransformPro::addMissingValueRows(QTableWidget* table, size32 row, size32 naCount, size32 n) {
-    row = addIntegerPropertyRow(std::string("Missing (NA)"), naCount, row, table);
-    const double pct = naPercentage(naCount, n);
-    return addDoublePropertyRow(std::string("Missing (NA) %"), pct, row, table);
-}
-
-void DataTransformPro::updatePropertyTable(const NumericStatisticsPtr& stats) const {
-    if (!stats) {
-        logger->error("stats is null, cannot update property table");
-        return;
-    }
-    size32 row = 0;
-    QTableWidget* table = beginPropertyTable(stats->columnName, stats->column, stats->n, stats->summaryRowCount() + 2, row);
-
-    row = addDoublePropertyRow(std::string("Minimum"), stats->min, row, table);
-    row = addDoublePropertyRow(std::string("Maximum"), stats->max, row, table);
-    row = addDoublePropertyRow(std::string("Mean"), stats->mean, row, table);
-    row = addDoublePropertyRow(std::string("Median"), stats->median, row, table);
-    row = addDoublePropertyRow(std::string("Sum"), stats->sum, row, table);
-    addMissingValueRows(table, row, stats->naCount, stats->n);
-}
-
-void DataTransformPro::updatePropertyTable(const StringStatisticsPtr& stats) const {
-    if (!stats) {
-        logger->error("stats is null, cannot update property table");
-        return;
-    }
-    size32 row = 0;
-    QTableWidget* table = beginPropertyTable(stats->columnName, stats->column, stats->n, stats->summaryRowCount() + 3, row);
-
-    row = addIntegerPropertyRow(std::string("Shortest Length"), stats->shortest, row, table);
-    row = addIntegerPropertyRow(std::string("Longest Length"), stats->longest, row, table);
-    row = addIntegerPropertyRow(std::string("Empty Values"), stats->emptyCount, row, table);
-    row = addMissingValueRows(table, row, stats->naCount, stats->n);
-
-    // COMMON VALUES font
-    QFont titleFont = QFont(table->font());
-    titleFont.setBold(true);
-    row = addPropertyHeaderRow(std::string("Common Values"), std::string("Count"), row, table, titleFont);
-
-    for (const CountedItem<std::string>& top : stats->commonValues) {
-        row = addIntegerPropertyRow(top.value, top.count.value(), row, table);
-    }
-}
-
-void DataTransformPro::updatePropertyTable(const DateStatisticsPtr& stats) const {
-    if (!stats) {
-        logger->error("stats is null, cannot update property table");
-        return;
-    }
-    size32 row = 0;
-    QTableWidget* table = beginPropertyTable(stats->columnName, stats->column, stats->n, stats->summaryRowCount() + 2, row);
-
-    row = addPropertyRow(QString("Oldest Date"), QLocale().toString(stats->oldestDate), row, table);
-    row = addPropertyRow(QString("Newest Date"), QLocale().toString(stats->newestDate), row, table);
-    addMissingValueRows(table, row, stats->naCount, stats->n);
-}
-
-void DataTransformPro::updatePropertyTable(const CategoryStatisticsPtr& stats) const {
-    if (!stats) {
-        logger->error("stats is null, cannot update property table");
-        return;
-    }
-    size32 row = 0;
-    QTableWidget* table = beginPropertyTable(stats->columnName, stats->column, stats->n, stats->summaryRowCount() + 2, row);
-
-    const std::vector<std::string>& labels = stats->labels;
-
-    row = addIntegerPropertyRow(std::string("Categories"), labels.size(), row, table);
-
-    // show counts for all categories
-    const std::vector<size32>& counts = stats->labelCounts;
-    const std::vector<double>& percent = stats->labelPercentages;
-
-    if (labels.size() == counts.size() && labels.size() == percent.size()) {
-        size32 i = 0;
-        for (const std::string& label : labels) {
-            QString display = QString::number(counts[i]) + " (" + QString::number(percent[i]) + "%)";
-            row = addPropertyRow(QString::fromStdString("label: " + label), display, row, table);
-            i++;
-        }
-
-        addMissingValueRows(table, row, stats->naCount, stats->n);
-    } else {
-        logger->error("CategoryStatistics::labelCounts and labelPercentages are not the same size");
-    }
-}
-
-size32 DataTransformPro::addPropertyHeaderRow(const std::string& name, const std::string& value, size32 row, QTableWidget* table, const QFont& font) {
-    auto item = new QTableWidgetItem(QString::fromStdString(name));
-    item->setFont(font);
-    item->setTextAlignment(Qt::AlignCenter);
-    table->setItem(row, 0, item);
-
-    auto valueItem = new QTableWidgetItem(QString::fromStdString(value));
-    valueItem->setFont(font);
-    valueItem->setTextAlignment(Qt::AlignCenter);
-    table->setItem(row, 1, valueItem);
-
-    return row + 1;
-}
-
-/**
- * @return incremented row
- */
-size32 DataTransformPro::addPropertyRow(const QString& name, const QString& value, size32 row, QTableWidget* table) {
-    QTableWidgetItem* nameItem = new QTableWidgetItem(name);
-    nameItem->setTextAlignment(Qt::AlignCenter);
-    table->setItem(row, 0, nameItem);
-
-    QTableWidgetItem* valueItem = new QTableWidgetItem(value);
-    valueItem->setTextAlignment(Qt::AlignCenter);
-    table->setItem(row, 1, valueItem);
-
-    return row + 1;
-}
-
-size32 DataTransformPro::addPropertyRow(const std::string& name, const std::string& value, size32 row, QTableWidget* table) {
-    QString nameItem = QString::fromStdString(name);
-    QString valueItem = QString::fromStdString(value);
-    return addPropertyRow(nameItem, valueItem, row, table);
-}
-
-size32 DataTransformPro::addIntegerPropertyRow(const std::string& name, size32 value, size32 row, QTableWidget* table) {
-    QString nameItem = QString::fromStdString(name);
-    QString valueItem = QLocale().toString(value);
-    return addPropertyRow(nameItem, valueItem, row, table);
-}
-
-size32 DataTransformPro::addDoublePropertyRow(const std::string& name, double value, size32 row, QTableWidget* table) {
-    QString nameItem = QString::fromStdString(name);
-    QString valueItem = QLocale().toString(value);
-    return addPropertyRow(nameItem, valueItem, row, table);
 }
 
 void DataTransformPro::clearDensityPlot() const {
@@ -585,7 +425,7 @@ void DataTransformPro::selectTheme() {
 void DataTransformPro::loadStyleSheet(const std::string& resourcePath) const {
     QFile styleSheetFile(resourcePath.c_str());
     if (styleSheetFile.open(QFile::ReadOnly | QFile::Text)) {
-        const QString styleSheet = QLatin1String(styleSheetFile.readAll());
+        const QString styleSheet = QString::fromUtf8(styleSheetFile.readAll());
 
         // 2. Set the application-wide style sheet
         _app->setStyleSheet(styleSheet);

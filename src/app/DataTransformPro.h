@@ -78,23 +78,6 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     void selectTheme();
 
    private:
-    void setPropertyTableColumnNames() const;
-
-    // clears/resizes the property table, writes the shared "Column"/"Rows" rows, and sets
-    // row to the next free row - shared by every updatePropertyTable(...) overload below
-    QTableWidget* beginPropertyTable(const std::string& columnName, size32 column, size32 n, size32 totalRows, size32& row) const;
-
-    // writes the shared "Missing (NA)"/"Missing (NA) %" rows, returns the next free row
-    static size32 addMissingValueRows(QTableWidget* table, size32 row, size32 naCount, size32 n);
-
-    void updatePropertyTable(const NumericStatisticsPtr& stats) const;
-
-    void updatePropertyTable(const StringStatisticsPtr& stats) const;
-
-    void updatePropertyTable(const CategoryStatisticsPtr& stats) const;
-
-    void updatePropertyTable(const DateStatisticsPtr& stats) const;
-
     void updateDensityPlot(const KernelDataMessage* kde) const;
 
     void updateTheme(const Id& themeId) const;
@@ -108,16 +91,6 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     void initializeDensityPlot();
 
     void handleUpdatedTheme(const ThemePtr& m) const;
-
-    static size32 addPropertyRow(const std::string& name, const std::string& value, size32 row, QTableWidget* table);
-
-    static size32 addPropertyHeaderRow(const std::string& name, const std::string& value, size32 row, QTableWidget* table, const QFont& font);
-
-    static size32 addIntegerPropertyRow(const std::string& name, size32 value, size32 row, QTableWidget* table);
-
-    static size32 addDoublePropertyRow(const std::string& name, double value, size32 row, QTableWidget* table);
-
-    static size32 addPropertyRow(const QString& name, const QString& value, size32 row, QTableWidget* table);
 };
 
 }  // namespace dtp

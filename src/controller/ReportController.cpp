@@ -13,8 +13,6 @@
 #include "worker/ReportGenerator.h"
 
 #include <QTextBrowser>
-#include <iostream>
-#include <ui_ChoosePluginDialog.h>
 
 namespace dtp {
 
@@ -76,10 +74,9 @@ void ReportController::generateReport(const Id& dataFrameId) const {
 /**
  * show report in a read-only QTextBrowser tab. The browser's objectName is the report id.
  * @param dataframe
- * @param dataFrameId
  * @param report
  */
-void ReportController::showReport(const QString& dataframe, const Id& dataFrameId, const TextDocumentPtr& report) const {
+void ReportController::showReport(const QString& dataframe, const TextDocumentPtr& report) const {
     if (_tab == nullptr || report == nullptr) return;
 
     // make sure report only gets one tab, so look for existing tab
@@ -95,7 +92,6 @@ void ReportController::showReport(const QString& dataframe, const Id& dataFrameI
     const std::string title = "Report: " + dataframe.toStdString();
     QTextBrowser* browser = new QTextBrowser();
 
-    QString qs = report->toPlainText();
     browser->setObjectName(tabId);
     // the browser does not own the document - the captured pointer keeps it alive until the browser is destroyed
     browser->setDocument(report.get());
@@ -120,7 +116,7 @@ void ReportController::createReport(api::ReportPluginInterface* plugin, const Da
 
 void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {
     if (pluginLibrary)
-        _pluginLibrary = pluginLibrary;
+        _pluginLibrary = std::move(pluginLibrary);
     else {
         logger->error("Plugin library is null for ReportController. This should never happen.");
         throw std::invalid_argument("Plugin library is null for ReportController. This should never happen.");
