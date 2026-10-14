@@ -49,8 +49,9 @@ ThreadController::~ThreadController() {
             // deliberately leak it. Its own finished->deleteLater connection (see ctor) will
             // still clean it up later if the worker eventually completes.
             logger->error("ThreadController thread did not stop within 5s of cancel request; leaking thread to avoid destroying a running QThread");
+        } else {
+            logger->info("ThreadController thread - destroy is OK after wait");
         }
-        logger->info("ThreadController thread - destroy is OK after wait");
     } else if (!_workerThread->isFinished()) {
         // Thread was never started (spawnWorker() never called), so Worker::finished
         // never fired and the finished->deleteLater chain wired up in the ctor never

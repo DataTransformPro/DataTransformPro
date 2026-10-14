@@ -1,8 +1,5 @@
-#include <QtCore/qthread.h>
 #include <catch2/catch_test_macros.hpp>
 
-#include <thread>
-#include <chrono>
 #include "core/Preference.h"
 #include "helper/LoadHelper.h"
 #include "model/dataframe/DataFrameLoader.h"
@@ -17,7 +14,6 @@ static DataFrameMetadataPtr categoryFileMetadata() {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
     meta->setDelimiter(",");
     meta->setColumnType(0, categoryColumn);
-   // HERE meta->setColumnCategory(0, "name");
     return meta;
 }
 

@@ -35,7 +35,8 @@ void drainTerminationSignal();
 // instead of the corrupted one. Must be called before installCrashHandler(); the signal
 // handler itself must not resolve/allocate this path since it runs in a async-signal-unsafe
 // context. Silently disables the crash-report relaunch (falls back to a plain exit) if the
-// path is longer than the internal buffer or never set.
+// path is null, does not fit the internal PATH_MAX buffer (rejected, never truncated), or is
+// never set.
 void setCrashReportExePath(const char* path);
 
 // Upper bound on frames captured for the raw (unsymbolicated) dump written from the signal

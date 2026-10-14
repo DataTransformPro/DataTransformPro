@@ -84,6 +84,11 @@ constexpr unsigned int CRASH_FORK_TIMEOUT_SECONDS = 5;
 }  // namespace
 
 void setCrashReportExePath(const char* path) {
+    // Reject rather than truncate: execve() on a truncated path would launch the wrong file (or fail).
+    if (path == nullptr || std::strlen(path) >= sizeof(s_crashReportExePath)) {
+        s_crashReportExePath[0] = '\0';
+        return;
+    }
     std::strncpy(s_crashReportExePath, path, sizeof(s_crashReportExePath) - 1);
 }
 

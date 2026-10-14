@@ -1,8 +1,10 @@
-#include <list>
-#include <catch2/catch_test_macros.hpp>
+#include "math/StringAlgorithm.h"
+
 #include <QtTest/qtestcase.h>
 
-#include "math/StringAlgorithm.h"
+#include <catch2/catch_test_macros.hpp>
+
+#include <list>
 
 using namespace dtp;
 

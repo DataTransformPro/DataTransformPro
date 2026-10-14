@@ -22,7 +22,7 @@ TEST_CASE("Max - single zero", "[MaxAlgorithm]") {
     REQUIRE(0 == algo.result());
 }
 
-TEST_CASE("Max - all numeric overloads", "[MaxAlgorithm]") {
+TEST_CASE("Max - implicit numeric conversions", "[MaxAlgorithm]") {
     MaxAlgorithm algo;
 
     algo.process(1);
@@ -80,7 +80,7 @@ TEST_CASE("Min - single zero", "[MinAlgorithm]") {
     REQUIRE(0 == algo.result());
 }
 
-TEST_CASE("Min - all numeric overloads", "[MinAlgorithm]") {
+TEST_CASE("Min - implicit numeric conversions", "[MinAlgorithm]") {
     MinAlgorithm algo;
 
     algo.process(static_cast<short>(5));
