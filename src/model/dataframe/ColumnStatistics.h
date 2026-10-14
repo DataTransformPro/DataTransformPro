@@ -21,6 +21,9 @@ struct ColumnStatistics {
     std::string columnName;
     size32 n = DTP_SIZE32_UNDEFINED;
 
+    // number of rows this column contributes to the statistics summary view
+    virtual size32 summaryRowCount() const = 0;
+
     virtual ColumnType type() const = 0;
 };
 
@@ -38,7 +41,7 @@ struct NumericStatistics : ColumnStatistics {
 
     NumericStatistics() = default;
 
-    static size32 summaryRowCount();
+    size32 summaryRowCount() const override;
 
     ColumnType type() const override;
 };
@@ -56,7 +59,7 @@ struct StringStatistics : ColumnStatistics {
     StringStatistics() = default;
 
     // common values is row 6
-    size32 summaryRowCount() const;
+    size32 summaryRowCount() const override;
 
     ColumnType type() const override;
 };
@@ -74,7 +77,7 @@ struct CategoryStatistics : ColumnStatistics {
     CategoryStatistics() = default;
 
     // 3 fixed summary rows plus one row per category label
-    size32 summaryRowCount() const;
+    size32 summaryRowCount() const override;
 
     ColumnType type() const override;
 };
@@ -89,7 +92,7 @@ struct DateStatistics : ColumnStatistics {
 
     DateStatistics() = default;
 
-    static size32 summaryRowCount();
+    size32 summaryRowCount() const override;
 
     ColumnType type() const override;
 };

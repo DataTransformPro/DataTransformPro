@@ -11,7 +11,8 @@ TEST_CASE("NumericStatistics - type", "[ColumnStatistics]") {
 }
 
 TEST_CASE("NumericStatistics - summaryRowCount is fixed", "[ColumnStatistics]") {
-    REQUIRE(7 == NumericStatistics::summaryRowCount());
+    const NumericStatistics stats;
+    REQUIRE(7 == stats.summaryRowCount());
 }
 
 TEST_CASE("StringStatistics - type", "[ColumnStatistics]") {
@@ -54,7 +55,8 @@ TEST_CASE("DateStatistics - type", "[ColumnStatistics]") {
 }
 
 TEST_CASE("DateStatistics - summaryRowCount is fixed", "[ColumnStatistics]") {
-    REQUIRE(4 == DateStatistics::summaryRowCount());
+    const DateStatistics stats;
+    REQUIRE(4 == stats.summaryRowCount());
 }
 
 TEST_CASE("ColumnStatistics - type() dispatches virtually through base pointer", "[ColumnStatistics]") {

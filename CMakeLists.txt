@@ -115,7 +115,6 @@ set(PROJECT_SOURCES
         src/model/dataframe/DataFrame.cpp
         src/model/dataframe/Row.cpp
         src/model/dataframe/Row.h
-        src/model/dataframe/DataTypeException.h
         src/model/dataframe/Conversion.h
         src/model/dataframe/Conversion.cpp
         src/model/dataframe/Tokenizer.cpp

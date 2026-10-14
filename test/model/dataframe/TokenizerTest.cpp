@@ -69,13 +69,11 @@ TEST_CASE("parseCSVLine - respects a non-comma delimiter", "[Tokenizer]") {
     REQUIRE(result[2] == "c");
 }
 
-// Documents current behaviour rather than strict CSV-escaping semantics: every '"' is a
-// bare inQuotes toggle, so a doubled "" (the standard CSV escape for a literal quote)
-// collapses to nothing instead of producing a literal quote character in the field.
-TEST_CASE("parseCSVLine - doubled quotes collapse rather than escape to a literal quote", "[Tokenizer]") {
+// RFC 4180: a doubled "" inside a quoted field is a literal quote character.
+TEST_CASE("parseCSVLine - doubled quotes inside a quoted field escape to a literal quote", "[Tokenizer]") {
     std::vector<std::string> result = parseCSVLine(R"(a,"b""c",d)", ',');
     REQUIRE(result.size() == 3);
     REQUIRE(result[0] == "a");
-    REQUIRE(result[1] == "bc");
+    REQUIRE(result[1] == "b\"c");
     REQUIRE(result[2] == "d");
 }

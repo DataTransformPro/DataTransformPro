@@ -1,13 +1,11 @@
 #ifndef DTP_ROW_H
 #define DTP_ROW_H
 
-#include "Category.h"
-
 #include <atomic>
 #include <memory>
 #include <vector>
 #include "core/Global.h"
-#include <QDateTime>
+#include <QString>
 
 #include <string_view>
 

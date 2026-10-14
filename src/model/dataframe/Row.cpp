@@ -2,7 +2,6 @@
 
 #include <spdlog/sinks/basic_file_sink.h>
 
-#include <QDateTime>
 #include "io/Directory.h"
 
 namespace dtp {

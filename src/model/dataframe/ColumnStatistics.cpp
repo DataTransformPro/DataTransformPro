@@ -2,7 +2,7 @@
 
 namespace dtp {
 
-size32 NumericStatistics::summaryRowCount() {
+size32 NumericStatistics::summaryRowCount() const {
     return 7;
 }
 
@@ -26,7 +26,7 @@ ColumnType CategoryStatistics::type() const {
     return categoryColumn;
 }
 
-size32 DateStatistics::summaryRowCount() {
+size32 DateStatistics::summaryRowCount() const {
     return 4;
 }
 
