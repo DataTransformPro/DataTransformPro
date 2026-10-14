@@ -19,7 +19,6 @@
 #include "qt/model/FilterQtModel.h"
 #include "qt/model/TableUI.h"
 #include "qt/tab/TabUtil.h"
-#include "spdlog/fmt/bundled/chrono.h"
 
 #include <QMessageBox>
 
@@ -192,7 +191,11 @@ void FileController::deleteDataFrameUI(const Id& id) const {
     if (df != nullptr) {
         DataFrameTab* frameTab = findTabByName(_tab, df->name());
         if (frameTab != nullptr) {
-            const unsigned idx = _tab->indexOf(frameTab);
+            const int idx = _tab->indexOf(frameTab);
+            if (idx < 0) {
+                logger->error("DataFrame {} tab not found in tab container", id);
+                return;
+            }
             _tab->removeTab(idx);
             // the models are children of the tab so are destroyed with it
             frameTab->deleteLater();

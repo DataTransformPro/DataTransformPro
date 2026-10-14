@@ -5,10 +5,10 @@
 
 namespace dtp {
 
-typedef std::uint64_t size64;
-typedef unsigned int size32;
-typedef std::uint16_t size16;
-typedef std::uint8_t size8;
+using size64 = std::uint64_t;
+using size32 = unsigned int;
+using size16 = std::uint16_t;
+using size8 = std::uint8_t;
 
 constexpr const char* NA_DEFAULT = "NA";
 constexpr const char* NA_DEFAULT_STR = NA_DEFAULT;

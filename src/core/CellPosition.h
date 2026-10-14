@@ -23,17 +23,11 @@ class CellPosition {
 
     CellPosition& operator=(CellPosition&& other) noexcept = default;
 
-    size64 hash() const {
-        return _hash;
-    }
+    size64 hash() const;
 
-    size64 x() const {
-        return _x;
-    }
+    size32 x() const;
 
-    size64 y() const {
-        return _y;
-    }
+    size32 y() const;
 
     void set(size32 x, size32 y);
 

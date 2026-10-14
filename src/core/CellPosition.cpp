@@ -47,3 +47,22 @@ size64 CellPosition::generateHash(size32 x, size32 y) {
 }
 
 }  // namespace dtp
+
+namespace dtp {
+
+size64 CellPosition::hash() const
+{
+    return _hash;
+}
+
+size32 CellPosition::x() const
+{
+    return _x;
+}
+
+size32 CellPosition::y() const
+{
+    return _y;
+}
+
+}  // namespace dtp

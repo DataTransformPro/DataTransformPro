@@ -1,5 +1,5 @@
-#ifndef DTP_VECTORHELPER_H
-#define DTP_VECTORHELPER_H
+#ifndef DTP_CONTAINERHELPER_H
+#define DTP_CONTAINERHELPER_H
 
 #include <vector>
 #include <algorithm>
