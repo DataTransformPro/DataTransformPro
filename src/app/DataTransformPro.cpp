@@ -219,8 +219,22 @@ void DataTransformPro::selectTab(int sel) const {
 
 void DataTransformPro::shutdown() const {
     logger->info("closing down...");
-    _fileController.saveWorkspace();
-    if (_config != nullptr) _config->save();
+    // each save is guarded separately so one failure doesn't skip the other or block quitting
+    try {
+        _fileController.saveWorkspace();
+    } catch (std::exception& e) {
+        showErrorDialog(e, "Saving workspace", "Workspace could not be saved", logger);
+    } catch (...) {
+        showUnexpectedErrorDialog("Saving workspace", "Workspace could not be saved", logger);
+    }
+
+    try {
+        if (_config != nullptr) _config->save();
+    } catch (std::exception& e) {
+        showErrorDialog(e, "Saving configuration", "Application configuration or preferences could not be saved", logger);
+    } catch (...) {
+        showUnexpectedErrorDialog("Saving configuration", "Application configuration or preferences could not be saved", logger);
+    }
     _app->quit();
 }
 

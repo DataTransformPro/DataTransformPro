@@ -160,8 +160,6 @@ UserPreferenceListPtr ApplicationConfiguration::loadPreferences(const std::files
 
 void ApplicationConfiguration::save(const std::filesystem::path& conf) {
     try {
-        savePreferences(conf.parent_path());
-
         if (!std::filesystem::exists(conf)) {
             logger->warn("Application config file [{}] not found. Using default location to save application configuration", conf.string());
         }
@@ -181,6 +179,10 @@ void ApplicationConfiguration::save(const std::filesystem::path& conf) {
         } else {
             throw std::runtime_error("Failed to create application configuration file for writing.");
         }
+        out.close();
+
+        // after the config file, so a preference save failure doesn't also lose the config
+        savePreferences(conf.parent_path());
     } catch (const std::exception& err) {
         throw SaveException("Application config [" + conf.string() + "] save failed unexpectedly: " + err.what());
     }
