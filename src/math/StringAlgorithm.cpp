@@ -29,21 +29,25 @@ void StringAlgorithm::calculate() {
         _emptyCount = 0;
         return;
     }
-    _commonValues.clear();
-    _commonValues.reserve(_valueCount.size());
-
-    // trim commonest values down no more than 5
+    // rank views into the map's keys (stable - the map is not modified here) so high-cardinality
+    // columns don't copy every distinct string just to keep the top few
+    std::vector<CountedItem<std::string_view>> ranked;
+    ranked.reserve(_valueCount.size());
     for (auto const& [text, count] : _valueCount) {
-        _commonValues.emplace_back(text, count);
+        ranked.emplace_back(text, count);
     }
 
     // only the top _maxCommonValues are ever returned, so partially sort just
     // that many instead of ordering every distinct value in the column
-    auto top = _commonValues.begin() + std::min<size_t>(_maxCommonValues, _commonValues.size());
-    std::ranges::partial_sort(_commonValues, top, std::greater<>());
+    const size_t topCount = std::min<size_t>(_maxCommonValues, ranked.size());
+    std::ranges::partial_sort(ranked, ranked.begin() + topCount, std::greater<>());
 
-    // return top 5
-    if (_commonValues.size() > _maxCommonValues) _commonValues.resize(_maxCommonValues);
+    // materialise owning copies only for the returned top values
+    _commonValues.clear();
+    _commonValues.reserve(topCount);
+    for (size_t i = 0; i < topCount; i++) {
+        _commonValues.emplace_back(std::string(ranked[i].value), *ranked[i].count);
+    }
 }
 
 }  // namespace dtp
