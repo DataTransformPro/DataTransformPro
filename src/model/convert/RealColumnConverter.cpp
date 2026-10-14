@@ -42,9 +42,7 @@ void RealColumnConverter::save(nlohmann::ordered_json& json) const {
 }
 
 RealColumnConverterPtr RealColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    RealColumnConverterPtr converter = std::make_shared<RealColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<RealColumnConverter>(json);
 }
 
 }  // namespace dtp

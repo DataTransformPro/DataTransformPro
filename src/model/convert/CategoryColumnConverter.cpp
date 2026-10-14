@@ -41,9 +41,7 @@ void CategoryColumnConverter::save(nlohmann::ordered_json& json) const {
 }
 
 CategoryColumnConverterPtr CategoryColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    CategoryColumnConverterPtr converter = std::make_shared<CategoryColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<CategoryColumnConverter>(json);
 }
 
 ColumnType CategoryColumnConverter::cellType() const {

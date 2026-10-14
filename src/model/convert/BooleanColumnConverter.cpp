@@ -49,9 +49,7 @@ void BooleanColumnConverter::save(nlohmann::ordered_json& json) const {
 }
 
 BooleanColumnConverterPtr BooleanColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    BooleanColumnConverterPtr converter = std::make_shared<BooleanColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<BooleanColumnConverter>(json);
 }
 
 ColumnType BooleanColumnConverter::cellType() const {

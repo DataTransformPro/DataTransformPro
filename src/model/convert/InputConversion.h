@@ -23,11 +23,11 @@ class InputConversion {
 
     InputConversion& operator=(InputConversion&&) noexcept = default;
 
-    bool operator==(const InputConversion& other) const;
+    bool operator==(const InputConversion& other) const = default;
 
     bool empty() const;
 
-    void addMapping(int col, ColumnType input, ColumnType output, const std::string& dateFormat);
+    void addMapping(size32 col, ColumnType input, ColumnType output, const std::string& dateFormat);
 
     void addMapping(const InputMapping& mapping);
 

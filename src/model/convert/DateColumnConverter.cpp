@@ -48,8 +48,8 @@ void DateColumnConverter::transform(const QString& input) {
     }
 }
 
-void DateColumnConverter::setInputFormat(const std::string& inputFormat) {
-    _inputFormat = QString::fromStdString(inputFormat);
+void DateColumnConverter::setInputFormat(const QString& inputFormat) {
+    _inputFormat = inputFormat;
 }
 
 void DateColumnConverter::save(nlohmann::ordered_json& json) const {

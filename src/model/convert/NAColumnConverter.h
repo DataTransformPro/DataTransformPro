@@ -1,7 +1,6 @@
 #ifndef DTP_NACOLUMNCONVERTER_H
 #define DTP_NACOLUMNCONVERTER_H
 #include "ColumnConverter.h"
-#include "ConvertValue.h"
 
 namespace dtp {
 
@@ -9,8 +8,6 @@ class NAColumnConverter;
 using NAColumnConverterPtr = std::shared_ptr<NAColumnConverter>;
 
 class NAColumnConverter : public ColumnConverter {
-    ConvertValue<std::string> _value;
-
    public:
     static constexpr const char* CONVERTER_NA = "NA";
 

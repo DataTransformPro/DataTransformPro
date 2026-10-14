@@ -36,9 +36,7 @@ ColumnType IntegerColumnConverter::cellType() const {
 }
 
 IntegerColumnConverterPtr IntegerColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    IntegerColumnConverterPtr converter = std::make_shared<IntegerColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<IntegerColumnConverter>(json);
 }
 
 }  // namespace dtp

@@ -2,6 +2,7 @@
 #define DTP_COLUMNTRANSFORM_H
 #include "model/dataframe/Column.h"
 
+#include <memory>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -21,7 +22,6 @@ class ColumnConverter {
    protected:
     std::string _columnName;
     unsigned _columnIndex;
-    bool _hasLoggedError = false;
 
     // the json entries every converter shares: converter type, column index and column name
     void saveCommon(nlohmann::ordered_json& json, const char* type) const;
@@ -33,6 +33,13 @@ class ColumnConverter {
 
     // throws nlohmann::json::exception if an entry is missing
     static Common loadCommon(const nlohmann::json& json);
+
+    // loadInstance() body for converters whose json holds only the common entries
+    template <class T>
+    static std::shared_ptr<T> loadAs(const nlohmann::json& json) {
+        const auto [columnName, index] = loadCommon(json);
+        return std::make_shared<T>(columnName, index);
+    }
 
    public:
     ColumnConverter(const std::string& columnName, unsigned columnIndex);

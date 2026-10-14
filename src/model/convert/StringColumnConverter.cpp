@@ -24,9 +24,7 @@ void StringColumnConverter::save(nlohmann::ordered_json& json) const {
 }
 
 StringColumnConverterPtr StringColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    StringColumnConverterPtr converter = std::make_shared<StringColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<StringColumnConverter>(json);
 }
 
 }  // namespace dtp

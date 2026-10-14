@@ -10,14 +10,11 @@ void NAColumnConverter::save(nlohmann::ordered_json& json) const {
 }
 
 NAColumnConverterPtr NAColumnConverter::loadInstance(const nlohmann::json& json) {
-    const auto [columnName, index] = loadCommon(json);
-    NAColumnConverterPtr converter = std::make_shared<NAColumnConverter>(columnName, index);
-    return converter;
+    return loadAs<NAColumnConverter>(json);
 }
 
 ColumnType NAColumnConverter::cellType() const {
-    if (_value.isNA) return NAColumn;
-    return characterColumn;
+    return NAColumn;
 }
 
 }  // namespace dtp

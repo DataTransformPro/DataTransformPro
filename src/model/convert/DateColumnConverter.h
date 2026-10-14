@@ -20,6 +20,7 @@ class DateColumnConverter : public ColumnConverter {
     ConvertValue<QDateTime> _value;
     QString _inputFormat;  // Qt input format
     QString _buffer;       // reused across cells so transformCell() doesn't allocate per row
+    bool _hasLoggedError = false;
 
    public:
     DateColumnConverter(const std::string& columnName, unsigned columnIndex);
@@ -32,7 +33,7 @@ class DateColumnConverter : public ColumnConverter {
         return _inputFormat;
     }
 
-    void setInputFormat(const std::string& inputFormat);
+    void setInputFormat(const QString& inputFormat);
 
     const ConvertValue<QDateTime>& transformCell(const char* input);
 
