@@ -9,8 +9,7 @@ using namespace dtp;
 
 std::shared_ptr<FieldAnalyzerDialog> loadFile(const std::string& fileName) {
     std::filesystem::path path(fileName);
-    std::vector<std::string> lines;
-    sampleFile(path, 100, lines);
+    const std::vector<std::string> lines = sampleFile(path, 100);
     DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(lines);
     analyzer->analyzeFully();
     return std::make_shared<FieldAnalyzerDialog>(analyzer);

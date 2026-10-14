@@ -1,5 +1,6 @@
 #include "KernelDensityEstimator.h"
 
+#include "MathException.h"
 #include "ext/kdepp/kde.h"
 
 #include <algorithm>
@@ -8,7 +9,6 @@
 #include <iterator>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <vector>
 
 namespace dtp {
@@ -28,15 +28,14 @@ double robustScale(double sd, double iqr, double iqrDivisor, const std::vector<d
 
 }  // namespace
 
-// Public entry point: picks a bandwidth using `selector`, then fills `densities` with GRID_POINTS estimated
-// density points for `data`.
+// Public entry point: picks a bandwidth using `selector`, then returns GRID_POINTS estimated density points
+// for `data`.
 //
 // Implementation: non-finite values (NaN/inf, e.g. missing CSV cells) are dropped first. With fewer than two
-// finite values there is nothing to estimate and `densities` is left empty. Constant data has no spread to
+// finite values there is nothing to estimate and an empty vector is returned. Constant data has no spread to
 // select a bandwidth from, so it always uses Scott's rule (with its scale fallback), whatever the selector.
-void KernelDensityEstimator::estimateDensityFunction(BandwidthSelector selector, const std::vector<double>& data, DensityVectorPtr& densities) {
-    if (!densities) return;
-    densities->clear();
+DensityVector KernelDensityEstimator::estimateDensityFunction(BandwidthSelector selector, const std::vector<double>& data) {
+    DensityVector densities;
 
     const std::vector<double>* samples = &data;
     std::vector<double> finiteData;
@@ -45,7 +44,7 @@ void KernelDensityEstimator::estimateDensityFunction(BandwidthSelector selector,
         samples = &finiteData;
     }
     const std::vector<double>& sample = *samples;
-    if (sample.size() < 2) return;
+    if (sample.size() < 2) return densities;
 
     constexpr std::size_t gridPoints = GRID_POINTS;
     constexpr double cut = 3.0;  // extend range by cut * bandwidth
@@ -65,22 +64,32 @@ void KernelDensityEstimator::estimateDensityFunction(BandwidthSelector selector,
                 break;
         }
     }
-    if (!std::isfinite(bandwidth) || bandwidth <= 0.0) throw std::runtime_error("estimateDensityFunction: bandwidth selection failed");
+    if (!std::isfinite(bandwidth) || bandwidth <= 0.0) throw MathException("estimateDensityFunction: bandwidth selection failed");
+
+    const double from = *min_it - cut * bandwidth;
+    const double to = *max_it + cut * bandwidth;
+    const double dx = (to - from) / static_cast<double>(gridPoints - 1);
+    densities.reserve(gridPoints);
+
+    // kdepp's Kde1d rejects constant data; every observation sits at one point, so the estimate is a single kernel
+    if (*min_it == *max_it) {
+        for (std::size_t i = 0; i < gridPoints; ++i) {
+            const double x = from + static_cast<double>(i) * dx;
+            densities.emplace_back(x, dnorm((x - *min_it) / bandwidth) / bandwidth);
+        }
+        return densities;
+    }
 
     // kdepp's Kde1d stores bandwidth as the kernel variance (h = sigma^2), not sigma itself -
     // set_bandwidth() must be given bw^2
     kdepp::Kde1d kernel(sample);
     kernel.set_bandwidth(bandwidth * bandwidth);
 
-    const double from = *min_it - cut * bandwidth;
-    const double to = *max_it + cut * bandwidth;
-    const double dx = (to - from) / static_cast<double>(gridPoints - 1);
-
-    densities->reserve(gridPoints);
     for (std::size_t i = 0; i < gridPoints; ++i) {
         const double x = from + static_cast<double>(i) * dx;
-        densities->emplace_back(x, kernel.eval(x));
+        densities.emplace_back(x, kernel.eval(x));
     }
+    return densities;
 }
 
 // Standard normal density.
@@ -282,8 +291,9 @@ std::optional<double> KernelDensityEstimator::findRootBrent(F f, double a, doubl
 // Implementation: (1) computes a robust scale = min(stddev, IQR/1.349); (2) derives pilot
 // bandwidths (pilotBandwidth4/6) and uses them to estimate the roughness functionals; (3) defines
 // bandwidthResidual(h), whose root is the desired bandwidth; (4) brackets that root, widening the interval by 1.2x
-// alternately at the top and bottom until the signs differ (throws std::runtime_error after 99
-// attempts, or as soon as a residual is not finite); (5) solves with findRootBrent, throwing if it fails. 
+// alternately at the top and bottom until the signs differ (throws MathException after 99
+// attempts, or as soon as a residual is not finite); only the bound that moved is re-evaluated each attempt;
+// (5) solves with findRootBrent, throwing if it fails.
 // Cost is dominated by the functionalEstimator() calls: O(n^2) for small samples, O(BINS^2) once the data is
 // binned (see makeWeightedSample()).
 double KernelDensityEstimator::bandwidthSheatherJones(const std::vector<double>& data) {
@@ -301,7 +311,7 @@ double KernelDensityEstimator::bandwidthSheatherJones(const std::vector<double>&
     const WeightedSample sample = makeWeightedSample(data);
     const double roughness4 = roughnessFunctional4(sample, pilotBandwidth4);
     const double negatedRoughness6 = -roughnessFunctional6(sample, pilotBandwidth6);
-    if (!(roughness4 > 0.0) || !(negatedRoughness6 > 0.0)) throw std::runtime_error("bwSJ: pilot roughness estimate is not positive");
+    if (!(roughness4 > 0.0) || !(negatedRoughness6 > 0.0)) throw MathException("bwSJ: pilot roughness estimate is not positive");
     const double pilotScaleFactor = 1.357 * std::pow(roughness4 / negatedRoughness6, 1.0 / 7.0);
 
     // residual of the solve-the-equation fixed point: zero when `bandwidth` satisfies the SJ equation
@@ -314,22 +324,26 @@ double KernelDensityEstimator::bandwidthSheatherJones(const std::vector<double>&
     double lowerBound = 0.1 * maxBandwidth;
     double upperBound = maxBandwidth;
 
+    // each residual costs an O(BINS^2) functional, so only the bound that moved is re-evaluated
+    double residualLower = bandwidthResidual(lowerBound);
+    double residualUpper = bandwidthResidual(upperBound);
     for (int bracketAttempt = 1;; ++bracketAttempt) {
-        const double residualLower = bandwidthResidual(lowerBound);
-        const double residualUpper = bandwidthResidual(upperBound);
-        if (!std::isfinite(residualLower) || !std::isfinite(residualUpper)) throw std::runtime_error("bwSJ: bandwidth equation is not finite");
+        if (!std::isfinite(residualLower) || !std::isfinite(residualUpper)) throw MathException("bwSJ: bandwidth equation is not finite");
         if (residualLower * residualUpper <= 0.0) break;
-        if (bracketAttempt > 99) throw std::runtime_error("bwSJ: no solution in the specified range of bandwidths");
-        if (bracketAttempt % 2 == 1)
+        if (bracketAttempt > 99) throw MathException("bwSJ: no solution in the specified range of bandwidths");
+        if (bracketAttempt % 2 == 1) {
             upperBound *= 1.2;
-        else
+            residualUpper = bandwidthResidual(upperBound);
+        } else {
             lowerBound /= 1.2;
+            residualLower = bandwidthResidual(lowerBound);
+        }
     }
 
     // root find of bandwidthResidual on [lowerBound, upperBound], with tolerance 0.1 * lowerBound
     const double tolerance = 0.1 * lowerBound;
     const std::optional<double> root = findRootBrent(bandwidthResidual, lowerBound, upperBound, tolerance);
-    if (!root) throw std::runtime_error("bwSJ: root finding did not converge");
+    if (!root) throw MathException("bwSJ: root finding did not converge");
     return *root;
 }
 

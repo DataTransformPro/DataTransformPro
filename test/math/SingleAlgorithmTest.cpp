@@ -29,7 +29,7 @@ TEST_CASE("sum algo empty", "[SumAlgorithm]") {
     processAll(algo, {});
     algo.calculate();
 
-    REQUIRE(algo.result() == DTP_DOUBLE_UNDEFINED);
+    REQUIRE(isUndefined(algo.result()));
 }
 
 TEST_CASE("sum algo - all numeric overloads", "[SumAlgorithm]") {
@@ -71,7 +71,7 @@ TEST_CASE("mean algo empty", "[MeanAlgorithm]") {
     processAll(algo, {});
     algo.calculate();
 
-    REQUIRE(algo.result() == DTP_DOUBLE_UNDEFINED);
+    REQUIRE(isUndefined(algo.result()));
 }
 
 TEST_CASE("mean algo basic", "[MeanAlgorithm]") {
@@ -116,7 +116,7 @@ TEST_CASE("median algo empty", "[MedianAlgorithm]") {
     processAll(algo, {});
     algo.calculate();
 
-    REQUIRE(algo.result() == DTP_DOUBLE_UNDEFINED);
+    REQUIRE(isUndefined(algo.result()));
 }
 
 TEST_CASE("median algo - all numeric overloads", "[MedianAlgorithm]") {

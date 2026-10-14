@@ -19,12 +19,13 @@ void CategoryAlgorithm::process(std::string_view cell) {
     _rows++;
 }
 
+// derived from _labelStatistics so both share one ordering
 std::vector<StringCount> CategoryAlgorithm::labelCounts() const {
     std::vector<StringCount> result;
-    for (auto& [label, count] : _labelCounts) {
-        result.emplace_back(label, count);
+    result.reserve(_labelStatistics.size());
+    for (const LabelStatistic& statistic : _labelStatistics) {
+        result.emplace_back(statistic.label, statistic.count);
     }
-    std::ranges::sort(result, std::greater<>());
     return result;
 }
 
@@ -40,7 +41,7 @@ void CategoryAlgorithm::calculate() {
         const double percentage = roundTo((count / (double)_rows) * 100.0);
         _labelStatistics.push_back({label, count, percentage});
     }
-    // same order as labelCounts(): count descending, ties broken by label descending
+    // count descending, ties broken by label descending
     std::ranges::sort(_labelStatistics, [](const LabelStatistic& a, const LabelStatistic& b) {
         if (a.count != b.count) return a.count > b.count;
         return a.label > b.label;

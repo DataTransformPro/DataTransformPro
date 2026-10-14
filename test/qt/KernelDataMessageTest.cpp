@@ -5,8 +5,7 @@
 using namespace dtp;
 
 TEST_CASE("KernelDataMessage - stores constructor values", "[KernelDataMessage]") {
-    DensityVectorPtr kde = std::make_shared<DensityVector>();
-    kde->push_back(KdePoint{1.0, 2.0});
+    const DensityVectorPtr kde = std::make_shared<const DensityVector>(DensityVector{KdePoint{1.0, 2.0}});
 
     KernelDataMessage msg("df1", 3, "age", kde);
 

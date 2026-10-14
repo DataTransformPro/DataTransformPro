@@ -129,9 +129,7 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
     if (fileName.isEmpty()) return;
 
     std::filesystem::path path(fileName.toStdU16String());
-    std::vector<std::string> sample;
-    sampleFile(path, 60, sample);
-    DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(std::move(sample));
+    DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(sampleFile(path, 60));
     analyzer->analyzeFully();
 
     if (analyzer->isEmptyFile()) {

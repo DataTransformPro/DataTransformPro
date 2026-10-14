@@ -392,27 +392,27 @@ void DataFrameTab::calculateSummaryFields() {
 }
 
 void DataFrameTab::updateSummaryFields(const NumericStatistics& stats) const {
-    if (stats.sum != DTP_DOUBLE_UNDEFINED)
+    if (!isUndefined(stats.sum))
         _ui->sumText->setText(thousandsSeparator(stats.sum));
     else
         _ui->sumText->setText("-");
 
-    if (stats.min != DTP_DOUBLE_UNDEFINED)
+    if (!isUndefined(stats.min))
         _ui->minText->setText(thousandsSeparator(stats.min));
     else
         _ui->minText->setText("-");
 
-    if (stats.max != DTP_DOUBLE_UNDEFINED)
+    if (!isUndefined(stats.max))
         _ui->maxText->setText(thousandsSeparator(stats.max));
     else
         _ui->maxText->setText("-");
 
-    if (stats.mean != DTP_DOUBLE_UNDEFINED)
+    if (!isUndefined(stats.mean))
         _ui->meanText->setText(thousandsSeparator(stats.mean));
     else
         _ui->meanText->setText("-");
 
-    if (stats.median != DTP_DOUBLE_UNDEFINED)
+    if (!isUndefined(stats.median))
         _ui->medianText->setText(thousandsSeparator(stats.median));
     else
         _ui->medianText->setText("-");

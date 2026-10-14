@@ -1,13 +1,12 @@
 #include "KernelDensityAlgorithm.h"
 
 #include "KernelDensityEstimator.h"
-
-#include <stdexcept>
+#include "MathException.h"
 
 namespace dtp {
 
 KernelDensityAlgorithm::KernelDensityAlgorithm() {
-    _curve = std::make_shared<std::vector<KdePoint> >();
+    _curve = std::make_shared<const DensityVector>();
 }
 
 KernelDensityAlgorithm::~KernelDensityAlgorithm() {
@@ -21,13 +20,14 @@ void KernelDensityAlgorithm::processNA() {
 }
 
 /**
- * A failed estimate (e.g. bandwidth selection) leaves the curve empty, like the other algorithms
+ * A failed estimate (e.g. bandwidth selection) leaves the curve empty, like the other algorithms.
+ * A new curve is allocated each time, so a curve already handed out by result() is never modified.
  */
 void KernelDensityAlgorithm::calculate() {
     try {
-        KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, _sample, _curve);
-    } catch (const std::runtime_error&) {
-        _curve->clear();
+        _curve = std::make_shared<const DensityVector>(KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, _sample));
+    } catch (const MathException&) {
+        _curve = std::make_shared<const DensityVector>();
     }
 }
 

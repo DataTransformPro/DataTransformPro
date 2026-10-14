@@ -268,11 +268,8 @@ int main() {
     printKdeSample("bw.nrd", data, bandwidthScott(data));
     printKdeSample("bw.SJ", data, bandwidthSheatherJones(data));
 
-    auto kde = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, data, kde);
-    printKdeSample2("Scott", *kde);
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, data, kde);
-    printKdeSample2("Sheather", *kde);
+    printKdeSample2("Scott", KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, data));
+    printKdeSample2("Sheather", KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, data));
 
     return 0;
 }

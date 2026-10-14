@@ -2,14 +2,10 @@
 #define DTP_IOGLOBAL_H
 #include "core/Global.h"
 
-#ifndef DTP_WINDOWS
-#include <pwd.h>
-#include <unistd.h>
-#endif
 #include <string>
+#include <string_view>
 #include <vector>
 #include <filesystem>
-#include <locale>  // tolower
 
 namespace dtp {
 
@@ -41,7 +37,7 @@ constexpr std::string_view DELIM_COMMA_STR = ",";
 constexpr std::string_view DELIM_TAB_STR = "\t";
 constexpr std::string_view DELIM_PIPE_STR = "|";
 
-void sampleFile(const std::filesystem::path& path, size32 linesToRead, std::vector<std::string>& lines);
+std::vector<std::string> sampleFile(const std::filesystem::path& path, size32 linesToRead);
 
 // BAD VALUES
 inline constexpr unsigned short BAD_VERSION = 6666;
@@ -57,7 +53,7 @@ const std::string& FATAL_ERROR_LOG_FILE();
 
 // Scratch file crashHandler() (CrashHelper.cpp) writes a raw, unsymbolicated backtrace to from
 // inside the signal handler (async-signal-safe: raw addresses only, no allocation). The
-// relaunched --crash-report process (main.cpp) resolves and appends it to FATAL_ERROR_LOG_FILE(),
+// relaunched --crash-report process (CrashReporter.cpp) resolves and appends it to FATAL_ERROR_LOG_FILE(),
 // then deletes it.
 const std::string& CRASH_RAW_DUMP_FILE();
 

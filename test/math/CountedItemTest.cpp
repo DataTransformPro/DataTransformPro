@@ -51,15 +51,14 @@ TEST_CASE("CountedItem ordering with unset counts is deterministic", "[CountedIt
     REQUIRE_FALSE(set < unset);
 }
 
-// NOTE: toString() is only exercised here with T = std::string and T = int. It is NOT called
-// with T = std::string_view (i.e. on StringCount/StringPercentage, the typedefs actually used
-// in src/) because it does not compile for that case: the `if constexpr` only special-cases
-// std::string, so std::string_view falls into the std::to_string(value) branch, which has no
-// overload for string_view. This is a latent bug in CountedItem.h, currently unreachable because
-// nothing in src/ calls toString() on StringCount/StringPercentage - flagged rather than fixed
-// here, since fixing it is a production-code change outside the scope of adding tests.
 TEST_CASE("CountedItem toString formats a std::string value", "[CountedItem]") {
     const CountedItem<std::string> item("apple", 3u);
+
+    REQUIRE(item.toString() == "apple (3)");
+}
+
+TEST_CASE("CountedItem toString formats a std::string_view value", "[CountedItem]") {
+    const StringCount item("apple", 3);
 
     REQUIRE(item.toString() == "apple (3)");
 }

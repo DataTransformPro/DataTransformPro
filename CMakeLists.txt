@@ -84,6 +84,8 @@ set(PROJECT_SOURCES
         src/app/DataTransformPro.cpp
         src/system/CrashHelper.cpp
         src/system/CrashHelper.h
+        src/system/CrashReporter.cpp
+        src/system/CrashReporter.h
         src/core/Global.h
         src/core/Id.h
         src/core/Id.cpp
@@ -489,6 +491,7 @@ add_executable(UnitTests
         test/core/pubsub/ClassSubscriber.cpp
         test/core/pubsub/ClassSubscriber.h
         test/io/DirectoryTest.cpp
+        test/system/CrashReporterTest.cpp
         test/model/ApplicationConfigurationTest.cpp
         test/model/dataframe/DataFrameDataThreadTest.cpp
         test/model/dataframe/DataFrameLoaderTest.cpp
@@ -503,6 +506,7 @@ add_executable(UnitTests
         test/qt/NumberFormatTest.cpp
         test/qt/algorithm/QtHashTest.cpp
         test/math/KDETests.cpp
+        test/math/KernelDensityAlgorithmTest.cpp
         test/math/HashTest.cpp
         test/model/dataframe/ColumnTypeAtomVisitorTest.cpp
         test/math/VectorAlgorithmTest.cpp

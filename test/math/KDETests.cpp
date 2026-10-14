@@ -46,14 +46,13 @@ void checkFirstFive(BandwidthSelector selector, std::span<const double> data, co
                     double yMax) {
     const double xTolerance = selector == BandwidthSelector::Scott ? 1e-9 : 5e-3;
 
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(selector, toVector(data), result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(selector, toVector(data));
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
     for (std::size_t i = 0; i < expectedX.size(); ++i) {
         CAPTURE(i);
-        REQUIRE_THAT((*result)[i].x, Catch::Matchers::WithinRel(expectedX[i], xTolerance));
-        REQUIRE_THAT((*result)[i].estimate, Catch::Matchers::WithinAbs(expectedY[i], std::max(1e-2 * std::fabs(expectedY[i]), 2e-3 * yMax)));
+        REQUIRE_THAT(result[i].x, Catch::Matchers::WithinRel(expectedX[i], xTolerance));
+        REQUIRE_THAT(result[i].estimate, Catch::Matchers::WithinAbs(expectedY[i], std::max(1e-2 * std::fabs(expectedY[i]), 2e-3 * yMax)));
     }
 }
 }  // namespace
@@ -62,45 +61,41 @@ TEST_CASE("Scott bandwidth matches hand calculation", "[KernelDensityEstimator2]
     // sd = 1.58114, IQR = 2 -> min(sd, IQR/1.34) = 1.49254; h = 1.06 * 1.49254 * 5^(-1/5) = 1.14631
     const std::vector<double> sample = {1.0, 2.0, 3.0, 4.0, 5.0};
 
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, sample, result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, sample);
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
     const double expectedBandwidth = 1.06 * std::min(std::sqrt(2.5), 2.0 / 1.34) * std::pow(5.0, -0.2);
-    REQUIRE_THAT(result->front().x, Catch::Matchers::WithinRel(1.0 - CUT * expectedBandwidth, 1e-9));
-    REQUIRE_THAT(result->back().x, Catch::Matchers::WithinRel(5.0 + CUT * expectedBandwidth, 1e-9));
+    REQUIRE_THAT(result.front().x, Catch::Matchers::WithinRel(1.0 - CUT * expectedBandwidth, 1e-9));
+    REQUIRE_THAT(result.back().x, Catch::Matchers::WithinRel(5.0 + CUT * expectedBandwidth, 1e-9));
 }
 
 TEST_CASE("Scott density result", "[KernelDensityEstimator2]") {
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE), result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE));
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
-    REQUIRE(std::ranges::is_sorted(*result, {}, &KdePoint::x));
-    REQUIRE(std::ranges::all_of(*result, [](const KdePoint& p) { return p.estimate > 0.0; }));
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(std::ranges::is_sorted(result, {}, &KdePoint::x));
+    REQUIRE(std::ranges::all_of(result, [](const KdePoint& p) { return p.estimate > 0.0; }));
 }
 
 TEST_CASE("SheatherJones density result", "[KernelDensityEstimator2]") {
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, toVector(MIXED_SAMPLE), result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, toVector(MIXED_SAMPLE));
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
-    REQUIRE(std::ranges::is_sorted(*result, {}, &KdePoint::x));
-    REQUIRE(std::ranges::all_of(*result, [](const KdePoint& p) { return p.estimate > 0.0; }));
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(std::ranges::is_sorted(result, {}, &KdePoint::x));
+    REQUIRE(std::ranges::all_of(result, [](const KdePoint& p) { return p.estimate > 0.0; }));
 
     // grid extends 3 bandwidths past the data range, so the ends sit outside [1.0, 4.11]
-    REQUIRE(result->front().x < 1.0);
-    REQUIRE(result->back().x > 4.11);
+    REQUIRE(result.front().x < 1.0);
+    REQUIRE(result.back().x > 4.11);
 }
 
 TEST_CASE("SheatherJones WoundHealing", "[KernelDensityEstimator2]") {
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, toVector(WOUND_HEALING), result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, toVector(WOUND_HEALING));
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
 
     // unimodal data centred near 0.17: the density peak must lie inside the bulk of the sample
-    const auto peak = std::ranges::max_element(*result, {}, &KdePoint::estimate);
+    const auto peak = std::ranges::max_element(result, {}, &KdePoint::estimate);
     REQUIRE(peak->x > 0.05);
     REQUIRE(peak->x < 0.30);
 }
@@ -108,12 +103,11 @@ TEST_CASE("SheatherJones WoundHealing", "[KernelDensityEstimator2]") {
 TEST_CASE("SheatherJones symmetric data gives symmetric density", "[KernelDensityEstimator2]") {
     const std::vector sample = {-3.0, -2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 3.0};
 
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, sample, result);
+    const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, sample);
 
-    for (std::size_t i = 0; i < result->size() / 2; ++i) {
-        const KdePoint& left = (*result)[i];
-        const KdePoint& right = (*result)[result->size() - 1 - i];
+    for (std::size_t i = 0; i < result.size() / 2; ++i) {
+        const KdePoint& left = result[i];
+        const KdePoint& right = result[result.size() - 1 - i];
         REQUIRE_THAT(left.x, Catch::Matchers::WithinAbs(-right.x, 1e-9));
         REQUIRE_THAT(left.estimate, Catch::Matchers::WithinAbs(right.estimate, 1e-9));
     }
@@ -125,15 +119,13 @@ TEST_CASE("input order does not change the result", "[KernelDensityEstimator2]")
     std::vector reversed(sorted.rbegin(), sorted.rend());
 
     for (const auto selector : {BandwidthSelector::Scott, BandwidthSelector::SheatherJones}) {
-        DensityVectorPtr fromSorted = std::make_shared<DensityVector>();
-        DensityVectorPtr fromReversed = std::make_shared<DensityVector>();
-        KernelDensityEstimator::estimateDensityFunction(selector, sorted, fromSorted);
-        KernelDensityEstimator::estimateDensityFunction(selector, reversed, fromReversed);
+        const DensityVector fromSorted = KernelDensityEstimator::estimateDensityFunction(selector, sorted);
+        const DensityVector fromReversed = KernelDensityEstimator::estimateDensityFunction(selector, reversed);
 
-        REQUIRE(fromSorted->size() == fromReversed->size());
-        for (std::size_t i = 0; i < fromSorted->size(); ++i) {
-            REQUIRE_THAT((*fromSorted)[i].x, Catch::Matchers::WithinRel((*fromReversed)[i].x, 1e-9));
-            REQUIRE_THAT((*fromSorted)[i].estimate, Catch::Matchers::WithinRel((*fromReversed)[i].estimate, 1e-9));
+        REQUIRE(fromSorted.size() == fromReversed.size());
+        for (std::size_t i = 0; i < fromSorted.size(); ++i) {
+            REQUIRE_THAT(fromSorted[i].x, Catch::Matchers::WithinRel(fromReversed[i].x, 1e-9));
+            REQUIRE_THAT(fromSorted[i].estimate, Catch::Matchers::WithinRel(fromReversed[i].estimate, 1e-9));
         }
     }
 }
@@ -142,19 +134,17 @@ TEST_CASE("input data is not modified", "[KernelDensityEstimator2]") {
     const std::vector<double> original = toVector(MIXED_SAMPLE);
     std::vector<double> sample = original;
 
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, sample, result);
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, sample, result);
+    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, sample);
+    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, sample);
 
     REQUIRE(sample == original);
 }
 
 TEST_CASE("result is replaced, not appended to", "[KernelDensityEstimator2]") {
-    DensityVectorPtr result = std::make_shared<DensityVector>();
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE), result);
-    KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE), result);
+    DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE));
+    result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::Scott, toVector(MIXED_SAMPLE));
 
-    REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
+    REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
 }
 
 TEST_CASE("Scott first 5 points match R: five", "[KernelDensityEstimator2][R]") {
@@ -239,12 +229,11 @@ TEST_CASE("Sheather-Jones binned path matches R bw.SJ", "[KernelDensityEstimator
         CAPTURE(n);
         const std::vector<double> data = makeBimodalSample(n);
 
-        DensityVectorPtr result = std::make_shared<DensityVector>();
-        KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, data, result);
+        const DensityVector result = KernelDensityEstimator::estimateDensityFunction(BandwidthSelector::SheatherJones, data);
 
-        REQUIRE(result->size() == KernelDensityEstimator::GRID_POINTS);
+        REQUIRE(result.size() == KernelDensityEstimator::GRID_POINTS);
         const auto [minIt, maxIt] = std::ranges::minmax_element(data);
-        const double bandwidth = ((result->back().x - result->front().x) - (*maxIt - *minIt)) / 6.0;
+        const double bandwidth = ((result.back().x - result.front().x) - (*maxIt - *minIt)) / 6.0;
         REQUIRE_THAT(bandwidth, Catch::Matchers::WithinRel(expectedBandwidth, 1e-2));
     }
 }

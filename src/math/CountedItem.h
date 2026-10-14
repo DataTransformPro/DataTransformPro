@@ -3,6 +3,8 @@
 #include "core/Global.h"
 #include <optional>
 #include <string>
+#include <string_view>
+#include <type_traits>
 
 namespace dtp {
 
@@ -36,15 +38,15 @@ struct CountedItem {
 
     std::string toString() const {
         const std::string countStr = count.has_value() ? std::to_string(*count) : "?";
-        if constexpr (std::is_same_v<T, std::string>) {
-            return value + " (" + countStr + ")";
+        if constexpr (std::is_convertible_v<T, std::string_view>) {
+            return std::string(value) + " (" + countStr + ")";
         } else {
             return std::to_string(value) + " (" + countStr + ")";
         }
     }
 };
 
-typedef CountedItem<std::string_view, int> StringCount;
+typedef CountedItem<std::string_view, size32> StringCount;
 typedef CountedItem<std::string_view, double> StringPercentage;
 
 }  // namespace dtp

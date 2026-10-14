@@ -2,6 +2,8 @@
 #include <iostream>
 #include <catch2/catch_test_macros.hpp>
 #include "io/Directory.h"
+#include <pwd.h>
+#include <unistd.h>
 
 using namespace dtp;
 
@@ -26,8 +28,7 @@ const std::vector<std::string>& expectedCnv60HeadRows() {
 
 TEST_CASE("OSX sampleFile", "[sampleFile]") {
     std::filesystem::path file = std::filesystem::path(REPO_DIR) / "data" / "cnv_60.csv";
-    std::vector<std::string> sample;
-    sampleFile(file, 4, sample);
+    const std::vector<std::string> sample = sampleFile(file, 4);
 
     const std::vector<std::string>& expected = expectedCnv60HeadRows();
     REQUIRE(sample.size() == 4);
@@ -38,8 +39,7 @@ TEST_CASE("OSX sampleFile", "[sampleFile]") {
 
 TEST_CASE("OSX sampleFile too many rows", "[sampleFile]") {
     std::filesystem::path file = std::filesystem::path(REPO_DIR) / "data" / "cnv_60.csv";
-    std::vector<std::string> sample;
-    sampleFile(file, 2000, sample);
+    const std::vector<std::string> sample = sampleFile(file, 2000);
 
     const std::vector<std::string>& expected = expectedCnv60HeadRows();
     REQUIRE(sample.size() == 21);
@@ -50,8 +50,7 @@ TEST_CASE("OSX sampleFile too many rows", "[sampleFile]") {
 
 TEST_CASE("OSX sampleFile small", "[sampleFile]") {
     std::filesystem::path file = std::filesystem::path(REPO_DIR) / "data" / "small.csv";
-    std::vector<std::string> sample;
-    sampleFile(file, 4, sample);
+    const std::vector<std::string> sample = sampleFile(file, 4);
 
     REQUIRE(sample.size() == 4);
     REQUIRE(sample[0] == "\"name\",\"age\",\"value\"");
@@ -62,8 +61,7 @@ TEST_CASE("OSX sampleFile small", "[sampleFile]") {
 
 TEST_CASE("OSX sampleFile header only", "[sampleFile]") {
     std::filesystem::path file = std::filesystem::path(REPO_DIR) / "data" / "empty.csv";
-    std::vector<std::string> sample;
-    sampleFile(file, 4, sample);
+    const std::vector<std::string> sample = sampleFile(file, 4);
 
     REQUIRE(sample.size() == 1);
     REQUIRE(sample[0] == "\"name\",\"age\",\"value\"");

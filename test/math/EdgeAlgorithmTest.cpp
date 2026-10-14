@@ -159,8 +159,7 @@ TEST_CASE("Mean - single zero", "[MeanAlgorithm]") {
     REQUIRE(0 == algo.result());
 }
 
-// mean's "no data yet" sentinel (DTP_DOUBLE_UNDEFINED) is +Infinity - a column whose mean
-// legitimately computes to +Infinity must not be misreported as invalid
+// a column whose mean legitimately computes to +Infinity must not be misreported as invalid
 TEST_CASE("Mean - valid when the computed mean is +Infinity", "[MeanAlgorithm]") {
     MeanAlgorithm algo;
     algo.process(std::numeric_limits<double>::infinity());
@@ -193,8 +192,7 @@ TEST_CASE("Median - single zero", "[MedianAlgorithm]") {
     REQUIRE(0 == algo.result());
 }
 
-// median's "no data yet" sentinel (DTP_DOUBLE_UNDEFINED) is +Infinity - a column whose median
-// legitimately is +Infinity must not be misreported as invalid
+// a column whose median legitimately is +Infinity must not be misreported as invalid
 TEST_CASE("Median - valid when the computed median is +Infinity", "[MedianAlgorithm]") {
     MedianAlgorithm algo;
     algo.process(std::numeric_limits<double>::infinity());
@@ -344,5 +342,5 @@ TEST_CASE("Median - over the buffer limit without extra passes is invalid", "[Me
     algo.calculate();
 
     REQUIRE_FALSE(algo.valid());
-    REQUIRE(algo.result() == DTP_DOUBLE_UNDEFINED);
+    REQUIRE(isUndefined(algo.result()));
 }

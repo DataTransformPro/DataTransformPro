@@ -16,7 +16,7 @@ QString thousandsSeparatorInt(size32 s) {
 }
 
 QString thousandsSeparator(double s) {
-    if (s == DTP_DOUBLE_UNDEFINED) return QString("-");
+    if (isUndefined(s)) return QString("-");
     // Force fixed-point, up to 8 decimals, never scientific notation.
     QString fixed = locale.toString(s, 'f', 2);
 

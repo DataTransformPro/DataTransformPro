@@ -37,6 +37,7 @@ class CategoryAlgorithm : public ColumnAlgorithm {
 
     CategoryPtr category() const;
 
+    // count per label, same order as labelStatistics(); valid after calculate()
     std::vector<StringCount> labelCounts() const;
 
     // count and percentage per label, highest count first (ties broken by label); valid after calculate()

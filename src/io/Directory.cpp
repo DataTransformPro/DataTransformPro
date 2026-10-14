@@ -4,6 +4,10 @@
 #include <fstream>
 #include <filesystem>
 #include <utility>
+#ifndef DTP_WINDOWS
+#include <pwd.h>
+#include <unistd.h>
+#endif
 
 namespace dtp {
 
@@ -12,14 +16,13 @@ namespace fs = std::filesystem;
 static auto logger = spdlog::basic_logger_mt("Directory", LOG_FILE());
 
 // assumes may have header
-void sampleFile(const std::filesystem::path& path, size32 linesToRead, std::vector<std::string>& lines) {
+std::vector<std::string> sampleFile(const std::filesystem::path& path, size32 linesToRead) {
+    std::vector<std::string> lines;
     std::ifstream infile(fs::absolute(path));
-
-    lines.clear();
 
     if (!infile.is_open()) {
         logger->error("Failed to open file to sample it: {}", path.string());
-        return;
+        return lines;
     }
 
     size32 i = 0;
@@ -31,6 +34,7 @@ void sampleFile(const std::filesystem::path& path, size32 linesToRead, std::vect
             i++;  // only count valid lines
         }
     }
+    return lines;
 }
 
 #ifdef DTP_WINDOWS

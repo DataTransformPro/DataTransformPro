@@ -15,9 +15,9 @@ class KernelDensityEstimator {
 
     static constexpr size32 GRID_POINTS = 512;
 
-    // Fills `densities` with GRID_POINTS points; left empty for a null-safe no-op or fewer than two finite values.
-    // Non-finite values in `data` are ignored. Throws std::runtime_error if bandwidth selection fails.
-    static void estimateDensityFunction(BandwidthSelector selector, const std::vector<double>& data, DensityVectorPtr& densities);
+    // Returns GRID_POINTS points, or an empty vector for fewer than two finite values.
+    // Non-finite values in `data` are ignored. Throws MathException if bandwidth selection fails.
+    static DensityVector estimateDensityFunction(BandwidthSelector selector, const std::vector<double>& data);
 
     KernelDensityEstimator() = delete;
 

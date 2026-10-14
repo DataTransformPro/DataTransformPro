@@ -119,8 +119,7 @@ TEST_CASE("single column - no field delimiter", "[DelimiterAnalyzer]") {
 
 TEST_CASE("real tsv file", "[DelimiterAnalyzer]") {
     const std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data" / "sample_1.tsv";
-    std::vector<std::string> data;
-    sampleFile(path, 4, data);
+    const std::vector<std::string> data = sampleFile(path, 4);
     DelimiterAnalyzer da(data);
     da.analyzeSimply(true);
 
