@@ -103,14 +103,17 @@ void FileController::removeWorkspace() {
 }
 
 /**
- * Called on startup and from File -> Open Workspace (after removeWorkspace(), so _workspace may be null)
+ * Called on startup (_workspace is null) and from File -> Open Workspace. The current workspace is
+ * only removed once the new one has loaded, so a failed load leaves it in place.
  * @param workspacePath includes workspace file name
  * @param workspaceName
  */
 void FileController::loadWorkspace(const std::filesystem::path& workspacePath, const std::string& workspaceName) {
     logger->info("Loading workspace {} from path: {}", workspaceName, workspacePath.string());
 
-    _workspace = Workspace::load(workspacePath, _applicationPreferences);
+    WorkspacePtr loaded = Workspace::load(workspacePath, _applicationPreferences);
+    removeWorkspace();
+    _workspace = std::move(loaded);
     if (_tree) _tree->setWorkspace(_workspace);
 
     // dataframes added to UI in message handlers, as the process is asynchronous

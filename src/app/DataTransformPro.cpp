@@ -140,7 +140,8 @@ void DataTransformPro::loadWorkspace() {
                                                               "All Supported Files (*.wk);;Workspace Files (*.wk)");
         if (!fileName.isEmpty()) {
             const std::filesystem::path path(fileName.toStdString());
-            _fileController.removeWorkspace();
+            // keep unsaved changes; loadWorkspace() only replaces the current workspace once the new one loaded
+            _fileController.saveWorkspace();
             _fileController.loadWorkspace(path, path.stem());
             _config->setCurrentWorkspace(path.stem());
         }
@@ -157,18 +158,16 @@ void DataTransformPro::newWorkspace() {
         return;
     }
     try {
-        // save old workspace
+        // save old workspace (no-op if none is loaded, e.g. after a failed open)
         _fileController.saveWorkspace();
-        const Id oldWorkspaceId = _fileController.workspace()->id();
-        _config->addRecentWorkspace(oldWorkspaceId);
 
         // clear
         _fileController.removeWorkspace();
 
-        // add new
+        // add new. Current/recent workspaces are stored by id (the .wk file stem);
+        // setCurrentWorkspace() adds the previous one to the recent list
         _fileController.newWorkspace();
-        const std::string newWorkspaceName = _fileController.workspace()->name();
-        _config->setCurrentWorkspace(newWorkspaceName);
+        _config->setCurrentWorkspace(_fileController.workspace()->id());
     } catch (std::exception& e) {
         showErrorDialog(e, "Creating new workspace", "", logger);
     } catch (...) {
