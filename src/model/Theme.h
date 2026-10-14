@@ -1,11 +1,13 @@
 #ifndef DTP_THEME_H
 #define DTP_THEME_H
 
-#include "../core/Id.h"
+#include "core/Id.h"
 
-#include <qcolor.h>
-#include <string>
+#include <QColor>
 #include <filesystem>
+#include <memory>
+#include <string>
+#include <unordered_map>
 
 namespace dtp {
 
@@ -17,7 +19,7 @@ class Theme {
     QColor _chartPen;
 
    public:
-    Theme();
+    Theme() = default;
     ~Theme() = default;
 
     const std::string& name() const;
@@ -38,7 +40,7 @@ class Theme {
 
     void setChartPen(const QColor& color);
 
-    void setColour(const std::string& name, const QColor& color);
+    void setColor(const std::string& name, const QColor& color);
 
     QColor color(const std::string& name) const;
 

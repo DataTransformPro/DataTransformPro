@@ -44,9 +44,9 @@ TEST_CASE("Theme - chartPen getter and setter", "[Theme]") {
     REQUIRE(theme.chartPen() == QColor(10, 20, 30));
 }
 
-TEST_CASE("Theme - setColour then color returns the stored colour", "[Theme]") {
+TEST_CASE("Theme - setColor then color returns the stored colour", "[Theme]") {
     Theme theme;
-    theme.setColour("integerColour", QColor("#a1a19b"));
+    theme.setColor("integerColour", QColor("#a1a19b"));
 
     REQUIRE(theme.color("integerColour") == QColor("#a1a19b"));
 }
@@ -65,7 +65,7 @@ TEST_CASE("Theme - color with default returns the default for unknown key", "[Th
 
 TEST_CASE("Theme - color with default returns stored value when key exists", "[Theme]") {
     Theme theme;
-    theme.setColour("integerColour", QColor("#a1a19b"));
+    theme.setColor("integerColour", QColor("#a1a19b"));
 
     REQUIRE(theme.color("integerColour", "#112233") == QColor("#a1a19b"));
 }
@@ -82,8 +82,8 @@ TEST_CASE("Theme - save then load round trips all fields", "[Theme]") {
     theme.setName("Custom");
     theme.setStyleSheet(":/image/custom.qss");
     theme.setChartPen(QColor(1, 2, 3));
-    theme.setColour("integerColour", QColor("#a1a19b"));
-    theme.setColour("stringColour", QColor("#ab2cab"));
+    theme.setColor("integerColour", QColor("#a1a19b"));
+    theme.setColor("stringColour", QColor("#ab2cab"));
 
     const std::filesystem::path path = std::filesystem::path("temp") / "theme.json";
     theme.save(path);

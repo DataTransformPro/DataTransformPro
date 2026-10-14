@@ -17,9 +17,6 @@ constexpr std::string_view THEME_COLORS = "colors";
 
 static auto logger = spdlog::basic_logger_mt("Theme", LOG_FILE());
 
-Theme::Theme() {
-}
-
 const std::string& Theme::name() const {
     return _name;
 }
@@ -57,20 +54,27 @@ bool Theme::load(const std::filesystem::path& path) {
         }
 
         std::ifstream in(path);
-        nlohmann::json themeJson = nlohmann::json::parse(in);
+        const nlohmann::json themeJson = nlohmann::json::parse(in);
 
-        _id = themeJson[THEME_ID].get<std::string>();
-        _name = themeJson[THEME_NAME].get<std::string>();
-        _stylesheet = themeJson[THEME_STYLE_SHEET].get<std::string>();
-        _chartPen = QColor(QString::fromStdString(themeJson[THEME_CHART_PEN].get<std::string>()));
+        // read everything into locals first so a bad/missing key leaves this theme untouched
+        Id id = themeJson.at(THEME_ID).get<std::string>();
+        std::string name = themeJson.at(THEME_NAME).get<std::string>();
+        std::string stylesheet = themeJson.at(THEME_STYLE_SHEET).get<std::string>();
+        const QColor chartPen(QString::fromStdString(themeJson.at(THEME_CHART_PEN).get<std::string>()));
 
-        _colors.clear();
-        const nlohmann::json& colorsObj = themeJson[THEME_COLORS];
-        if (colorsObj.is_object()) {
-            for (const auto& [key, value] : colorsObj.items()) {
-                _colors[key] = QColor(QString::fromStdString(value.get<std::string>()));
+        std::unordered_map<std::string, QColor> colors;
+        const auto colorsIt = themeJson.find(THEME_COLORS);
+        if (colorsIt != themeJson.end() && colorsIt->is_object()) {
+            for (const auto& [key, value] : colorsIt->items()) {
+                colors[key] = QColor(QString::fromStdString(value.get<std::string>()));
             }
         }
+
+        _id = std::move(id);
+        _name = std::move(name);
+        _stylesheet = std::move(stylesheet);
+        _chartPen = chartPen;
+        _colors = std::move(colors);
         return true;
     } catch (const std::exception& err) {
         logger->error("Theme file [{}] load failed: {}", path.string(), err.what());
@@ -131,7 +135,7 @@ const QColor& Theme::chartPen() const {
     return _chartPen;
 }
 
-void Theme::setColour(const std::string& name, const QColor& color) {
+void Theme::setColor(const std::string& name, const QColor& color) {
     _colors[name] = color;
 }
 
