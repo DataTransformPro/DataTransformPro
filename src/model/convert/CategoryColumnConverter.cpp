@@ -6,12 +6,7 @@ CategoryColumnConverter::CategoryColumnConverter(const std::string& columnName, 
     _category = std::make_shared<Category>(columnName);
 }
 
-/**
- *
- * @param input
- * @param len
- * @return NA if input if len is zero
- */
+// adds the cell as a category label; empty input yields NA
 const ConvertValue<size32>& CategoryColumnConverter::transformCell(const char* input, size_t len) {
     if (len > 0)
         _value.setValue(_category->addLabel(std::string_view(input, len)));
@@ -21,11 +16,7 @@ const ConvertValue<size32>& CategoryColumnConverter::transformCell(const char* i
     return _value;
 }
 
-/**
- *
- * @param input
- * @return NA if input is empty string
- */
+// adds the cell as a category label; empty input yields NA
 const ConvertValue<size32>& CategoryColumnConverter::transformCell(const std::string& input) {
     if (!input.empty())
         _value.setValue(_category->addLabel(input));

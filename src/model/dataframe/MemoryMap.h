@@ -105,7 +105,8 @@ class MemoryMap {
     const std::vector<std::string>& columnNames() const;
 
     std::string_view at(size64 colIdx, size64 rowIdx) const;
-    QString at2(size64 colIdx, size64 rowIdx) const;
+    // UTF-8-decoded copy of at(), so it stays valid after the map is remapped or closed
+    QString atQString(size64 colIdx, size64 rowIdx) const;
 
     bool row(std::vector<std::string_view>& row, size64 rowIdx) const;
     bool row(const RowPtr& row, size64 rowIdx) const;
@@ -139,7 +140,7 @@ class MemoryMap {
     // which parseLine()/consumeNewline() may be "\n", "\r", or "\r\n" (see FastParser.cpp).
     size64 lastColumnEnd(size64 rowEndWithTerminator) const;
 
-    // Shared cell-boundary arithmetic for at()/at2()/row(), kept in one place. Cheap - the
+    // Shared cell-boundary arithmetic for at()/atQString()/row(), kept in one place. Cheap - the
     // per-cell cost on the hot path (every visible cell, on every scroll) is locateRow(), which
     // parses the row. `cols` and `rowEnd` must come from the same RowCursor.
     std::string_view cellRange(std::span<const size64> cols, size64 colIdx, size64 rowEnd) const;

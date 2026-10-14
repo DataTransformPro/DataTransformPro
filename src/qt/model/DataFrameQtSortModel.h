@@ -12,6 +12,8 @@ class DataFrame;
  * sorting and filtering eventually
  */
 class DataFrameQtSortModel : public QSortFilterProxyModel {
+    Q_OBJECT
+
     QHash<int, QRegularExpression> _columnFilters;
 
     // Raw cell per source row of the column being sorted, filled lazily by lessThan() and only

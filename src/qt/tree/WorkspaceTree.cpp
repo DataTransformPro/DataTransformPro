@@ -136,10 +136,10 @@ void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
 
     // add saved reports - their dataframes are already registered (Workspace::load waits for them)
     for (const TextDocumentPtr& report : w->allReports()) {
-        const Id dataFrameId = getReportDataFrameId(report);
+        const Id dataFrameId = reportDataFrameId(report);
         const DataFramePtr df = w->getDataFrame(dataFrameId);
         if (df == nullptr) {
-            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", getReportId(report), dataFrameId,
+            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", reportId(report), dataFrameId,
                          w->name());
             continue;
         }

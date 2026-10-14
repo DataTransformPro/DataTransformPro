@@ -8,9 +8,8 @@
 namespace dtp {
 
 struct WorkspaceTreeData {
-    unsigned nodeId;
+    unsigned nodeId{0};
     Id itemObjectId;
-    std::string name;
 };
 
 /**

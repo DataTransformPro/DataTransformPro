@@ -34,7 +34,7 @@ int FilterQtModel::columnCount(const QModelIndex& parent) const {
 }
 
 QVariant FilterQtModel::data(const QModelIndex& index, int role) const {
-    if (role == Qt::DisplayRole) {
+    if (role == Qt::DisplayRole || role == Qt::EditRole) {
         return _filterTable->filterValue(index.column());
     }
     return QVariant();

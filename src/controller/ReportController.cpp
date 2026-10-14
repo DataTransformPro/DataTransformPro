@@ -80,7 +80,7 @@ void ReportController::showReport(const QString& dataframe, const TextDocumentPt
     if (_tab == nullptr || report == nullptr) return;
 
     // make sure report only gets one tab, so look for existing tab
-    const QString tabId = QString::fromStdString(getReportId(report));
+    const QString tabId = QString::fromStdString(reportId(report));
     for (int i = 0; i < _tab->count(); i++) {
         if (_tab->widget(i)->objectName() == tabId) {
             _tab->setCurrentIndex(i);

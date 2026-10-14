@@ -162,18 +162,20 @@ bool DataFrameQtSortModel::filterAcceptsRow(int sourceRow, const QModelIndex& so
 // An empty pattern removes that column's filter, so hasFilter() goes false once all are cleared.
 void DataFrameQtSortModel::setColumnFilters(const QHash<int, QRegularExpression>& filters) {
     if (filters.isEmpty()) return;
+    beginFilterChange();
     for (auto it = filters.constBegin(); it != filters.constEnd(); ++it) {
         if (it.value().pattern().isEmpty())
             _columnFilters.remove(it.key());
         else
             _columnFilters[it.key()] = it.value();
     }
-    endFilterChange();
+    endFilterChange(Direction::Rows);
 }
 
 void DataFrameQtSortModel::clearFilter() {
+    beginFilterChange();
     _columnFilters.clear();
-    endFilterChange();
+    endFilterChange(Direction::Rows);
 }
 
 // true if the quick filter or any column filter is set, i.e. rows may be hidden

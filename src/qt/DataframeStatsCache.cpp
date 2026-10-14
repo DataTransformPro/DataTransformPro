@@ -57,40 +57,39 @@ static void publishStatistics(const StatsPtr& stats) {
     PubSub::instance()->publish(msg);
 }
 
-void DataframeStatsCache::getStatistics(const DataFramePtr& df, size32 column) {
+// publishes stats (and, for numeric columns, the KDE curve) to subscribers; shared by the cache-hit
+// path and the processNew*Statistics slots so both always publish the same messages
+static void publishCached(const ColumnStatisticsPtr& stats) {
+    switch (stats->type()) {
+        case numericColumn: {
+            const NumericStatisticsPtr s = std::static_pointer_cast<NumericStatistics>(stats);
+            publishStatistics<NumericStatisticsMessage>(s);
+
+            // update kernel density plot
+            KernelDataMessage kdm(s->dataframe, s->column, s->columnName, s->kde);
+            PubSub::instance()->publish(kdm);
+            break;
+        }
+        case characterColumn:
+            publishStatistics<StringStatisticsMessage>(std::static_pointer_cast<StringStatistics>(stats));
+            break;
+        case categoryColumn:
+            publishStatistics<CategoryStatisticsMessage>(std::static_pointer_cast<CategoryStatistics>(stats));
+            break;
+        case dateColumn:
+            publishStatistics<DateStatisticsMessage>(std::static_pointer_cast<DateStatistics>(stats));
+            break;
+        default:
+            logger->warn("Unsupported statistics type asked for");
+    }
+}
+
+void DataframeStatsCache::requestStatistics(const DataFramePtr& df, size32 column) {
     const Id id = StatisticsThread::id(df->id(), column);
     if (hasCompleted(id) && hasStatistics(id)) {
-        ColumnStatisticsPtr stats = _cachedStats[id];
         logger->debug("Stats cache hit for dataframe: {} col: {}", df->name(), column);
         logger->info("Stats found in cache for {}", df->id());
-        switch (stats->type()) {
-            case numericColumn: {
-                NumericStatisticsPtr s = std::static_pointer_cast<NumericStatistics>(stats);
-                publishStatistics<NumericStatisticsMessage>(s);
-
-                // update kernel density plot
-                KernelDataMessage kdm(df->id(), column, s->columnName, s->kde);
-                PubSub::instance()->publish(kdm);
-                break;
-            }
-            case characterColumn: {
-                StringStatisticsPtr s = std::static_pointer_cast<StringStatistics>(stats);
-                publishStatistics<StringStatisticsMessage>(s);
-                break;
-            }
-            case categoryColumn: {
-                CategoryStatisticsPtr s = std::static_pointer_cast<CategoryStatistics>(stats);
-                publishStatistics<CategoryStatisticsMessage>(s);
-                break;
-            }
-            case dateColumn: {
-                DateStatisticsPtr s = std::static_pointer_cast<DateStatistics>(stats);
-                publishStatistics<DateStatisticsMessage>(s);
-                break;
-            }
-            default:
-                logger->warn("Unsupported statistics type asked for");
-        }
+        publishCached(_cachedStats[id]);
         return;
     }
     if (_runningThreads.contains(id)) {
@@ -109,16 +108,16 @@ void DataframeStatsCache::getStatistics(const DataFramePtr& df, size32 column) {
     // spawn a thread
     StatisticsThreadPtr thread = std::make_shared<StatisticsThread>(df, column);
 
-    connect(thread.get(), static_cast<void (StatisticsThread::*)(const NumericStatisticsPtr&)>(&StatisticsThread::complete), this,
+    connect(thread.get(), &StatisticsThread::numericComplete, this,
             &DataframeStatsCache::processNewNumericStatistics);
-    connect(thread.get(), static_cast<void (StatisticsThread::*)(const StringStatisticsPtr&)>(&StatisticsThread::complete), this,
+    connect(thread.get(), &StatisticsThread::stringComplete, this,
             &DataframeStatsCache::processNewStringStatistics);
-    connect(thread.get(), static_cast<void (StatisticsThread::*)(const CategoryStatisticsPtr&)>(&StatisticsThread::complete), this,
+    connect(thread.get(), &StatisticsThread::categoryComplete, this,
             &DataframeStatsCache::processNewCategoryStatistics);
-    connect(thread.get(), static_cast<void (StatisticsThread::*)(const DateStatisticsPtr&)>(&StatisticsThread::complete), this,
+    connect(thread.get(), &StatisticsThread::dateComplete, this,
             &DataframeStatsCache::processNewDateStatistics);
 
-    // a thread can end without emitting complete() (no stats for the type, cancellation, exception),
+    // a thread can end without emitting a *Complete signal (no stats for the type, cancellation, exception),
     // so also reap it on finished(); otherwise it stays in _runningThreads forever. Queued to the
     // UI thread, so by the time it runs the worker is finished and ~StatisticsThread doesn't block.
     // Compare the pointer so a finished event can never erase a newer thread with the same id.
@@ -146,8 +145,14 @@ bool DataframeStatsCache::hasStatistics(const Id& threadId) const {
     return _cachedStats.contains(threadId);
 }
 
+// drops cached stats for a closed dataframe; otherwise they live until shutdown
+void DataframeStatsCache::evict(const Id& dataframeId) {
+    const auto erased = std::erase_if(_cachedStats, [&dataframeId](const auto& entry) { return entry.second->dataframe == dataframeId; });
+    logger->debug("Evicted {} cached stats for dataframe {}", erased, dataframeId);
+}
+
 /**
- * After completion, add stats to cache and terminate the thread nicely
+ * After completion, add stats to cache and release the finished thread
  * @param stats
  */
 void DataframeStatsCache::cacheStatistics(const ColumnStatisticsPtr& stats) {
@@ -161,36 +166,31 @@ void DataframeStatsCache::cacheStatistics(const ColumnStatisticsPtr& stats) {
     const std::map<Id, StatisticsThreadPtr>::iterator it = _runningThreads.find(id);
     if (it == _runningThreads.end()) return;
 
-    // need to terminate thread specifically
-    it->second->quit();
-    it->second->wait(2000);
+    // the *Complete signals are emitted at the end of run(), so the wait in ~StatisticsThread is brief
     _runningThreads.erase(it);
 }
 
 // only called when thread completes
 void DataframeStatsCache::processNewNumericStatistics(const NumericStatisticsPtr& stats) {
     cacheStatistics(stats);
-    publishStatistics<NumericStatisticsMessage>(stats);
-
-    KernelDataMessage kde(stats->dataframe, stats->column, stats->columnName, stats->kde);
-    PubSub::instance()->publish(kde);
+    publishCached(stats);
 }
 
 // only called when thread completes
 void DataframeStatsCache::processNewStringStatistics(const StringStatisticsPtr& stats) {
     cacheStatistics(stats);
-    publishStatistics<StringStatisticsMessage>(stats);
+    publishCached(stats);
 }
 
 // only called when thread completes
 void DataframeStatsCache::processNewCategoryStatistics(const CategoryStatisticsPtr& stats) {
     cacheStatistics(stats);
-    publishStatistics<CategoryStatisticsMessage>(stats);
+    publishCached(stats);
 }
 
 void DataframeStatsCache::processNewDateStatistics(const DateStatisticsPtr& stats) {
     cacheStatistics(stats);
-    publishStatistics<DateStatisticsMessage>(stats);
+    publishCached(stats);
 }
 
 }  // namespace dtp

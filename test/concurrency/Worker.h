@@ -1,6 +1,7 @@
 #ifndef WORKER_H
 #define WORKER_H
 #include <QtCore/QObject>
+#include <chrono>
 #include <mutex>
 #include <string>
 
@@ -20,7 +21,7 @@ class Worker : public QObject {
     mutable std::mutex _resultMutex;  // guards _result: written by process() on the worker
                                       // thread, but setResult()/getResult() are plain calls
                                       // (not queued slots) reachable from any thread
-    size_t _duration = 45 * 1000;     // simulated task runs for 45 seconds
+    std::chrono::milliseconds _duration{45 * 1000};  // simulated task runs for 45 seconds
    public:
     void setResult(const std::string& data);
 

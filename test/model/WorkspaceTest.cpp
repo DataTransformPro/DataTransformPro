@@ -1,8 +1,7 @@
 #include <QtTest/qtestcase.h>
 #include <QtTest/qtestsystem.h>
 #include <catch2/catch_test_macros.hpp>
-#include <chrono>
-#include <thread>
+#include <set>
 
 #include "catch2/matchers/catch_matchers.hpp"
 #include "core/PubSub.h"
@@ -161,12 +160,9 @@ TEST_CASE("save and restore workspace", "[Workspace]") {
     REQUIRE(2 == wk2->groupCount());
     FileGroupVector groupsLoaded = wk2->allGroups();
 
-    // order flips around - this may be a problem
-    bool checkPosGroup = groupsLoaded.at(0)->id() == posGroup->id() || groupsLoaded.at(0)->id() == negGroup->id();
-    REQUIRE(checkPosGroup == true);
-
-    bool checkNegGroup = groupsLoaded.at(1)->id() == posGroup->id() || groupsLoaded.at(1)->id() == negGroup->id();
-    REQUIRE(checkNegGroup);
+    // order flips around, so compare as a set - both groups must be present, not one twice
+    const std::set<Id> loadedIds = {groupsLoaded.at(0)->id(), groupsLoaded.at(1)->id()};
+    REQUIRE(loadedIds == std::set<Id>{posGroup->id(), negGroup->id()});
 
     // GROUP 1 - check
     FileGroupPtr grpCheck1 = wk2->getFileGroup(posGroup->id());

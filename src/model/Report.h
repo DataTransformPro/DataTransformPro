@@ -8,12 +8,12 @@
 namespace dtp {
 using TextDocumentPtr = std::shared_ptr<QTextDocument>;
 
-Id getReportId(const TextDocumentPtr& doc);
+Id reportId(const TextDocumentPtr& doc);
 
 void setReportId(QTextDocument& doc, const Id& id);
 
 // id of the dataframe the report was generated from - empty for reports saved before it was stored
-Id getReportDataFrameId(const TextDocumentPtr& doc);
+Id reportDataFrameId(const TextDocumentPtr& doc);
 
 void setReportDataFrameId(QTextDocument& doc, const Id& dataFrameId);
 

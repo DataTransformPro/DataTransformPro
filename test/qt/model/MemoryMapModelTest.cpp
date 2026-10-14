@@ -53,7 +53,7 @@ TEST_CASE("small CSV - process header", "[MemoryMapModel]") {
 }
 
 // Regression test for MemoryMapModel::data() swapping row/column when calling
-// MemoryMap::at2(colIdx, rowIdx) - uses a non-square (4 rows x 2 columns) fixture so a
+// MemoryMap::atQString(colIdx, rowIdx) - uses a non-square (4 rows x 2 columns) fixture so a
 // swapped index either returns the wrong cell's value or, once one axis runs out of range,
 // an out-of-bounds empty string, rather than accidentally reading a valid-but-wrong cell.
 TEST_CASE("data() returns the cell at (row, column), not (column, row)", "[MemoryMapModel]") {

@@ -14,13 +14,13 @@ TEST_CASE("Report - set then get returns same id", "[Report]") {
 
     setReportId(*doc, id);
 
-    REQUIRE(getReportId(doc) == id);
+    REQUIRE(reportId(doc) == id);
 }
 
 TEST_CASE("Report - document without id returns empty id", "[Report]") {
     auto doc = std::make_shared<QTextDocument>();
 
-    REQUIRE(getReportId(doc).empty());
+    REQUIRE(reportId(doc).empty());
 }
 
 TEST_CASE("Report - setting id again overwrites previous id", "[Report]") {
@@ -29,7 +29,7 @@ TEST_CASE("Report - setting id again overwrites previous id", "[Report]") {
     setReportId(*doc, "first");
     setReportId(*doc, "second");
 
-    REQUIRE(getReportId(doc) == "second");
+    REQUIRE(reportId(doc) == "second");
 }
 
 TEST_CASE("Report - empty id round trips", "[Report]") {
@@ -38,17 +38,17 @@ TEST_CASE("Report - empty id round trips", "[Report]") {
     setReportId(*doc, "first");
     setReportId(*doc, "");
 
-    REQUIRE(getReportId(doc).empty());
+    REQUIRE(reportId(doc).empty());
 }
 
 TEST_CASE("Report - sentinel ids round trip", "[Report]") {
     auto doc = std::make_shared<QTextDocument>();
 
     setReportId(*doc, BAD_ID);
-    REQUIRE(getReportId(doc) == BAD_ID);
+    REQUIRE(reportId(doc) == BAD_ID);
 
     setReportId(*doc, NO_ID);
-    REQUIRE(getReportId(doc) == NO_ID);
+    REQUIRE(reportId(doc) == NO_ID);
 }
 
 TEST_CASE("Report - non-ascii id round trips", "[Report]") {
@@ -57,7 +57,7 @@ TEST_CASE("Report - non-ascii id round trips", "[Report]") {
 
     setReportId(*doc, id);
 
-    REQUIRE(getReportId(doc) == id);
+    REQUIRE(reportId(doc) == id);
 }
 
 TEST_CASE("Report - ids on separate documents are independent", "[Report]") {
@@ -67,8 +67,8 @@ TEST_CASE("Report - ids on separate documents are independent", "[Report]") {
     setReportId(*doc1, "one");
     setReportId(*doc2, "two");
 
-    REQUIRE(getReportId(doc1) == "one");
-    REQUIRE(getReportId(doc2) == "two");
+    REQUIRE(reportId(doc1) == "one");
+    REQUIRE(reportId(doc2) == "two");
 }
 
 TEST_CASE("Report - setting id does not alter document content", "[Report]") {
@@ -115,7 +115,7 @@ TEST_CASE("Report - save then load round trips id and content", "[Report]") {
     const TextDocumentPtr loaded = loadReport(reportArray[0]);
 
     REQUIRE(loaded != nullptr);
-    REQUIRE(getReportId(loaded) == "r-2");
+    REQUIRE(reportId(loaded) == "r-2");
     REQUIRE(loaded->toPlainText() == doc->toPlainText());
 }
 
@@ -130,7 +130,7 @@ TEST_CASE("Report - save then load round trips dataframe id", "[Report]") {
 
     REQUIRE(reportArray[0].at("dataFrameId") == "df-1");
     const TextDocumentPtr loaded = loadReport(reportArray[0]);
-    REQUIRE(getReportDataFrameId(loaded) == "df-1");
+    REQUIRE(reportDataFrameId(loaded) == "df-1");
 }
 
 TEST_CASE("Report - load without dataframe id leaves it empty", "[Report]") {
@@ -139,8 +139,8 @@ TEST_CASE("Report - load without dataframe id leaves it empty", "[Report]") {
 
     const TextDocumentPtr loaded = loadReport(reportData);
 
-    REQUIRE(getReportId(loaded) == "r-5");
-    REQUIRE(getReportDataFrameId(loaded).empty());
+    REQUIRE(reportId(loaded) == "r-5");
+    REQUIRE(reportDataFrameId(loaded).empty());
 }
 
 TEST_CASE("Report - multiple reports save and load independently", "[Report]") {
@@ -158,9 +158,9 @@ TEST_CASE("Report - multiple reports save and load independently", "[Report]") {
     REQUIRE(reportArray.size() == 2);
     const TextDocumentPtr loaded1 = loadReport(reportArray[0]);
     const TextDocumentPtr loaded2 = loadReport(reportArray[1]);
-    REQUIRE(getReportId(loaded1) == "one");
+    REQUIRE(reportId(loaded1) == "one");
     REQUIRE(loaded1->toPlainText() == "first");
-    REQUIRE(getReportId(loaded2) == "two");
+    REQUIRE(reportId(loaded2) == "two");
     REQUIRE(loaded2->toPlainText() == "second");
 }
 

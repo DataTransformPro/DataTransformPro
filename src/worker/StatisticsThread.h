@@ -35,8 +35,8 @@ class StatisticsThread : public QThread {
     void run() override;
 
    private:
-    template <typename Calculate>
-    void runWithStats(const char* kind, Calculate&& calculate);
+    template <typename Signal, typename Calculate>
+    void runWithStats(const char* kind, Signal signal, Calculate&& calculate);
 
     void runNumeric(ColumnType type);
 
@@ -52,13 +52,13 @@ class StatisticsThread : public QThread {
     StatisticsThread& operator=(StatisticsThread&& other) = delete;
 
    signals:
-    void complete(const NumericStatisticsPtr& details);
+    void numericComplete(const NumericStatisticsPtr& details);
 
-    void complete(const StringStatisticsPtr& details);
+    void stringComplete(const StringStatisticsPtr& details);
 
-    void complete(const CategoryStatisticsPtr& details);
+    void categoryComplete(const CategoryStatisticsPtr& details);
 
-    void complete(const DateStatisticsPtr& details);
+    void dateComplete(const DateStatisticsPtr& details);
 };
 
 using StatisticsThreadPtr = std::shared_ptr<StatisticsThread>;

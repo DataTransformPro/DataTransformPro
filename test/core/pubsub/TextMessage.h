@@ -6,7 +6,8 @@
 
 namespace dtp {
 
-static constexpr MessageId TEXT_ID = 1;
+// test-only ids, well outside the production MessageTypeID range
+inline constexpr MessageId TEXT_ID = 9001;
 
 class TextMessage : public Message {
    public:

@@ -1,6 +1,6 @@
 #include "ReportGenerator.h"
 
-
+#include <cmath>
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
 
@@ -147,8 +147,9 @@ void ReportGenerator::appendLine(const SingleReportPtr& report, const std::strin
     report->appendLine(line);
 }
 
+// "-" for a value no algorithm produced (DTP_DOUBLE_UNDEFINED is NaN), e.g. an all-NA column
 void ReportGenerator::appendRealProperty(Properties& properties, const std::string& property, double value) {
-    appendProperty(properties, property, std::to_string(value));
+    appendProperty(properties, property, std::isnan(value) ? "-" : std::to_string(value));
 }
 
 void ReportGenerator::appendProperty(Properties& properties, const std::string& property, const std::string& value) {

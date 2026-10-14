@@ -75,7 +75,7 @@ class DataFrameMetadata {
 
     void setColumnCategory(size32 col, const CategoryPtr& category);
 
-    std::optional<CategoryPtr> columnCategory(size32 col) const;
+    CategoryPtr columnCategory(size32 col) const;
 
     size32 columns() const;
 

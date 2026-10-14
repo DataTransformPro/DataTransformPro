@@ -49,14 +49,6 @@ bool DataFrameDataThread::failed() const {
     return _failed.load(std::memory_order_relaxed);
 }
 
-size32 DataFrameDataThread::rows() const {
-    return _dataframe->rowCount();
-}
-
-size32 DataFrameDataThread::columns() const {
-    return _dataframe->columnCount();
-}
-
 void DataFrameDataThread::run() {
     if (!installThreadAltStack()) logger->warn("DataFrameDataThread {} - alternate signal stack not installed, a stack overflow will not be reported", _id);
     if (_dataframe == nullptr) {

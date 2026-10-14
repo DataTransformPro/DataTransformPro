@@ -96,15 +96,15 @@ void StatisticsThread::run() {
     }
 }
 
-// Runs calculate() and emits complete() with its statistics, unless it was cancelled (nullptr).
+// Runs calculate() and emits signal with its statistics, unless it was cancelled (nullptr).
 // Exceptions are logged here so a failing column never takes the thread down.
-template <typename Calculate>
-void StatisticsThread::runWithStats(const char* kind, Calculate&& calculate) {
+template <typename Signal, typename Calculate>
+void StatisticsThread::runWithStats(const char* kind, Signal signal, Calculate&& calculate) {
     try {
         const auto stats = calculate();
         if (stats == nullptr) return;
 
-        emit complete(stats);
+        emit (this->*signal)(stats);
         logger->info("StatisticsThread {} completed for {} column {} - {}", _id, kind, _dataframe->name(), _column);
     } catch (const std::exception& e) {
         logger->error("Failed to process {} dataframe {} column: {} - {}", kind, _dataframe->name(), _column, e.what());
@@ -116,19 +116,19 @@ void StatisticsThread::runWithStats(const char* kind, Calculate&& calculate) {
 // run() only dispatches here for integerColumn or realColumn
 void StatisticsThread::runNumeric(ColumnType type) {
     logger->info("runNumeric started");
-    runWithStats("numeric", [this, type] { return calculateNumericStatistics(*_dataframe, _column, type, &_terminateRequested); });
+    runWithStats("numeric", &StatisticsThread::numericComplete, [this, type] { return calculateNumericStatistics(*_dataframe, _column, type, &_terminateRequested); });
 }
 
 void StatisticsThread::runString() {
-    runWithStats("string", [this] { return calculateStringStatistics(*_dataframe, _column, &_terminateRequested); });
+    runWithStats("string", &StatisticsThread::stringComplete, [this] { return calculateStringStatistics(*_dataframe, _column, &_terminateRequested); });
 }
 
 void StatisticsThread::runDate() {
-    runWithStats("date", [this] { return calculateDateStatistics(*_dataframe, _column, &_terminateRequested); });
+    runWithStats("date", &StatisticsThread::dateComplete, [this] { return calculateDateStatistics(*_dataframe, _column, &_terminateRequested); });
 }
 
 void StatisticsThread::runCategory() {
-    runWithStats("category", [this] { return calculateCategoryStatistics(*_dataframe, _column, &_terminateRequested); });
+    runWithStats("category", &StatisticsThread::categoryComplete, [this] { return calculateCategoryStatistics(*_dataframe, _column, &_terminateRequested); });
 }
 
 }  // namespace dtp

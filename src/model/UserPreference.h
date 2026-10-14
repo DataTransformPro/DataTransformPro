@@ -98,8 +98,6 @@ class UserPreference {
     UserPreference& operator=(UserPreference&&) noexcept = default;
 
     bool operator==(const UserPreference& other) const;
-
-   private:
 };
 
 using UserPreferencePtr = std::shared_ptr<UserPreference>;

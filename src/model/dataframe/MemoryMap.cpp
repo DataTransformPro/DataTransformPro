@@ -202,11 +202,13 @@ bool MemoryMap::loadFile(const QString& path, bool hasHeader, const std::atomic<
 
 // Maps the open file (temp copy if copy-on-write is enabled, otherwise the original file
 // directly) into memory and rebuilds indexes. The file must already be open before calling this.
-// Returns false on failure or cancellation; a cancelled load is unmapped and closed.
+// Returns false on failure or cancellation; either way the map is unmapped and closed, so a false
+// return always leaves it empty.
 bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
     // buildIndexes only supports single-character delimiters
     if (_metadata->delimiter().size() != 1) {
         logger->error("remapFile: unsupported delimiter length {} (expected 1)", _metadata->delimiter().size());
+        unmapAndClose();
         return false;
     }
 
@@ -219,18 +221,22 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
     const qint64 rawSize = device->size();
     if (rawSize < 0) {
         logger->error("remapFile: device->size() returned {} for '{}'", rawSize, device->fileName().toStdString());
+        unmapAndClose();
         return false;
     }
     _size = static_cast<size64>(rawSize);
 
     if (_size == 0) {
         // Empty file is valid; indexes stay empty
-        return buildIndexes(_metadata->hasHeader(), cancelRequested);
+        if (buildIndexes(_metadata->hasHeader(), cancelRequested)) return true;
+        unmapAndClose();
+        return false;
     }
 
     _map = device->map(0, static_cast<qint64>(_size));
     if (!_map) {
         logger->error("remapFile: map() failed for '{}'", device->fileName().toStdString());
+        unmapAndClose();
         return false;
     }
 
@@ -418,7 +424,7 @@ std::string_view MemoryMap::cellRange(std::span<const size64> cols, size64 colId
     return std::string_view(reinterpret_cast<const char*>(_map + start), end - start);
 }
 
-QString MemoryMap::at2(size64 colIdx, size64 rowIdx) const {
+QString MemoryMap::atQString(size64 colIdx, size64 rowIdx) const {
     const std::string_view cell = at(colIdx, rowIdx);
     return QString::fromUtf8(cell.data(), static_cast<qsizetype>(cell.size()));
 }

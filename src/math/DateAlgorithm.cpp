@@ -19,7 +19,7 @@ void DateAlgorithm::process(const QDateTime& date) {
 void DateAlgorithm::calculate() {
 }
 
-size32 DateAlgorithm::rows() const {
+size64 DateAlgorithm::rows() const {
     return _rows;
 }
 

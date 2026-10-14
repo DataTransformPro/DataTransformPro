@@ -13,7 +13,7 @@
 
 namespace dtp {
 
-static constexpr size32 STRING_ALGO_MAX_COMMON_VALUES = 5;
+inline constexpr size32 STRING_ALGO_MAX_COMMON_VALUES = 5;
 
 class StringAlgorithm : public ColumnAlgorithm {
     size32 _shortest = std::numeric_limits<size32>::max();

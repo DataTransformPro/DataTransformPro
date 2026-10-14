@@ -15,7 +15,7 @@ class DateAlgorithm : public ColumnAlgorithm {
     QDateTime _oldest;
     QDateTime _newest;
     size64 _invalid = 0;
-    size32 _rows = 0;
+    size64 _rows = 0;
 
    public:
     DateAlgorithm();
@@ -24,7 +24,7 @@ class DateAlgorithm : public ColumnAlgorithm {
 
     void calculate() override;
 
-    size32 rows() const;
+    size64 rows() const;
 
     // false until at least one valid date is processed; oldest()/newest() are invalid QDateTimes until then
     bool valid() const;

@@ -1,12 +1,11 @@
 #include <catch2/catch_test_macros.hpp>
-#include "catch2/matchers/catch_matchers.hpp"
-#include <QtTest/qtestcase.h>
 
 #include "core/Preference.h"
 #include "helper/PreferenceHelper.h"
 #include "model/UserPreference.h"
 #include "model/UserPreferenceList.h"
 #include "model/SaveException.h"
+#include "helper/ScopedFileCleanup.h"
 
 #include <fstream>
 
@@ -127,10 +126,8 @@ TEST_CASE("UserPreferenceList - save and load", "[UserPreferenceList]") {
     UserPreferencePtr tabFormat = std::make_shared<UserPreference>("Use Tabs", "Formatting", "Tabs or Spaces", "true", textDomains, UserPreferenceType::String);
     list.addPreference(tabFormat);
 
-    nlohmann::ordered_json obj;
-    constexpr std::string dir = "temp/";
-    std::filesystem::path path(dir);
-    path /= "userPrefList.json";
+    const std::filesystem::path path = std::filesystem::path("temp") / "userPrefList.json";
+    const ScopedFileCleanup cleanup{path};
     list.save(path);
 
     UserPreferenceList list2;
@@ -139,8 +136,6 @@ TEST_CASE("UserPreferenceList - save and load", "[UserPreferenceList]") {
     REQUIRE(list.preferences().size() == list2.preferences().size());
     REQUIRE(list.domains().size() == list2.domains().size());
     REQUIRE(list.categories().size() == list2.categories().size());
-
-    std::filesystem::remove(path.string());
 }
 
 TEST_CASE("UserPreferenceList - bad version keeps preferences", "[UserPreferenceList]") {

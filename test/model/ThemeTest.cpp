@@ -4,6 +4,7 @@
 #include <filesystem>
 
 #include "core/Id.h"
+#include "helper/ScopedFileCleanup.h"
 #include "model/Theme.h"
 
 using namespace dtp;
@@ -86,6 +87,7 @@ TEST_CASE("Theme - save then load round trips all fields", "[Theme]") {
     theme.setColor("stringColour", QColor("#ab2cab"));
 
     const std::filesystem::path path = std::filesystem::path("temp") / "theme.json";
+    const ScopedFileCleanup cleanup{path};
     theme.save(path);
 
     Theme loaded;
@@ -98,6 +100,4 @@ TEST_CASE("Theme - save then load round trips all fields", "[Theme]") {
     REQUIRE(loaded.chartPen() == QColor(1, 2, 3));
     REQUIRE(loaded.color("integerColour") == QColor("#a1a19b"));
     REQUIRE(loaded.color("stringColour") == QColor("#ab2cab"));
-
-    std::filesystem::remove(path);
 }

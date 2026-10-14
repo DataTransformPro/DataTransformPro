@@ -1,5 +1,6 @@
 #ifndef DTP_MATH_HASH_H
 #define DTP_MATH_HASH_H
+#include <cstddef>
 #include <functional>
 #include <string_view>
 
@@ -11,7 +12,7 @@ namespace dtp {
 struct TransparentStringHash {
     using is_transparent = void;
 
-    size_t operator()(std::string_view s) const {
+    std::size_t operator()(std::string_view s) const {
         return std::hash<std::string_view>{}(s);
     }
 };

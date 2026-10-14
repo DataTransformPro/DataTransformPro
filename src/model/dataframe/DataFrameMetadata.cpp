@@ -52,9 +52,9 @@ void DataFrameMetadata::setColumnCategory(size32 col, const CategoryPtr& categor
     if (col < _columnCategories.size()) _columnCategories[col] = category;
 }
 
-std::optional<CategoryPtr> DataFrameMetadata::columnCategory(size32 col) const {
+CategoryPtr DataFrameMetadata::columnCategory(size32 col) const {
     if (col < _columnCategories.size()) return _columnCategories[col];
-    return std::nullopt;
+    return nullptr;
 }
 
 // visitor is the source of truth for columns - count and type. Update metadata accordingly

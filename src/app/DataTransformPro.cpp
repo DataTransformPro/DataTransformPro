@@ -22,6 +22,7 @@
 #include "model/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/ThemeUpdatedMessage.h"
+#include "model/dataframe/DataFrameMessage.h"
 #include "qt/PluginDialog.h"
 #include "qt/PreferenceDialog.h"
 #include "qt/ThemeDialog.h"
@@ -59,6 +60,7 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     PubSub::instance()->subscribe(ColumnSelectedMessage::typeID, this);
     PubSub::instance()->subscribe(KernelDataMessage::typeID, this);
     PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
+    PubSub::instance()->subscribe(DataFrameDeletedMessage::typeID, this);
 
     _ui->propertyTable->setColumnCount(2);
     _ui->propertyTable->setColumnWidth(0, 120);
@@ -273,7 +275,7 @@ void DataTransformPro::handleMessage(Message& msg) {
     switch (msg.id()) {
         case ColumnSelectedMessage::typeID: {
             const ColumnSelectedMessage& dm = dynamic_cast<const ColumnSelectedMessage&>(msg);
-            _statsCache->getStatistics(dm.dataFrame(), dm.column());
+            _statsCache->requestStatistics(dm.dataFrame(), dm.column());
             break;
         }
 
@@ -313,6 +315,12 @@ void DataTransformPro::handleMessage(Message& msg) {
         case ThemeUpdatedMessage::typeID: {
             const ThemeUpdatedMessage& dm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
             handleUpdatedTheme(dm.theme());
+            break;
+        }
+        case DataFrameDeletedMessage::typeID: {
+            const DataFrameDeletedMessage& dm = dynamic_cast<const DataFrameDeletedMessage&>(msg);
+            _statsCache->evict(dm.dataFrame());
+            break;
         }
     }
 }

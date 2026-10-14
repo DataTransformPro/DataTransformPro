@@ -28,7 +28,7 @@ QVariant MemoryMapModel::data(const QModelIndex& index, int role) const {
     if (!index.isValid() || role != Qt::DisplayRole) return QVariant();
 
     // extractCell returns QString() for out-of-bounds columns (ragged rows).
-    return _map->at2(static_cast<size32>(index.column()), static_cast<size32>(index.row()));
+    return _map->atQString(static_cast<size32>(index.column()), static_cast<size32>(index.row()));
 }
 
 // The MemoryMap's parsed row count is the source of truth for the number of rows.

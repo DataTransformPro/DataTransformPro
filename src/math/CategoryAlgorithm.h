@@ -1,7 +1,9 @@
 #ifndef DTP_CATEGORYALGO_H
 #define DTP_CATEGORYALGO_H
 
+#include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "ColumnAlgorithm.h"
@@ -18,8 +20,7 @@ struct LabelStatistic {
     double percent = 0.0;
 };
 
-// this is used on a known category column, after its loaded so differs from CategoryConverter
-// count lables
+// Counts labels of an already-loaded category column (unlike CategoryConverter, which runs during load).
 class CategoryAlgorithm : public ColumnAlgorithm {
     CategoryPtr _category;
     size32 _rows = 0;

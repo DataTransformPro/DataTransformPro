@@ -45,10 +45,6 @@ class DataFrameDataThread : public QThread {
     // assuming a finished thread means a successfully loaded dataframe.
     bool failed() const;
 
-    size32 rows() const;
-
-    size32 columns() const;
-
    protected:
     void run() override;
 

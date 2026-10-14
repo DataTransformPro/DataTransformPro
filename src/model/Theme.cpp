@@ -41,11 +41,8 @@ void Theme::setName(const std::string& name) {
     _name = name;
 }
 
-/**
- *
- * @param path
- * @return return false if error occurred
- */
+// loads the theme from a json file; returns false (leaving this theme unchanged) if the file is
+// missing or invalid
 bool Theme::load(const std::filesystem::path& path) {
     try {
         if (!std::filesystem::exists(path)) {
@@ -120,12 +117,7 @@ QColor Theme::color(const std::string& name) const {
     return it != _colors.end() ? it->second : QColor();
 }
 
-/**
- *
- * @param name tag or id
- * @param defaultColor  as value eg. '#636363'
- * @return
- */
+// colour stored under name (tag or id), or defaultColor (e.g. '#636363') if the theme has none
 QColor Theme::color(const std::string& name, const std::string& defaultColor) const {
     const auto it = _colors.find(name);
     return it != _colors.end() ? it->second : QColor::fromString(defaultColor);

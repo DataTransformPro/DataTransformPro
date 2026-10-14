@@ -12,8 +12,8 @@
 
 namespace dtp {
 
-class ReportGenerator : public QObject {
-    Q_OBJECT
+// synchronous, stack-allocated helper - plain class, no signals/slots
+class ReportGenerator {
     // ordered (name, value) pairs for one column - shared by the report text and the plugin report
     using Properties = std::vector<std::pair<std::string, std::string>>;
 
@@ -24,7 +24,7 @@ class ReportGenerator : public QObject {
    public:
     explicit ReportGenerator(const DataFramePtr& dataframe);
 
-    ~ReportGenerator() override = default;
+    ~ReportGenerator() = default;
 
     SingleReportPtr run();
 
@@ -41,12 +41,10 @@ class ReportGenerator : public QObject {
 
     ReportGenerator& operator=(ReportGenerator&&) = delete;
 
-    // not slots: static, and never connected to a signal
     static void processNewStringStatistics(const SingleReportPtr& report, const StringStatisticsPtr& stats);
 
     static void processNewDateStatistics(const SingleReportPtr& report, const DateStatisticsPtr& stats);
 
-   public slots:
     void processNewNumericStatistics(const SingleReportPtr& report, const NumericStatisticsPtr& stats);
 
     void processNewCategoryStatistics(const SingleReportPtr& report, const CategoryStatisticsPtr& stats);

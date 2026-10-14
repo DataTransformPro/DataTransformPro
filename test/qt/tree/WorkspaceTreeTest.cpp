@@ -246,10 +246,12 @@ TEST_CASE("WorkspaceTree selectTreeItem selects the node matching the given labe
     tree.selectTreeItem("orders");
 
     const WorkspaceTreeItemRawPtr ordersNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.dataFramesItem()->child(1));
+    REQUIRE(ordersNode != nullptr);
     REQUIRE(ordersNode->text(0).toStdString() == "orders");
     REQUIRE(ordersNode->isSelected());
 
     const WorkspaceTreeItemRawPtr customersNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.dataFramesItem()->child(0));
+    REQUIRE(customersNode != nullptr);
     REQUIRE_FALSE(customersNode->isSelected());
 }
 

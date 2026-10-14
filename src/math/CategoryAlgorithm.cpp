@@ -38,7 +38,7 @@ void CategoryAlgorithm::calculate() {
     _labelStatistics.clear();
     _labelStatistics.reserve(_labelCounts.size());
     for (const auto& [label, count] : _labelCounts) {
-        const double percentage = roundTo((count / (double)_rows) * 100.0);
+        const double percentage = roundTo((count / static_cast<double>(_rows)) * 100.0);
         _labelStatistics.push_back({label, count, percentage});
     }
     // count descending, ties broken by label descending

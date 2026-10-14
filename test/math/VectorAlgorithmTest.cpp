@@ -36,8 +36,10 @@ TEST_CASE("VectorAlgorithm - mean/median/min/max on a loaded single-column file"
     dfl.spawn(NO_ID);
 
     waitForLoad(dfl);
+    REQUIRE(!dfl.loadFailed());
 
     DataFramePtr df = dfl.dataFrame();
+    REQUIRE(df != nullptr);
     REQUIRE(df->rowCount() == 200);
     REQUIRE(df->columnCount() == 1);
 

@@ -36,33 +36,12 @@ DataFrameTab* findTabById(const QTabWidget* tab, const Id& id) {
     return nullptr;
 }
 
-
 void selectTabByName(QTabWidget* tab, const std::string& name) {
-    if (!tab)
-        return;
-    for (int i = 0; i < tab->count(); i++) {
-        const DataFrameTab* df = dynamic_cast<DataFrameTab*>(tab->widget(i));
-        if (df) {
-            if (df->name() == name) {
-                tab->setCurrentIndex(i);
-                break;
-            }
-        }
-    }
+    if (DataFrameTab* df = findTabByName(tab, name)) tab->setCurrentWidget(df);
 }
 
 void selectTabById(QTabWidget* tab, const Id& id) {
-    if (!tab)
-        return;
-    for (int i = 0; i < tab->count(); i++) {
-        const DataFrameTab* df = dynamic_cast<DataFrameTab*>(tab->widget(i));
-        if (df) {
-            if (df->id() == id) {
-                tab->setCurrentIndex(i);
-                break;
-            }
-        }
-    }
+    if (DataFrameTab* df = findTabById(tab, id)) tab->setCurrentWidget(df);
 }
 
 }  // namespace dtp

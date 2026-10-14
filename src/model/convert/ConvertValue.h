@@ -14,17 +14,9 @@ struct ConvertValue {
     ConvertValue() : isNA(true) {
     }
 
-    // default ctor is set to NA
+    // sets NA explicitly; copy/move come from the rule of zero
     explicit ConvertValue(bool isNA) : isNA(isNA) {
     }
-
-    ConvertValue(const ConvertValue& other) = default;
-
-    ConvertValue(ConvertValue&& other) noexcept = default;
-
-    ConvertValue& operator=(const ConvertValue& other) = default;
-    
-    ConvertValue& operator=(ConvertValue&& other) noexcept = default;
 
     void setValue(const T& val) {
         data = val;

@@ -65,11 +65,11 @@ ThreadController::~ThreadController() {
 
 // Non-blocking: completion is signal-driven (Worker::finished -> handleResults/quit, wired in the
 // ctor). The only bounded join is the QThread::wait() in the destructor at shutdown.
-void ThreadController::spawnWorker() const {
+void ThreadController::spawnWorker() {
     if (_workerThread) _workerThread->start();
 }
 
-void ThreadController::killWorker() const {
+void ThreadController::killWorker() {
     // Never touch _worker here: it deleteLater()s itself on the worker thread, so a QPointer
     // check on this thread can pass and the Worker still be freed before the write. The
     // QThread lives on (and is only deleted from) this thread, so the guard below is safe.

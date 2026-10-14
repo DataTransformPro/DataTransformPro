@@ -18,6 +18,8 @@ namespace dtp {
  *  2) whenever the theme changes
  */
 class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
+    Q_OBJECT
+
    public:
     DataFrameQtModel(const DataFramePtr& df, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
 

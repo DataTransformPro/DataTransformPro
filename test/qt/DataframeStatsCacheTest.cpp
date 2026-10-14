@@ -79,7 +79,7 @@ TEST_CASE("DataframeStatsCache numeric column - cache miss then cache hit", "[Da
     DataframeStatsCache cache;
 
     // age: 58, 57, 25 - cache miss, spawns a worker thread
-    cache.getStatistics(df, 1);
+    cache.requestStatistics(df, 1);
     waitFor([&] { return subscriber.numericCount > 0; });
 
     REQUIRE(subscriber.numericCount == 1);
@@ -92,7 +92,7 @@ TEST_CASE("DataframeStatsCache numeric column - cache miss then cache hit", "[Da
 
     // second request for the same column must be served from the cache synchronously -
     // no further waiting/event pumping should be needed for the message to arrive
-    cache.getStatistics(df, 1);
+    cache.requestStatistics(df, 1);
 
     REQUIRE(subscriber.numericCount == 2);
     REQUIRE(subscriber.kdeCount == 2);
@@ -109,7 +109,7 @@ TEST_CASE("DataframeStatsCache string column - cache miss then cache hit", "[Dat
     DataframeStatsCache cache;
 
     // name: "serge", "kathy", "paul" - cache miss, spawns a worker thread
-    cache.getStatistics(df, 0);
+    cache.requestStatistics(df, 0);
     waitFor([&] { return subscriber.stringCount > 0; });
 
     REQUIRE(subscriber.stringCount == 1);
@@ -120,7 +120,7 @@ TEST_CASE("DataframeStatsCache string column - cache miss then cache hit", "[Dat
     REQUIRE(subscriber.lastString->longest == static_cast<size32>(std::string_view("\"serge\"").size()));
 
     // second request for the same column must be served from the cache synchronously
-    cache.getStatistics(df, 0);
+    cache.requestStatistics(df, 0);
 
     REQUIRE(subscriber.stringCount == 2);
 }
@@ -131,7 +131,7 @@ TEST_CASE("DataframeStatsCache destructor stops in-flight worker threads safely"
 
     {
         DataframeStatsCache cache;
-        cache.getStatistics(df, 1);
+        cache.requestStatistics(df, 1);
         // cache is destroyed here - its dtor must kill()/wait() any still-running
         // worker thread rather than crash or hang
     }

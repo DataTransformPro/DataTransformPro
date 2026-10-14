@@ -9,8 +9,7 @@ KernelDensityAlgorithm::KernelDensityAlgorithm() {
     _curve = std::make_shared<const DensityVector>();
 }
 
-KernelDensityAlgorithm::~KernelDensityAlgorithm() {
-}
+KernelDensityAlgorithm::~KernelDensityAlgorithm() = default;
 
 void KernelDensityAlgorithm::process(double v) {
     _sample.push_back(v);

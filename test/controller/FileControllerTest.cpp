@@ -22,8 +22,7 @@ namespace {
 
 // counts every message of a given typeID that passes through PubSub while subscribed.
 // clearStale drops any subscribers already registered for the id first, as SubscriptionGuard
-// does - needed for RenamedWorkspaceMessage, whose id (RENAME_WORKSPACE_MESSAGE == 2) is shared
-// with PubSubTest's NUMBER_ID, so a stale subscriber left by another test would also be called.
+// does - so a stale subscriber left by another test for the same id is not also called.
 class CountingSubscriber : public ISubscriber {
     MessageId _id;
 

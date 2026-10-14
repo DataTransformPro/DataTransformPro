@@ -325,10 +325,10 @@ TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[Memor
 
     REQUIRE(map.at(0, 99).empty());
     REQUIRE(map.at(99, 0).empty());
-    REQUIRE(map.at2(99, 0).isEmpty());
+    REQUIRE(map.atQString(99, 0).isEmpty());
 }
 
-TEST_CASE("at2 returns the same content as at but as a QString", "[MemoryMap][at]") {
+TEST_CASE("atQString returns the same content as at but as a QString", "[MemoryMap][at]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -338,8 +338,8 @@ TEST_CASE("at2 returns the same content as at but as a QString", "[MemoryMap][at
     MemoryMap map(prefList, meta);
     REQUIRE(map.loadFile(testDataPath("small.csv")));
 
-    REQUIRE(map.at2(0, 0) == QString("\"serge\""));
-    REQUIRE(map.at2(1, 0) == QString("58"));
+    REQUIRE(map.atQString(0, 0) == QString("\"serge\""));
+    REQUIRE(map.atQString(1, 0) == QString("58"));
 }
 
 TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMap][row][bounds]") {

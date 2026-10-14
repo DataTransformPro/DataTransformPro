@@ -51,7 +51,7 @@ TEST_CASE("StatisticsThread numeric column", "[StatisticsThread]") {
     QObject context;
     NumericStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const NumericStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::numericComplete, &context,
         [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
@@ -74,7 +74,7 @@ TEST_CASE("StatisticsThread killed before start reports nothing", "[StatisticsTh
     QObject context;
     NumericStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const NumericStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::numericComplete, &context,
         [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.kill();
@@ -92,7 +92,7 @@ TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
     QObject context;
     StringStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const StringStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::stringComplete, &context,
         [&result](const StringStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
@@ -112,7 +112,7 @@ TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
     QObject context;
     CategoryStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const CategoryStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::categoryComplete, &context,
         [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
@@ -134,7 +134,7 @@ TEST_CASE("StatisticsThread - category column with NA cells", "[StatisticsThread
     QObject context;
     CategoryStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const CategoryStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::categoryComplete, &context,
         [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
@@ -154,7 +154,7 @@ static DateStatisticsPtr runDateStatistics(const DataFramePtr& df, size64 column
     QObject context;
     DateStatisticsPtr result;
     QObject::connect(
-        &thread, QOverload<const DateStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        &thread, &StatisticsThread::dateComplete, &context,
         [&result](const DateStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();

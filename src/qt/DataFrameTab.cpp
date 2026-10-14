@@ -1,6 +1,8 @@
 // build the project (run Qt uic code generator) to get "ui_DataFrameTab.h" resolved
 #include "DataFrameTab.h"
 
+#include <ui_DataFrameTab.h>
+
 #include <random>
 #include <qscrollbar.h>
 #include <qsettings.h>
@@ -269,30 +271,13 @@ Id DataFrameTab::dataframeId() const {
 DataFrameQtModel* DataFrameTab::dataframeModel() const {
     const DataFrameQtSortModel* model = sortModel();
     if (model == nullptr) return nullptr;
-    return dynamic_cast<DataFrameQtModel*>(model->sourceModel());
+    return qobject_cast<DataFrameQtModel*>(model->sourceModel());
 }
 
 // convenience method - the data table's model is always a DataFrameQtSortModel proxying a
-// DataFrameQtModel, so this dynamic_cast is repeated in every method that needs the proxy.
+// DataFrameQtModel, so this qobject_cast is repeated in every method that needs the proxy.
 DataFrameQtSortModel* DataFrameTab::sortModel() const {
-    return dynamic_cast<DataFrameQtSortModel*>(_ui->dataFrameTable->model());
-}
-
-// My hack to enable scrollTo to work (Qt 6.8). No need for timer
-// https://stackoverflow.com/questions/50989433/qtableviewscrollto-immediately-after-model-reset-and-after-some-delay
-/*
- *For some reason, the view needs to enter the event loop after resetting the model
- *(to handle some event(s)) before calling QTableView::scrollTo() in order for the latter to work
- *properly. I remember encountering similar situations many times while using Qt.
- */
-void DataFrameTab::initScrollTo(QTableView* view) {
-    if (_initScroll) {
-        // run once only
-        // TODO Check if this is now irrelevant
-        // view->scrollToBottom();
-        // view->scrollToTop();
-        _initScroll = false;
-    }
+    return qobject_cast<DataFrameQtSortModel*>(_ui->dataFrameTable->model());
 }
 
 // DataFrameQtModel loads rows lazily in batches (see canFetchMore/fetchMore), so
@@ -432,8 +417,6 @@ void DataFrameTab::navigateToMiddle() {
     const size32 rows = dfModel->dataFrame()->rowCount();
     QAbstractItemModel* model = _ui->dataFrameTable->model();
 
-    initScrollTo(view);
-
     size32 middle = 0;
     if (rows > MIN_ROWS_IN_DATA) middle = rows / 2;
 
@@ -454,8 +437,8 @@ void DataFrameTab::navigateToMiddle() {
     // row geometry/scrollbar range only catches up once it processes those queued layout events.
     // Without pumping the event loop here, scrollTo() below computes its target position against
     // the view's still-stale geometry (as of before this fetch) and lands near whatever was
-    // already laid out, not the true middle - same class of "scrollTo() needs the view to handle
-    // an event first" issue as initScrollTo() above works around for the very first navigation.
+    // already laid out, not the true middle - a known "scrollTo() needs the view to handle an
+    // event first" issue: https://stackoverflow.com/questions/50989433
     QApplication::processEvents();
     view->scrollTo(target, QAbstractItemView::PositionAtCenter);
 }
@@ -481,8 +464,6 @@ void DataFrameTab::navigateToRandom() {
     if (dfModel == nullptr || proxy == nullptr) return;
     const size32 rows = dfModel->dataFrame()->rowCount();
     QAbstractItemModel* model = _ui->dataFrameTable->model();
-
-    initScrollTo(view);
 
     size32 randomRow = 0;
     if (rows > MIN_ROWS_IN_DATA) randomRow = randomSize32(rows);
@@ -595,7 +576,7 @@ void DataFrameTab::handleDataHorizontalScroll(int position) const {
 void DataFrameTab::clearRowFilter() const {
     // filter view
     const QTableView* filterView = _ui->filterTable;
-    dtp::FilterQtModel* filterModel = dynamic_cast<dtp::FilterQtModel*>(filterView->model());
+    dtp::FilterQtModel* filterModel = qobject_cast<dtp::FilterQtModel*>(filterView->model());
     if (filterModel != nullptr) filterModel->clearRow();
 
     // data view

@@ -8,11 +8,6 @@
 
 namespace dtp {
 
-// atom -> numeric value
-void processItem(VectorAlgorithm& algo, double value) {
-    algo.process(value);
-}
-
 // items are assumed to be numeric
 void selectedCellSummary(NumericStatistics& statistics, const std::vector<double>& items) {
     MeanAlgorithm meanAlgorithm;

@@ -16,7 +16,7 @@ constexpr const char* const REPORT_KEY_HTML = "html";
 
 static auto logger = spdlog::basic_logger_mt("Report", LOG_FILE());
 
-Id getReportId(const TextDocumentPtr& doc) {
+Id reportId(const TextDocumentPtr& doc) {
     return doc->property(REPORT_KEY_ID).toString().toStdString();
 }
 
@@ -24,7 +24,7 @@ void setReportId(QTextDocument& doc, const Id& id) {
     doc.setProperty(REPORT_KEY_ID, QString::fromStdString(id));
 }
 
-Id getReportDataFrameId(const TextDocumentPtr& doc) {
+Id reportDataFrameId(const TextDocumentPtr& doc) {
     return doc->property(REPORT_KEY_DATAFRAME_ID).toString().toStdString();
 }
 
@@ -38,8 +38,8 @@ void saveReport(const TextDocumentPtr& doc, nlohmann::ordered_json& reportArray)
         return;
     }
     nlohmann::ordered_json reportData;
-    reportData[REPORT_KEY_ID] = getReportId(doc);
-    reportData[REPORT_KEY_DATAFRAME_ID] = getReportDataFrameId(doc);
+    reportData[REPORT_KEY_ID] = reportId(doc);
+    reportData[REPORT_KEY_DATAFRAME_ID] = reportDataFrameId(doc);
     reportData[REPORT_KEY_HTML] = doc->toHtml().toStdString();
     reportArray.push_back(reportData);
 }

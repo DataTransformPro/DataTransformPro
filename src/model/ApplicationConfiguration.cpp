@@ -116,7 +116,7 @@ void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& con
     config->_themes.try_emplace(theme->id(), std::move(theme));
     try {
         if (!std::filesystem::exists(themeDir)) {
-            logger->warn("Theme directory [{}] not found. Using default theme only.", themeDir.string());
+            logger->warn("Theme directory [{}] not found. Using built-in default theme only.", themeDir.string());
             return;
         }
         for (const auto& entry : fs::directory_iterator(themeDir)) {
@@ -161,7 +161,7 @@ UserPreferenceListPtr ApplicationConfiguration::loadPreferences(const std::files
 void ApplicationConfiguration::save(const std::filesystem::path& conf) {
     try {
         if (!std::filesystem::exists(conf)) {
-            logger->warn("Application config file [{}] not found. Using default location to save application configuration", conf.string());
+            logger->warn("Application config file [{}] not found. It will be created", conf.string());
         }
         nlohmann::ordered_json jsonObj;
         jsonObj[DATA_VERSION_TAG] = _version;

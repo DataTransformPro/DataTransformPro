@@ -1,5 +1,5 @@
-#ifndef DTP_STATISTICITEM_H
-#define DTP_STATISTICITEM_H
+#ifndef DTP_COUNTEDITEM_H
+#define DTP_COUNTEDITEM_H
 #include "core/Global.h"
 #include <optional>
 #include <string>
@@ -46,8 +46,8 @@ struct CountedItem {
     }
 };
 
-typedef CountedItem<std::string_view, size32> StringCount;
-typedef CountedItem<std::string_view, double> StringPercentage;
+using StringCount = CountedItem<std::string_view, size32>;
+using StringPercentage = CountedItem<std::string_view, double>;
 
 }  // namespace dtp
 

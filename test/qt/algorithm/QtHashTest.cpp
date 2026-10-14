@@ -6,8 +6,6 @@
 #include "qt/algorithm/QtHash.h"
 #include "helper/ApplicationHelper.h"
 
-#include <iostream>
-
 using namespace dtp;
 
 TEST_CASE("QtHash - hashArray is 64 lowercase hex chars", "[QtHash]") {

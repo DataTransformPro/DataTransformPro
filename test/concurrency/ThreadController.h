@@ -26,9 +26,9 @@ class ThreadController : public QObject {
 
     ~ThreadController() override;
 
-    void spawnWorker() const;
+    void spawnWorker();
 
-    void killWorker() const;
+    void killWorker();
 
    public slots:
 

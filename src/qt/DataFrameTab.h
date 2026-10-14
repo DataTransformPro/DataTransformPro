@@ -1,8 +1,8 @@
 #ifndef DTP_DATAFRAMETAB_H
 #define DTP_DATAFRAMETAB_H
 
+#include <QLabel>
 #include <QWidget>
-#include <ui_DataFrameTab.h>
 #include <QtWidgets/QFrame>
 #include <QtWidgets/QTableWidget>
 #include <map>
@@ -41,7 +41,6 @@ class DataFrameTab : public QFrame {
     // value (empty if non-numeric) - parsed once when selected, so a selection change only reads
     // the newly selected cells from the memory map rather than re-reading the whole selection
     std::map<std::pair<size32, size32>, std::optional<double>> _selectedCells;
-    bool _initScroll = true;
     size32 _columns = 0;
 
     Ui::DataFrameTab* _ui;
@@ -128,8 +127,6 @@ class DataFrameTab : public QFrame {
     void calculateSummaryFields();
 
     void updateSummaryFields(const NumericStatistics& stats) const;
-
-    void initScrollTo(QTableView* view);
 
     static void ensureRowLoaded(QAbstractItemModel* model, size32 row);
 

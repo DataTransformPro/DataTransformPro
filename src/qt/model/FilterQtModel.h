@@ -6,6 +6,8 @@
 namespace dtp {
 // Used for row filters. Has single row. All data stored as strings and converted to search filter on focus lost
 class FilterQtModel : public QAbstractTableModel {
+    Q_OBJECT
+
     dtp::FilterTablePtr _filterTable;
 
    public:

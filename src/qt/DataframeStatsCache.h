@@ -20,7 +20,10 @@ class DataframeStatsCache : public QObject {
 
     ~DataframeStatsCache() override;
 
-    void getStatistics(const DataFramePtr& df, size32 column);
+    // publishes cached statistics for the column, or starts a worker that publishes them on completion
+    void requestStatistics(const DataFramePtr& df, size32 column);
+
+    void evict(const Id& dataframeId);
 
     DataframeStatsCache(const DataframeStatsCache&) = delete;
 

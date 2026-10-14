@@ -23,8 +23,8 @@ TEST_CASE("Row Count Small No subscribers", "[DataFrameDataThread]") {
     th.setDataFrame(df);
     th.start();
     th.wait();
-    REQUIRE(th.rows() == 20);
-    REQUIRE(th.columns() == 102);  // no row Ids
+    REQUIRE(df->rowCount() == 20);
+    REQUIRE(df->columnCount() == 102);  // no row Ids
 }
 
 TEST_CASE("Row Count Large", "[DataFrameDataThread]") {
@@ -42,6 +42,6 @@ TEST_CASE("Row Count Large", "[DataFrameDataThread]") {
     th.start();
     th.wait();
 
-    REQUIRE(th.rows() == 11080);
-    REQUIRE(th.columns() == 64);  // no row Id
+    REQUIRE(df->rowCount() == 11080);
+    REQUIRE(df->columnCount() == 64);  // no row Id
 }

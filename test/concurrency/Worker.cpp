@@ -37,10 +37,10 @@ std::string Worker::getResult() const {
 }
 
 void Worker::process() {
-    int elapsed = 0;
-    int step = 100;  // ms
+    std::chrono::milliseconds elapsed{0};
+    constexpr std::chrono::milliseconds step{100};
     while (elapsed < _duration) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(step));
+        std::this_thread::sleep_for(step);
         // cancel flag lives on the QThread, not the Worker - see ThreadController::killWorker()
         if (QThread::currentThread()->isInterruptionRequested()) break;
         elapsed += step;
