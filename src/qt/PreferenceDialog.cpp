@@ -329,8 +329,6 @@ QString PreferenceDialog::DisplayValue::toString() const {
     return descriptor + " (" + value + ")";
 }
 
-}  // namespace dtp
-
 UserPreferenceListPtr PreferenceDialog::preferences() const
 {
     return _preferenceList;
@@ -340,3 +338,5 @@ const std::vector<UserPreferencePtr>& PreferenceDialog::updatedPreferences() con
 {
     return _updatedPreferences;
 }
+
+}  // namespace dtp

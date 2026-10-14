@@ -24,9 +24,9 @@ void StringAlgorithm::process(std::string_view val) {
 
 void StringAlgorithm::calculate() {
     if (_valueCount.empty()) {
-        _shortest = DTP_COUNT_UNDEFINED;
-        _longest = DTP_COUNT_UNDEFINED;
-        _emptyCount = DTP_COUNT_UNDEFINED;
+        _shortest = 0;
+        _longest = 0;
+        _emptyCount = 0;
         return;
     }
     _commonValues.clear();

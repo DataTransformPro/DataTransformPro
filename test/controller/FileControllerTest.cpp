@@ -115,14 +115,13 @@ TEST_CASE("FileController - newWorkspace replaces the workspace and publishes a 
 TEST_CASE("FileController - removeWorkspace publishes a deleted message even without initializeUI", "[FileController]") {
     FileController controller;
     CountingSubscriber sub(WorkspaceDeletedMessage::typeID);
-    const std::shared_ptr<Workspace> original = controller.workspace();
 
     controller.removeWorkspace();
 
     REQUIRE(sub.received == 1);
-    // no tab container was set up via initializeUI, so the workspace itself is left untouched -
-    // only the UI-driven branch (guarded by "if (_tab)") resets it
-    REQUIRE(controller.workspace() == original);
+    // the workspace is reset even though no tab container was set up via initializeUI -
+    // only the tab cleanup is guarded by "if (_tab)"
+    REQUIRE(controller.workspace() == nullptr);
 }
 
 TEST_CASE("FileController - removeWorkspace resets the workspace once a tab container is set", "[FileController]") {

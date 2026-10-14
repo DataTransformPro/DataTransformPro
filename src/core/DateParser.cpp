@@ -326,6 +326,10 @@ bool DateParser::process(char c) {
             } else if (c == '/' || c == '-' || c == ':') {
                 _state = DateParserState::End;
                 return false;
+            } else {
+                // leading junk (e.g. ' 1111' or '#2024') - reject like transition() rather than
+                // skip it, otherwise the remainder is guessed as a date
+                return rejectValue();
             }
             break;
         }

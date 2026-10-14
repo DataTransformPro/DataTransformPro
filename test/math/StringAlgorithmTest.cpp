@@ -40,9 +40,9 @@ TEST_CASE("string algo - no data", "[StringAlgorithm]") {
     for (auto v : values) algo.process(v);
     algo.calculate();
 
-    REQUIRE(algo.shortest() == DTP_COUNT_UNDEFINED);
-    REQUIRE(algo.longest() == DTP_COUNT_UNDEFINED);
-    REQUIRE(algo.emptyCount() == DTP_COUNT_UNDEFINED);
+    REQUIRE(algo.shortest() == 0);
+    REQUIRE(algo.longest() == 0);
+    REQUIRE(algo.emptyCount() == 0);
 }
 
 TEST_CASE("string algo - identical", "[StringAlgorithm]") {

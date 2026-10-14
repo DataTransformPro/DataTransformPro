@@ -233,7 +233,7 @@ TEST_CASE("column data - bad index", "[DelimiterAnalyzer]") {
 
 // Known bug: DelimiterAnalyzer currently treats 4-digit numbers as dates. [!shouldfail] keeps the
 // suite green until it's fixed - then Catch2 reports this case as failing; remove the tag.
-TEST_CASE("4 digit number not a date", "[DelimiterAnalyzer][!shouldfail]") {
+TEST_CASE("4 digit number not a date", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("serge, 1111"));
     data.push_back(std::string("edward,2222"));
