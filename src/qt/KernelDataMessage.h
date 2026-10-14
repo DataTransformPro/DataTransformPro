@@ -7,10 +7,7 @@
 
 namespace dtp {
 
-/*
- * stats for a single column
- * TODO not a data frame message subclass?
- */
+// kernel density estimate curve for a single column
 class KernelDataMessage final : public ColumnDataMessage<DensityVectorPtr> {
     std::string _columnName;
 

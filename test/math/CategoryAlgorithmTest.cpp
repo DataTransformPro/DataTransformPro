@@ -41,7 +41,7 @@ TEST_CASE("CategoryAlgorithm - label counts", "[CategoryAlgorithm]") {
     REQUIRE(counts[3].count == 1);  // fish
 }
 
-TEST_CASE("CategoryAlgorithm - label percenatges", "[CategoryAlgorithm]") {
+TEST_CASE("CategoryAlgorithm - label percentages", "[CategoryAlgorithm]") {
     CategoryAlgorithm algo("animals");
 
     algo.process("dog");

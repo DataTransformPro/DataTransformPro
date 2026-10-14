@@ -7,7 +7,7 @@
 
 using namespace dtp;
 
-// run thrugh a few values and make sure converters resident category works
+// run through a few values and make sure the converter's resident category works
 TEST_CASE("basic category", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
 
@@ -28,7 +28,7 @@ TEST_CASE("basic category", "[CategoryColumnConverter]") {
     REQUIRE(result.data == 3);
 }
 
-// run thrugh a few values and make sure converters resident category works
+// repeated values map to the same category index
 TEST_CASE("basic category - duplicates", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
 
@@ -45,7 +45,7 @@ TEST_CASE("basic category - duplicates", "[CategoryColumnConverter]") {
     REQUIRE(result.data == 2);
 }
 
-// run thrugh a few values and make sure converters resident category works
+// empty values are NA and map to the empty category index
 TEST_CASE("basic category - empty values", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
 
@@ -74,7 +74,7 @@ TEST_CASE("CategoryColumnConverter - transformCell from char* and length", "[Cat
     REQUIRE(result.data == 2);
 }
 
-TEST_CASE("CategoryColumnConverter - transformCell from char* throws on empty input", "[CategoryColumnConverter]") {
+TEST_CASE("CategoryColumnConverter - transformCell from char* returns NA on empty input", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
 
     const ConvertValue<size32> result = converter.transformCell("");

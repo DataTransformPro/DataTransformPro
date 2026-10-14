@@ -1,7 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
-#include "catch2/matchers/catch_matchers.hpp"
 #include "helper/PreferenceHelper.h"
-#include <QtTest/qtestcase.h>
 
 #include <atomic>
 #include <filesystem>

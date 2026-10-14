@@ -31,7 +31,7 @@ static DataFrameMetadataPtr observedCnaMetadata() {
     meta->setColumnType(1, characterColumn);  // cancer
     meta->setColumnType(2, characterColumn);  // gene
     meta->setColumnType(3, realColumn);       // mean_observed_prop
-    meta->setColumnType(4, integerColumn);    // mean_observed_prop
+    meta->setColumnType(4, integerColumn);    // n
     return meta;
 }
 

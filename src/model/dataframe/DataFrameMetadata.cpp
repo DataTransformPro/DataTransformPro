@@ -75,7 +75,7 @@ void DataFrameMetadata::addMetadataConverters(const InputConversionPtr& conversi
     }
 }
 
-// do not save column types - determined on load dynamically
+// saves header flag, delimiter, column types and column converters
 void DataFrameMetadata::save(nlohmann::ordered_json& json) const {
     json[HAS_HEADER] = _hasHeader;
     json[DELIMITER] = encodeDelimiter();

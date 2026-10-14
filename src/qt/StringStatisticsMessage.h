@@ -8,7 +8,6 @@ namespace dtp {
 
 /*
  * stats for a single column
- * TODO not a data frame message subclass?
  */
 class StringStatisticsMessage final : public ColumnDataMessage<StringStatisticsPtr> {
    public:

@@ -11,8 +11,8 @@ const ConvertValue<std::int64_t>& IntegerColumnConverter::transformCell(const ch
     std::int64_t number = 0;
     std::from_chars_result result = std::from_chars(input, input + len, number);
 
-    // second check  (input + len) - malformed integer fields with trailing garbage (eg. 123abc) are silently accepted as
-    // truncated valid integers instead of being flagged NA
+    // the ptr check requires the whole field to be consumed, so trailing garbage (eg. 123abc) is
+    // rejected as NA rather than accepted as a truncated integer
     if (result.ec == std::errc{} && result.ptr == input + len)
         _value.setValue(number);
     else
@@ -28,7 +28,7 @@ void IntegerColumnConverter::save(nlohmann::ordered_json& json) const {
     saveCommon(json, CONVERTER_INTEGER);
 }
 
-// return smallest numeric Atom type to save space
+// type of the last transformed cell: NAColumn if it failed to parse, otherwise integerColumn
 ColumnType IntegerColumnConverter::cellType() const {
     if (_value.isNA) return NAColumn;
 

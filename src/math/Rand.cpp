@@ -5,8 +5,8 @@
 namespace dtp {
 
 // thread_local local variables are only constructed once per thread, not once per call.
-// The engine is shared between randomProbability()/randomSize32() (rather than each having
-// its own) so a single seedRandom() call on a given thread reseeds both.
+// The engine is shared between randomProbability()/randomSize32()/randomSize64() (rather than
+// each having its own) so a single seedRandom() call on a given thread reseeds all three.
 // mt19937_64 explicitly: default_random_engine is implementation-defined, so seeded output would differ per platform
 static thread_local std::mt19937_64 re{std::random_device{}()};
 

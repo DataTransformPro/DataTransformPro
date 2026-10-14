@@ -22,8 +22,7 @@ Id generateId(const char* prefix, unsigned randseed) {
 
 /**
  * May not be unique, but used for debugging only, not as an identity
- * @param value
- * @return
+ * @return crc32 of value - deterministic, collisions possible
  */
 size32 generateSimpleId(const std::string& value) {
     return crc32(value);

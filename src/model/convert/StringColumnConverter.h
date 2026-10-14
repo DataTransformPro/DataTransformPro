@@ -11,7 +11,6 @@ namespace dtp {
 class StringColumnConverter;
 using StringColumnConverterPtr = std::shared_ptr<StringColumnConverter>;
 
-// TODO This class seems superfluous.....
 class StringColumnConverter : public ColumnConverter {
     ConvertValue<std::string> _value;
 

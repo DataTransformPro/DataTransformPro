@@ -7,10 +7,11 @@ namespace dtp {
 
 /**
  *
- * @param value static_cast<int>/static_cast<long> from a floating-point value that does not fit in the target integer type is undefined
- * behaviour per the C++ standard
+ * @param value floating-point value to test
  * @return false if value is not representable as an integer type (including NaN/inf, which fail
  *         both range comparisons and so need their own check)
+ * @note the range is checked before casting: static_cast<int> from a floating-point value that does
+ *       not fit in int is undefined behaviour per the C++ standard
  */
 bool doubleIsInteger(double value) {
     if (!std::isfinite(value)) return false;
@@ -21,9 +22,10 @@ bool doubleIsInteger(double value) {
 
 /**
  *
- * @param value static_cast<int>/static_cast<long> from a floating-point value that does not fit in the target integer type is undefined behaviour per the C++
- * standard
- * @return false if value is not representable as an long type (including NaN/inf)
+ * @param value floating-point value to test
+ * @return false if value is not representable as a long type (including NaN/inf)
+ * @note the range is checked before casting: static_cast<long> from a floating-point value that does
+ *       not fit in long is undefined behaviour per the C++ standard
  */
 bool doubleIsLong(double value) {
     if (!std::isfinite(value)) return false;

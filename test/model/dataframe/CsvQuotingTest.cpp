@@ -6,7 +6,7 @@
 
 using namespace dtp;
 
-// Regression tests for needsCsvQuoting's fixed heuristic (MemoryMap.cpp:16-24). It used to
+// Regression tests for needsCsvQuoting's fixed heuristic (MemoryMap.cpp). It used to
 // treat any field whose *content* merely started and ended with '"' as already CSV-quoted and
 // leave it untouched - so a field whose actual data was, say, the 7-character string `"hello"`
 // (quotes as data, not CSV syntax) would round-trip through save/reload as the quoted field

@@ -14,8 +14,10 @@ namespace dtp {
 // Up to BUFFER_LIMIT values are buffered and the median calculated the standard way with a single pass.
 // For data sets larger than that, the buffer is dropped and a radix-select is used instead: each pass counts a
 // 65536-bucket histogram over the top 16 bits of an order-preserving key, narrowing down to the
-// bucket holding the median, and a final pass collects just that bucket. Memory stays at roughly
-// BUFFER_LIMIT values, at the cost of 2 passes.
+// bucket holding the median, and a final pass collects just that bucket. If that bucket still holds
+// more than BUFFER_LIMIT values (e.g. duplicate-heavy columns), further histogram passes narrow on
+// the next 16 bits. Memory stays at roughly BUFFER_LIMIT values, at the cost of usually 2 passes and
+// at worst 5 (up to 4 histogram passes plus the collect pass), each a full re-read of the column.
 
 class MedianAlgorithm : public ReduceAlgorithm {
    public:

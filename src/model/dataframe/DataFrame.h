@@ -1,7 +1,6 @@
 #ifndef DTP_DATAFRAME_H
 #define DTP_DATAFRAME_H
 #include <atomic>
-#include <list>
 
 #include "DataFrameMetadata.h"
 #include "Row.h"
@@ -15,22 +14,20 @@ namespace dtp {
 
 class DataFrame;
 
-/**
- * Tabular data which may or may not be fuly loaded so accessing
- * row N may not actually be the Nth row in data. Large datasets
- * will be loaded piecemeal. DataLoader know which blocks have been loaded
- */
-
 using DataFramePtr = std::shared_ptr<DataFrame>;
-typedef std::vector<DataFramePtr> DataFrameVector;
+using DataFrameVector = std::vector<DataFramePtr>;
 using DataFrameVectorPtr = std::shared_ptr<std::vector<DataFramePtr>>;
 
 /**
+ * Tabular data which may or may not be fully loaded so accessing
+ * row N may not actually be the Nth row in data. Large datasets
+ * will be loaded piecemeal. DataLoader know which blocks have been loaded
+ *
  * Uses Memory Map for all access - nothing is loaded into memory
  */
 class DataFrame : public ISubscriber {
     Id _id;
-    std::filesystem::path _path;  // not path
+    std::filesystem::path _path;  // source CSV file; empty for in-memory data frames
     std::string _niceName;        // file name without extension
     bool _hasRowId;
     DataFrameMetadataPtr _metadata = nullptr;

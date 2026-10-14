@@ -5,7 +5,6 @@ namespace dtp {
 
 // CATEGORIES
 
-// constexpr const char* PREF_CAT_DATA_LOAD = "dataLoad";
 constexpr const char* PREF_CAT_DATA_PROCESS = "dataProcess";
 constexpr const char* PREF_CAT_DISPLAY = "display";
 

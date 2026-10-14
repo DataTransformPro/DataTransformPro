@@ -31,7 +31,6 @@ DataFrame::DataFrame(const std::string& name, UserPreferenceListPtr preferences)
     init(true);
 }
 
-// NOLINT(performance-unnecessary-value-param)
 DataFrame::DataFrame(const char* name, const UserPreferenceListPtr& preferences) : DataFrame(std::string(name), preferences) {
 }
 

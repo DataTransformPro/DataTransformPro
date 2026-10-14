@@ -284,8 +284,8 @@ TEST_CASE("analyzeFully - empty input does not underflow", "[DelimiterAnalyzer]"
     REQUIRE(da.columns().empty());
 }
 
-// header-only input: analyzeSimply removes the single line as a header before counting
-// frequencies, so _lines is empty by the time expectedFreqDelim is computed
+// header-only input: analyzeSimply skips the single line as a header before counting
+// frequencies, so no data lines remain when expectedFreqDelim is computed
 TEST_CASE("analyzeSimply - header-only input does not underflow", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("name,age,colour"));

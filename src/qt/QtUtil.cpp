@@ -17,10 +17,10 @@ QString thousandsSeparatorInt(size32 s) {
 
 QString thousandsSeparator(double s) {
     if (isUndefined(s)) return QString("-");
-    // Force fixed-point, up to 8 decimals, never scientific notation.
+    // Force fixed-point, 2 decimals, never scientific notation.
     QString fixed = locale.toString(s, 'f', 2);
 
-    // Optionally, trim trailing zeros and dot, like 1234.000000 -> 1,234
+    // trim trailing zeros and decimal point, like 1234.00 -> 1,234 and 1234.50 -> 1,234.5
     fixed.remove(trailingZero);
     fixed.remove(trailingPoint);
     return fixed;

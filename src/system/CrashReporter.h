@@ -21,8 +21,8 @@ int runCrashReportMode(int argc, char* argv[]);
 // again, then appends the result to FATAL_ERROR_LOG_FILE() and removes the raw dump.
 void resolveRawCrashDump();
 
-// fatal_error.log accumulates one entry per crash (crashHandler() in CrashHelper.cpp appends,
-// never truncates), each starting with a "[timestamp] signal SIGXXX (...)" header line. A
+// fatal_error.log accumulates one entry per crash (resolveRawCrashDump() appends, never
+// truncates - crashHandler() only writes the raw dump), each starting with a "[timestamp] signal SIGXXX (...)" header line. A
 // report about *this* crash should only include the most recent entry, not the whole history.
 // Returns fullLog unchanged if it has no such header.
 QString lastCrashEntry(const QString& fullLog);

@@ -8,7 +8,7 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("ColumnTypeAtomVisitor", LOG_FILE());
 
-// if 80% of a columns data type is a single type - then we assume its that type
+// a column's type is the most frequent non-NA type seen in it (plurality, no minimum threshold)
 
 // slot order matches ascending ColumnType value, so ties in columnType() resolve as before
 static constexpr std::array SLOT_TYPES = {booleanColumn, integerColumn, realColumn, categoryColumn, characterColumn, dateColumn, NAColumn};

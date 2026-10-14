@@ -13,12 +13,12 @@ constexpr std::string_view DIR_DTP = ".DataTransformPro";
 
 constexpr std::string_view DIR_WORKSPACE = "workspace";
 
-// inside all TOML files for future proofing
+// inside all JSON files for future proofing
 constexpr std::string_view DATA_VERSION_TAG = "version";
 
 constexpr unsigned short DATA_VERSION = 1;
 
-// APLICATION CONF PROPERTIES
+// APPLICATION CONF PROPERTIES
 constexpr std::string_view APP_CONFIG_FILE = "application.conf";
 constexpr std::string_view CONFIG_FILE_EXTENSION = ".conf";
 constexpr std::string_view PREFERENCE_FILE = "preference.json";

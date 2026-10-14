@@ -18,8 +18,8 @@ const ConvertValue<double>& RealColumnConverter::transformCell(const char* input
     double number = 0;
     std::from_chars_result result = std::from_chars(input, input + len, number);
 
-    // malformed real fields with trailing garbage (eg. 123.4abc) are silently accepted as
-    // truncated valid reals instead of being flagged NA - keep this consistent with
+    // the ptr check requires the whole field to be consumed, so trailing garbage (eg. 123.4abc) is
+    // rejected as NA rather than accepted as a truncated real - keep this consistent with
     // IntegerColumnConverter's equivalent overload
     if (result.ec == std::errc{} && result.ptr == input + len)
         _value.setValue(number);

@@ -1,7 +1,3 @@
-//
-// Created by smerz on 14/11/2024.
-//
-
 #ifndef DTP_VECTORALGORITHM_H
 #define DTP_VECTORALGORITHM_H
 #include "ColumnAlgorithm.h"

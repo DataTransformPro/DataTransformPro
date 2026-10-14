@@ -9,8 +9,8 @@ namespace dtp {
 
 enum ColumnType : unsigned char;
 
-/* Traverse Atoms
- * Soon to be obsolete but keeping this class around just in case
+/* Counts the guessed ColumnType of each cell per column and reports the most frequent non-NA
+ * type. Drives column type guessing in DelimiterAnalyzer and DataFrameMetadata::setupColumnTypes.
  */
 class ColumnTypeAtomVisitor {
     // dense per-type slots (ColumnType values are sparse), in ascending ColumnType order

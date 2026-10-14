@@ -32,7 +32,7 @@ bool containsChar(std::string_view str, char c);
 
 void replaceAll(std::string& str, const std::string& from, const std::string& to);
 
-// lower case string in place FFS
+// lower-cases s in place (ASCII only)
 void toLowerInPlace(std::string& s);
 
 // returns new string
