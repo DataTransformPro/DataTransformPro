@@ -8,7 +8,7 @@
 
 namespace dtp {
 // the spaces are so it appears in centre of column - hack
-inline const char* ROWNUM_HEADER = "   #";
+inline constexpr std::string_view ROWNUM_HEADER = "   #";
 
 // NOTE: the numeric values are historical/reserved. ColumnType is a plain discrete enum -
 // compare/switch on it, never OR the values together as a bitmask.
@@ -32,8 +32,6 @@ QString columnTypeToQString(ColumnType type);
 ColumnType QStringToColumnType(const QString& type);
 
 ColumnType determineColumnType(std::string_view value, DateParser& dateParser);
-
-ColumnType determineColumnType(const std::string& value, DateParser& dateParser);
 
 }  // namespace dtp
 

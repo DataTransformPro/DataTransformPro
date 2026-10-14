@@ -99,10 +99,3 @@ TEST_CASE("determineColumnType falls back to character for everything else", "[C
     REQUIRE(determineColumnType(std::string_view("hello world"), dateParser) == characterColumn);
     REQUIRE(determineColumnType(std::string_view("12ab"), dateParser) == characterColumn);
 }
-
-TEST_CASE("determineColumnType string overload matches the string_view overload", "[Column][determineColumnType]") {
-    DateParser dateParser;
-
-    REQUIRE(determineColumnType(std::string("42"), dateParser) == determineColumnType(std::string_view("42"), dateParser));
-    REQUIRE(determineColumnType(std::string("hello"), dateParser) == determineColumnType(std::string_view("hello"), dateParser));
-}

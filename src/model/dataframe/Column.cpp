@@ -61,7 +61,7 @@ ColumnType QStringToColumnType(const QString& type) {
     return unknownColumn;
 }
 
-bool looksBoolean(std::string_view value) {
+static bool looksBoolean(std::string_view value) {
     static constexpr std::string_view TRUTHY[] = {"true", "t", "yes", "y", "1"};
     static constexpr std::string_view FALSY[] = {"false", "f", "no", "n", "0"};
     for (auto v : TRUTHY)
@@ -84,10 +84,6 @@ ColumnType determineColumnType(std::string_view value, DateParser& dateParser) {
         return dateColumn;
     }
     return characterColumn;
-}
-
-ColumnType determineColumnType(const std::string& value, DateParser& dateParser) {
-    return determineColumnType(std::string_view(value), dateParser);
 }
 
 }  // namespace dtp
