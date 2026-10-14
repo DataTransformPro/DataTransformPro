@@ -78,6 +78,9 @@ char s_rawCrashDumpPath[PATH_MAX] = {};
 // size rather than SIGSTKSZ: on newer glibc, SIGSTKSZ is a runtime function call, not a
 // compile-time constant, so it can't size a static array.
 constexpr std::size_t ALT_STACK_SIZE = 64 * 1024;
+
+// How long crashHandler() lets fork() run before SIGALRM kills the process (see crashHandler()).
+constexpr unsigned int CRASH_FORK_TIMEOUT_SECONDS = 5;
 }  // namespace
 
 void setCrashReportExePath(const char* path) {
@@ -112,17 +115,29 @@ static void crashHandler(int sig) {
     // and event-loop machinery is not async-signal-safe. posix_spawn() is NOT on POSIX's
     // async-signal-safe function list (see signal-safety(7)) - its internal locking/allocation
     // can deadlock or corrupt state if the crashing thread was already inside related libc
-    // machinery, exactly the hazard this handler exists to avoid. fork()+execve() uses only
-    // documented async-signal-safe primitives: fork() is explicitly listed safe (vfork() is
-    // not, and is deprecated on macOS besides). The child does nothing but call execve()
-    // immediately - no malloc, no other library calls - so it can't deadlock on a lock the
-    // crashed thread held; execve() itself is also documented async-signal-safe. Deliberately
-    // not waited on: the parent exits immediately below and the relaunched process is already
+    // machinery, exactly the hazard this handler exists to avoid. fork() isn't fully safe either:
+    // POSIX.1-2024 dropped it from the async-signal-safe list because it runs atfork handlers,
+    // and on macOS/glibc those take the malloc locks - a crash inside malloc can deadlock right
+    // here. _Fork() (glibc 2.34+) skips the atfork handlers, so it's used where available; macOS
+    // has no equivalent, so there an alarm() bounds the residual risk - if fork() hangs, the
+    // default SIGALRM action kills the process instead of leaving it wedged. The child does
+    // nothing but call execve() immediately - no malloc, no other library calls - and doesn't
+    // inherit the alarm; execve() itself is documented async-signal-safe. Deliberately not
+    // waited on: the parent exits immediately below and the relaunched process is already
     // independent by then. That process resolves the raw dump above into a symbolicated stack
     // trace and appends it to FATAL_ERROR_LOG_FILE() before showing the dialog.
     if (s_crashReportExePath[0] != '\0') {
         char* const spawnArgv[] = {s_crashReportExePath, const_cast<char*>("--crash-report"), nullptr};
+        struct sigaction alarmDefault{};
+        alarmDefault.sa_handler = SIG_DFL;
+        sigemptyset(&alarmDefault.sa_mask);
+        sigaction(SIGALRM, &alarmDefault, nullptr);
+        alarm(CRASH_FORK_TIMEOUT_SECONDS);
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
+        pid_t pid = _Fork();
+#else
         pid_t pid = fork();
+#endif
         if (pid == 0) {
             execve(s_crashReportExePath, spawnArgv, environ);
             _exit(127);  // execve() only returns on failure

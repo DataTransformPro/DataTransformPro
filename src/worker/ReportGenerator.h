@@ -52,16 +52,6 @@ class ReportGenerator : public QObject {
     void processNewCategoryStatistics(const SingleReportPtr& report, const CategoryStatisticsPtr& stats);
 
    private:
-    NumericStatisticsPtr numericStatistics(size64 column) const;
-
-    CategoryStatisticsPtr categoryStatistics(size64 column) const;
-
-    StringStatisticsPtr stringStatistics(size64 column) const;
-
-    DateStatisticsPtr dateStatistics(size64 column) const;
-
-    void initStatistics(ColumnStatistics& stats, size64 column) const;
-
     void appendColumnReport(size64 column, ColumnType type, const Properties& properties);
 
     static Properties numericProperties(const NumericStatistics& stats);

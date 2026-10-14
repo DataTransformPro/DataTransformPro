@@ -147,7 +147,7 @@ cmake --build . --target UnitTests -- -j4
 - `model/`:
   - `dataframe/` — `DataFrame`, `Row`, `Category`,
     `column`, `MemoryMap`+`FastParser` (mmap CSV reader/index), `DataFrameLoader` (async, via
-    `DataFrameDataThread`), `DataFrameMetadata`/`ColumnTypeAtomVisitor`/`NumericRowVisitor`,
+    `DataFrameDataThread`), `DataFrameMetadata`/`ColumnTypeAtomVisitor`,
     `Conversion`/`Tokenizer`.
   - `convert/` — per-type column converters (Date/Boolean/Integer/Real/String/Category) +
     `InputMapping`/`InputConversion` (raw CSV column → typed `DataFrame` column mapping).
@@ -161,7 +161,8 @@ cmake --build . --target UnitTests -- -j4
   (`FileGroup` create/rename/delete/membership), `ReportController` (report plugin selection and
   generation), `DelimiterAnalyzer`. `WorkspaceTree` delegates logic to these controllers; group/report
   controllers read the workspace via `FileController`.
-- `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`.
+- `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`; both statistics
+  workers compute per-column statistics via the shared `ColumnStatisticsCalculator` free functions.
 - `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`,
   `PluginDialog`, `ChoosePluginDialog`, `ThemeDialog`, `DataFrameTab`), `ErrorDialog` (free
   `showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog` that also log), models

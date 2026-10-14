@@ -113,8 +113,6 @@ set(PROJECT_SOURCES
         src/model/dataframe/DataFrame.cpp
         src/model/dataframe/Row.cpp
         src/model/dataframe/Row.h
-        src/model/dataframe/NumericRowVisitor.cpp
-        src/model/dataframe/NumericRowVisitor.h
         src/model/dataframe/DataTypeException.h
         src/model/dataframe/Conversion.h
         src/model/dataframe/Conversion.cpp
@@ -177,6 +175,8 @@ set(PROJECT_SOURCES
         src/worker/StatisticsThread.h
         src/worker/ReportGenerator.cpp
         src/worker/ReportGenerator.h
+        src/worker/ColumnStatisticsCalculator.cpp
+        src/worker/ColumnStatisticsCalculator.h
         src/qt/DataframeStatsCache.cpp
         src/qt/DataframeStatsCache.h
         src/qt/model/TableUI.cpp
@@ -476,7 +476,6 @@ add_executable(UnitTests
         test/model/dataframe/ColumnStatisticsTest.cpp
         test/model/dataframe/RowTest.cpp
         test/model/dataframe/ColumnTest.cpp
-        test/model/dataframe/NumericRowVisitorTest.cpp
         test/model/dataframe/ConversionTest.cpp
         test/model/dataframe/TokenizerTest.cpp
         test/model/WorkspaceTest.cpp
@@ -534,6 +533,7 @@ add_executable(UnitTests
         test/model/ReportTest.cpp
         test/worker/StatisticsThreadTest.cpp
         test/worker/ReportGeneratorTest.cpp
+        test/worker/ColumnStatisticsCalculatorTest.cpp
         test/helper/PreferenceHelper.cpp
         test/helper/PreferenceHelper.h
         test/qt/model/MemoryMapModelTest.cpp

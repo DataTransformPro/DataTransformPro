@@ -1,14 +1,10 @@
 #ifndef DTP_STATISTICSTHREAD_H
 #define DTP_STATISTICSTHREAD_H
-#include <optional>
 #include <atomic>
-#include <QDateTime>
 #include <QThread>
 
-#include "core/DateParser.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/ColumnStatistics.h"
-#include "math/VectorAlgorithm.h"
 
 namespace dtp {
 
@@ -39,26 +35,16 @@ class StatisticsThread : public QThread {
     void run() override;
 
    private:
-    template <typename StatsT, typename Compute>
-    void runWithStats(const char* kind, Compute&& compute);
+    template <typename Calculate>
+    void runWithStats(const char* kind, Calculate&& calculate);
 
-    void runNumeric();
+    void runNumeric(ColumnType type);
 
     void runString();
 
     void runDate();
 
-    void runCategory(const DataFrameMetadataPtr& meta);
-
-    // nullopt if the cell is not a valid number for the column type
-    static std::optional<double> parseNumericCell(ColumnType cellType, std::string_view cell);
-
-    // date format preference of the dataframe, empty if not set
-    QString preferredDateFormat() const;
-
-    // invalid QDateTime if the cell is not a date; sets dateFormat once a format is detected
-    static QDateTime parseDateCell(const QString& qstr, std::string_view cell, const QString& preferredFormat, DateParser& dateParser,
-                                   QString& dateFormat);
+    void runCategory();
 
     StatisticsThread(const StatisticsThread& other) = delete;
     StatisticsThread(StatisticsThread&& other) = delete;

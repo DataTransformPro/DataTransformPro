@@ -116,9 +116,10 @@ bool DataFrameQtSortModel::filterAcceptsRow(int sourceRow, const QModelIndex& so
     bool quickFilterMatched = false;
     bool allColumnFiltersMatched = true;
 
-    // Check each column. sourceModel()->data() parses and type-converts the raw cell on every
-    // call, so skip it for a column that can no longer change the outcome (quick filter already matched
-    // and this column has no column filter),
+    // Check each column. The row itself is parsed only once - MemoryMap keeps a per-thread cursor
+    // on the last row accessed, so later columns of the same row reuse it - but each data() call
+    // still builds a QVariant/QString, so skip a column that can no longer change the outcome
+    // (quick filter already matched and this column has no column filter),
     // and stop scanning the row entirely once the outcome is decided either way.
     for (int col = 0; col < columnCount; ++col) {
         // row-number column is display-only, not part of the dataframe - never search/filter on it

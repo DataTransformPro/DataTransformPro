@@ -4,16 +4,8 @@
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
 
+#include "ColumnStatisticsCalculator.h"
 #include "io/Directory.h"
-#include "math/CategoryAlgorithm.h"
-#include "math/DateAlgorithm.h"
-#include "math/MaxAlgorithm.h"
-#include "math/MeanAlgorithm.h"
-#include "math/MedianAlgorithm.h"
-#include "math/MinAlgorithm.h"
-#include "math/StringAlgorithm.h"
-#include "math/SumAlgorithm.h"
-#include "model/dataframe/NumericRowVisitor.h"
 
 namespace dtp {
 
@@ -50,19 +42,19 @@ SingleReportPtr ReportGenerator::run() {
         try {
             const ColumnType type = meta->columnType(column);
             if (type == integerColumn || type == realColumn) {
-                const NumericStatisticsPtr stats = numericStatistics(column);
+                const NumericStatisticsPtr stats = calculateNumericStatistics(*_dataframe, column, type);
                 processNewNumericStatistics(report, stats);
                 appendColumnReport(column, type, numericProperties(*stats));
             } else if (type == categoryColumn) {
-                const CategoryStatisticsPtr stats = categoryStatistics(column);
+                const CategoryStatisticsPtr stats = calculateCategoryStatistics(*_dataframe, column);
                 processNewCategoryStatistics(report, stats);
                 appendColumnReport(column, type, categoryProperties(*stats));
             } else if (type == characterColumn) {
-                const StringStatisticsPtr stats = stringStatistics(column);
+                const StringStatisticsPtr stats = calculateStringStatistics(*_dataframe, column);
                 processNewStringStatistics(report, stats);
                 appendColumnReport(column, type, stringProperties(*stats));
             } else if (type == dateColumn) {
-                const DateStatisticsPtr stats = dateStatistics(column);
+                const DateStatisticsPtr stats = calculateDateStatistics(*_dataframe, column);
                 processNewDateStatistics(report, stats);
                 appendColumnReport(column, type, dateProperties(*stats));
             } else
@@ -73,111 +65,6 @@ SingleReportPtr ReportGenerator::run() {
     }
     logger->info("ReportGenerator completed");
     return report;
-}
-
-// one visitor feeds every algorithm in a single pass over the column
-NumericStatisticsPtr ReportGenerator::numericStatistics(size64 column) const {
-    const NumericStatisticsPtr stats = std::make_shared<NumericStatistics>();
-    initStatistics(*stats, column);
-
-    const std::shared_ptr<ReduceAlgorithm> minAlgorithm = std::make_shared<MinAlgorithm>();
-    const std::shared_ptr<ReduceAlgorithm> maxAlgorithm = std::make_shared<MaxAlgorithm>();
-    const std::shared_ptr<ReduceAlgorithm> meanAlgorithm = std::make_shared<MeanAlgorithm>();
-    const std::shared_ptr<ReduceAlgorithm> sumAlgorithm = std::make_shared<SumAlgorithm>();
-    const std::shared_ptr<MedianAlgorithm> medianAlgorithm = std::make_shared<MedianAlgorithm>();
-    medianAlgorithm->reserve(_dataframe->rowCount());  // upper bound - NA and unparsable cells are skipped
-
-    const NumericRowVisitor visitor({minAlgorithm, maxAlgorithm, meanAlgorithm, sumAlgorithm, medianAlgorithm});
-    visitor.visit(*_dataframe, static_cast<size32>(column));
-
-    if (minAlgorithm->valid()) stats->min = minAlgorithm->result();
-    if (maxAlgorithm->valid()) stats->max = maxAlgorithm->result();
-    if (meanAlgorithm->valid()) stats->mean = meanAlgorithm->result();
-    if (sumAlgorithm->valid()) stats->sum = sumAlgorithm->result();
-    if (medianAlgorithm->valid()) stats->median = medianAlgorithm->result();
-    return stats;
-}
-
-// no category visitor exists, so the column is scanned directly
-CategoryStatisticsPtr ReportGenerator::categoryStatistics(size64 column) const {
-    const CategoryStatisticsPtr stats = std::make_shared<CategoryStatistics>();
-    initStatistics(*stats, column);
-    stats->naCount = 0;
-
-    CategoryAlgorithm algorithm(_dataframe->columnName(column));
-    const size64 rows = _dataframe->rowCount();
-    for (size64 i = 0; i < rows; i++) {
-        const std::string_view cell = _dataframe->at(column, i);
-        if (cell == NA_DEFAULT)  // TODO handle configurable NA
-            stats->naCount += 1;
-        else
-            algorithm.process(cell);
-    }
-    algorithm.calculate();
-
-    for (const LabelStatistic& s : algorithm.labelStatistics()) {
-        stats->labelCounts.push_back(s.count);
-        stats->labels.emplace_back(s.label);
-        stats->labelPercentages.push_back(s.percent);
-    }
-    stats->categories = static_cast<size16>(stats->labels.size());
-    return stats;
-}
-
-StringStatisticsPtr ReportGenerator::stringStatistics(size64 column) const {
-    const StringStatisticsPtr stats = std::make_shared<StringStatistics>();
-    initStatistics(*stats, column);
-    stats->naCount = 0;
-
-    StringAlgorithm algorithm;
-    const size64 rows = _dataframe->rowCount();
-    algorithm.setRows(static_cast<size32>(rows));
-    for (size64 i = 0; i < rows; i++) {
-        const std::string_view cell = _dataframe->at(column, i);
-        algorithm.process(cell);
-        if (cell == NA_DEFAULT) stats->naCount += 1;  // TODO handle configurable NA
-    }
-    algorithm.calculate();  // find top values
-
-    stats->shortest = algorithm.shortest();
-    stats->longest = algorithm.longest();
-    stats->emptyCount = algorithm.emptyCount();
-    stats->commonValues = algorithm.commonValues();
-    return stats;
-}
-
-DateStatisticsPtr ReportGenerator::dateStatistics(size64 column) const {
-    const DateStatisticsPtr stats = std::make_shared<DateStatistics>();
-    initStatistics(*stats, column);
-    stats->naCount = 0;
-
-    DateAlgorithm algorithm;
-    const size64 rows = _dataframe->rowCount();
-    for (size64 i = 0; i < rows; i++) {
-        const std::string_view cell = _dataframe->at(column, i);
-        if (cell == NA_DEFAULT) {  // TODO handle configurable NA
-            stats->naCount += 1;
-            continue;
-        }
-        const QDateTime date = QDateTime::fromString(QString::fromUtf8(cell.data(), static_cast<qsizetype>(cell.size())), Qt::ISODate);  // TODO parser get date string format
-        // invalid dates sort before every valid one, so would always become the oldest
-        if (date.isValid()) algorithm.process(date);
-    }
-    algorithm.calculate();
-
-    // oldest/newest stay invalid when the column has no valid dates
-    if (algorithm.valid()) {
-        stats->oldestDate = algorithm.oldest();
-        stats->newestDate = algorithm.newest();
-    }
-    return stats;
-}
-
-void ReportGenerator::initStatistics(ColumnStatistics& stats, size64 column) const {
-    stats.dataframe = _dataframe->id();
-    stats.column = static_cast<size32>(column);
-    stats.columnName = _dataframe->columnName(column);
-    stats.n = static_cast<size32>(_dataframe->rowCount());
 }
 
 void ReportGenerator::processNewNumericStatistics(const SingleReportPtr& report, const NumericStatisticsPtr& stats) {
