@@ -29,80 +29,105 @@ std::filesystem::path defaultPath() {
     return conf;
 }
 
-ApplicationConfiguration::ApplicationConfiguration() : _version(DATA_VERSION) {
-}
-
-ApplicationConfigurationPtr ApplicationConfiguration::load(const std::filesystem::path& conf) {
-    try {
-        auto fullPath = std::filesystem::absolute(conf);
-        if (!std::filesystem::exists(fullPath)) {
-            logger->warn("Application config file [{}] not found. Generating new, default configuration", fullPath.string());
-
-            return generateDefaultConfiguration();
-        }
-
-        std::ifstream f(fullPath);
-        const nlohmann::json jsonObj = nlohmann::json::parse(f);
-
-        // every key is optional - a missing key falls back to its default, a wrongly typed one
-        // throws and drops through to the default configuration below
-        const unsigned short version = jsonObj.value(DATA_VERSION_TAG, DATA_VERSION);
-        if (version != DATA_VERSION) {
-            logger->warn("Application config [{}] version mismatch. Expected [{}] but found [{}]", fullPath.string(), DATA_VERSION, version);
-        }
-
-        ApplicationConfigurationPtr config = std::make_shared<ApplicationConfiguration>();
-        config->_version = version;
-        config->_workspace = jsonObj.value(WORKSPACE_CURRENT, std::string());
-
-        if (const auto it = jsonObj.find(WORKSPACES_RECENT); it != jsonObj.end()) {
-            for (const auto& elem : *it) {
-                config->_recentWorkspaces.emplace_back(elem.get<std::string>());
-            }
-        }
-
-        // themes
-        auto themePath = conf.parent_path() / THEMES_DIR;
-        loadThemes(config, themePath);
-
-        // preferences
-        UserPreferenceListPtr prefs = loadPreferences(conf.parent_path());
-        config->_globalPreferences = prefs;
-        return config;
-    } catch (const std::exception& err) {
-        logger->error("Application config [{}] load failed : {}. Generating new, default configuration", conf.string(), err.what());
-        logger->flush();
-        return generateDefaultConfiguration();
-    }
+ApplicationConfiguration::ApplicationConfiguration() : _version(DATA_VERSION), _globalPreferences(defaultPreferences()) {
 }
 
 /**
- * Only called if config file is not found - user deleted or some other issue
- * @return viable default configuration
+ * @return parsed config file, or an empty object if the file is missing or unparseable
  */
-ApplicationConfigurationPtr ApplicationConfiguration::generateDefaultConfiguration() {
+static nlohmann::json parseConfigFile(const std::filesystem::path& conf) {
+    try {
+        const auto fullPath = std::filesystem::absolute(conf);
+        if (!std::filesystem::exists(fullPath)) {
+            logger->warn("Application config file [{}] not found. Using default workspace settings", fullPath.string());
+            return nlohmann::json::object();
+        }
+        std::ifstream f(fullPath);
+        nlohmann::json jsonObj = nlohmann::json::parse(f);
+        if (!jsonObj.is_object()) {
+            logger->error("Application config [{}] is not a json object. Using default workspace settings", fullPath.string());
+            return nlohmann::json::object();
+        }
+        return jsonObj;
+    } catch (const std::exception& err) {
+        logger->error("Application config [{}] parse failed : {}. Using default workspace settings", conf.string(), err.what());
+        logger->flush();
+        return nlohmann::json::object();
+    }
+}
+
+ApplicationConfigurationPtr ApplicationConfiguration::load(const std::filesystem::path& conf) {
+    // each section loads independently and falls back to its own default on failure - one bad
+    // section must not discard the others, as the next save() would overwrite them with defaults
     ApplicationConfigurationPtr config = std::make_shared<ApplicationConfiguration>();
     config->_version = DATA_VERSION;
-    ThemePtr theme = defaultTheme();
-    config->_themes.emplace(theme->id(), theme);
-    config->_workspace = "";
 
-    config->_globalPreferences = defaultPreferences();
+    // every key is optional - a missing key falls back to its default
+    const nlohmann::json jsonObj = parseConfigFile(conf);
+
+    config->loadVersion(jsonObj, conf);
+    config->loadWorkspace(jsonObj, conf);
+    config->loadRecentWorkspaces(jsonObj, conf);
+    loadThemes(config, conf.parent_path() / THEMES_DIR);
+    config->_globalPreferences = loadPreferences(conf.parent_path());
     return config;
 }
 
-void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& config, const std::filesystem::path& themeDir) {
-    if (!std::filesystem::exists(themeDir)) {
-        logger->warn("Theme directory [{}] not found. Using default location to load themes.", themeDir.string());
-        ThemePtr theme = defaultTheme();
-        config->_themes.emplace(theme->id(), std::move(theme));
+void ApplicationConfiguration::loadVersion(const nlohmann::json& jsonObj, const std::filesystem::path& conf) {
+    try {
+        const unsigned short version = jsonObj.value(DATA_VERSION_TAG, DATA_VERSION);
+        if (version != DATA_VERSION) {
+            logger->warn("Application config [{}] version mismatch. Expected [{}] but found [{}]", conf.string(), DATA_VERSION, version);
+        }
+        _version = version;
+    } catch (const std::exception& err) {
+        logger->warn("Application config [{}] has invalid [{}] : {}", conf.string(), DATA_VERSION_TAG, err.what());
+    }
+}
+
+void ApplicationConfiguration::loadWorkspace(const nlohmann::json& jsonObj, const std::filesystem::path& conf) {
+    try {
+        _workspace = jsonObj.value(WORKSPACE_CURRENT, std::string());
+    } catch (const std::exception& err) {
+        logger->warn("Application config [{}] has invalid [{}] : {}", conf.string(), WORKSPACE_CURRENT, err.what());
+    }
+}
+
+void ApplicationConfiguration::loadRecentWorkspaces(const nlohmann::json& jsonObj, const std::filesystem::path& conf) {
+    const auto it = jsonObj.find(WORKSPACES_RECENT);
+    if (it == jsonObj.end()) return;
+    if (!it->is_array()) {
+        logger->warn("Application config [{}] has invalid [{}] : not an array", conf.string(), WORKSPACES_RECENT);
         return;
     }
-    for (const auto& entry : fs::directory_iterator(themeDir)) {
-        // Ensure it's a regular file and matches the targeted extension
-        if (entry.is_regular_file() && entry.path().extension() == THEME_FILE_EXT) {
-            loadSingleTheme(config, entry.path());
+    for (const auto& elem : *it) {
+        // skip just the bad entry, keep the rest
+        if (!elem.is_string()) {
+            logger->warn("Skipping invalid entry in [{}] : {}", WORKSPACES_RECENT, elem.dump());
+            continue;
         }
+        _recentWorkspaces.emplace_back(elem.get<std::string>());
+    }
+}
+
+void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& config, const std::filesystem::path& themeDir) {
+    try {
+        if (!std::filesystem::exists(themeDir)) {
+            logger->warn("Theme directory [{}] not found. Using default location to load themes.", themeDir.string());
+            ThemePtr theme = defaultTheme();
+            config->_themes.emplace(theme->id(), std::move(theme));
+            return;
+        }
+        for (const auto& entry : fs::directory_iterator(themeDir)) {
+            // Ensure it's a regular file and matches the targeted extension
+            if (entry.is_regular_file() && entry.path().extension() == THEME_FILE_EXT) {
+                loadSingleTheme(config, entry.path());
+            }
+        }
+    } catch (const std::exception& err) {
+        logger->error("Theme load from [{}] failed : {}. Adding default theme", themeDir.string(), err.what());
+        ThemePtr theme = defaultTheme();
+        config->_themes.emplace(theme->id(), std::move(theme));
     }
 }
 
@@ -122,10 +147,15 @@ UserPreferenceListPtr ApplicationConfiguration::loadPreferences(const std::files
     std::filesystem::path prefPath(fullPath);
     prefPath /= PREFERENCE_FILE;
     logger->debug("Loading preferences from [{}]", prefPath.string());
-    UserPreferenceListPtr prefs = std::make_unique<UserPreferenceList>();
-    prefs->load(prefPath);
-    logger->info("Loaded preferences from [{}]", fullPath.string());
-    return prefs;
+    try {
+        UserPreferenceListPtr prefs = std::make_unique<UserPreferenceList>();
+        prefs->load(prefPath);
+        logger->info("Loaded preferences from [{}]", fullPath.string());
+        return prefs;
+    } catch (const std::exception& err) {
+        logger->error("Preference load from [{}] failed : {}. Using default preferences", prefPath.string(), err.what());
+        return defaultPreferences();
+    }
 }
 
 void ApplicationConfiguration::save(const std::filesystem::path& conf) {

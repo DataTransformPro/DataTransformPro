@@ -26,10 +26,10 @@ TEST_CASE("basic application config", "[ApplicationConfiguration]") {
     REQUIRE("w100" == conf.currentWorkspace());
 }
 
-TEST_CASE("default-constructed config has no theme or preferences yet", "[ApplicationConfiguration]") {
+TEST_CASE("default-constructed config has default preferences but no theme yet", "[ApplicationConfiguration]") {
     ApplicationConfiguration conf;
 
-    REQUIRE(conf.globalPreferences() == nullptr);
+    REQUIRE(conf.globalPreferences() != nullptr);
     REQUIRE(conf.themes().empty());
 }
 
@@ -114,4 +114,35 @@ TEST_CASE("load returns default configuration for malformed file", "[Application
     REQUIRE(conf->currentWorkspace().empty());
     REQUIRE(conf->globalPreferences() != nullptr);
     REQUIRE(conf->theme(DEFAULT_THEME_ID)->id() == DEFAULT_THEME_ID);
+}
+
+TEST_CASE("load keeps valid sections when another section is malformed", "[ApplicationConfiguration]") {
+    const std::filesystem::path confPath = std::filesystem::path("temp") / "app_config_partial.conf";
+    const ScopedFileCleanup confCleanup{confPath};
+
+    SECTION("wrongly typed workspace keeps recent workspaces") {
+        std::ofstream(confPath) << R"({"version": 1, "workspace": 42, "recentWorkspaces": ["old1", "old2"]})";
+
+        ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+        REQUIRE(conf->currentWorkspace().empty());
+        REQUIRE(conf->workspaces() == std::vector<std::string>{"old1", "old2"});
+        REQUIRE(conf->globalPreferences() != nullptr);
+    }
+    SECTION("bad recent workspace entry is skipped, others kept") {
+        std::ofstream(confPath) << R"({"version": 1, "workspace": "w1", "recentWorkspaces": ["old1", 7, "old2"]})";
+
+        ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+        REQUIRE(conf->currentWorkspace() == "w1");
+        REQUIRE(conf->workspaces() == std::vector<std::string>{"old1", "old2"});
+    }
+    SECTION("recent workspaces not an array keeps workspace") {
+        std::ofstream(confPath) << R"({"version": "x", "workspace": "w1", "recentWorkspaces": "old1"})";
+
+        ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+        REQUIRE(conf->currentWorkspace() == "w1");
+        REQUIRE(conf->workspaces().empty());
+    }
 }

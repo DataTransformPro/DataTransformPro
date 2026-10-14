@@ -46,6 +46,12 @@ class ApplicationConfiguration {
     std::vector<ThemePtr> themes() const;
 
    private:
+    void loadVersion(const nlohmann::json& jsonObj, const std::filesystem::path& conf);
+
+    void loadWorkspace(const nlohmann::json& jsonObj, const std::filesystem::path& conf);
+
+    void loadRecentWorkspaces(const nlohmann::json& jsonObj, const std::filesystem::path& conf);
+
     static UserPreferenceListPtr loadPreferences(const std::filesystem::path& confDir);
 
     void savePreferences(const std::filesystem::path& confDir) const;
@@ -53,8 +59,6 @@ class ApplicationConfiguration {
     static void loadThemes(const ApplicationConfigurationPtr& config, const std::filesystem::path& confDir);
 
     static void loadSingleTheme(const ApplicationConfigurationPtr& config, const std::filesystem::path& themeFile);
-
-    static ApplicationConfigurationPtr generateDefaultConfiguration();
 
    public:
     ApplicationConfiguration(const ApplicationConfiguration&) = delete;
