@@ -2,14 +2,12 @@
 
 #include <spdlog/sinks/basic_file_sink.h>
 
-#include "Conversion.h"
 #include "core/Preference.h"
 #include "core/PubSub.h"
 #include "core/StrUtil.h"
 #include "io/Directory.h"
 #include "model/LoadException.h"
 #include "model/PreferenceUpdatedMessage.h"
-#include "qt/FilterTable.h"
 
 namespace dtp {
 
@@ -18,29 +16,23 @@ static auto logger = spdlog::basic_logger_mt("DataFrame", LOG_FILE());
 DataFrame::DataFrame(const Id& id, const std::filesystem::path& path,
                      UserPreferenceListPtr preferences)  // NOLINT(performance-unnecessary-value-param)
     : _id(id), _path(path), _niceName(path.stem().string()), _preferences(std::move(preferences)) {
-    init(true);
+    init();
 }
 
 DataFrame::DataFrame(const std::filesystem::path& path, UserPreferenceListPtr preferences)  // NOLINT(performance-unnecessary-value-param)
     : _id(generateId("d")), _path(path), _niceName(path.stem().string()), _preferences(std::move(preferences)) {
-    init(true);
+    init();
 }
 
 DataFrame::DataFrame(const std::string& name, UserPreferenceListPtr preferences)  // NOLINT(performance-unnecessary-value-param)
     : _id(generateId("d")), _path(""), _niceName(name), _preferences(std::move(preferences)) {
-    init(true);
+    init();
 }
 
 DataFrame::DataFrame(const char* name, const UserPreferenceListPtr& preferences) : DataFrame(std::string(name), preferences) {
 }
 
-DataFrame::DataFrame(const std::filesystem::path& path, const std::string& name, bool rowId, UserPreferenceListPtr preferences)
-    : _id(generateId("d")), _path(path), _niceName(name), _preferences(std::move(preferences)) {
-    init(rowId);
-}
-
-void DataFrame::init(bool hasRowId) {
-    _hasRowId = hasRowId;
+void DataFrame::init() {
     initSubcriptions();
     initProcessingFlags();
 }
@@ -107,11 +99,6 @@ bool DataFrame::row(size64 rowIdx, const RowPtr& rows) const {
 }
 
 // only for filter frame creation - specific use case
-void DataFrame::setMemoryMap(MemoryMapPtr map) {
-    if (_map) throw std::runtime_error("Memory map already set - error with creating filter dataframe");
-    _map = std::move(map);
-}
-
 const std::string& DataFrame::columnName(size64 col) const {
     if (_map->columnCount() <= col) {
         return EMPTY_STRING;
@@ -123,23 +110,9 @@ const std::vector<std::string>& DataFrame::columnNames() const {
     return _map->columnNames();
 }
 
-void DataFrame::addRow(const RowPtr& row) const {
-    throw std::runtime_error("addRow not implemented");
-}
-
 void DataFrame::setMetadata(const DataFrameMetadataPtr& meta) {
     assert(meta != nullptr && "Metadata is null");
     _metadata = meta;
-}
-
-// 'row' will be row index of first item in 'block'
-// returns number of rows added
-size64 DataFrame::insertBlock(size64 rowIndex, const std::vector<RowPtr>& block) const {
-    throw std::runtime_error("insertBlock not implemented");
-}
-
-void DataFrame::setHeader(const std::vector<std::string>& hdr) {
-    throw std::runtime_error("setHeader not implemented");
 }
 
 std::string_view DataFrame::operator()(size64 col, size64 row) const {
@@ -157,10 +130,6 @@ std::string_view DataFrame::at(size64 col, size64 row) const {
 
 size64 DataFrame::columnCount() const {
     return _map->columnCount();
-}
-
-void DataFrame::removeRows(size64 start, size64 count) const {
-    throw std::runtime_error("removeRows not implemented");
 }
 
 size32 DataFrame::estimateColumnWidth(size64 col) const {

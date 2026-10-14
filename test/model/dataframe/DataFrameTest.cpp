@@ -35,22 +35,6 @@ static DataFrameMetadataPtr observedCnaMetadata() {
     return meta;
 }
 
-void createBlock(DataFramePtr& df, std::vector<RowPtr>& rows) {
-    UserPreferenceListPtr prefList = stripQuotesPref();
-
-    RowPtr frane = std::make_shared<Row>();
-    frane->appendAtom("frane");
-    frane->appendAtom("25");
-    frane->appendAtom("33.21");
-
-    RowPtr claire = std::make_shared<Row>();
-    claire->appendAtom("claire");
-    claire->appendAtom("22");
-    claire->appendAtom("76.907");
-    rows.push_back(frane);
-    rows.push_back(claire);
-}
-
 TEST_CASE("DataFrame get row", "[DataFrame]") {
     DataFramePtr df = loadSmallCsv();
 
@@ -103,23 +87,6 @@ TEST_CASE("double as string", "[DataFrame]") {
 
     // 0.0285714285714286 --> double, stored/returned as its original text
     REQUIRE(cell == "0.0285714285714286");
-}
-
-TEST_CASE("insertBlock", "[DataFrame]") {
-    SKIP("editing is currently unsupported - MemoryMap::_copyOnWriteEnabled is false");
-
-    // beginning (1), middle (2, after "kathy"), end (3)
-    const size32 POS = GENERATE(1u, 2u, 3u);
-
-    DataFramePtr df = loadSmallCsv();
-    std::vector<RowPtr> rows;
-    createBlock(df, rows);
-
-    size32 added = df->insertBlock(POS, rows);
-    REQUIRE(added == 2);
-    REQUIRE(df->rowCount() == 5);
-
-    REQUIRE(df->at(0, POS) == "frane");
 }
 
 // loads a single-column fixture and returns the (row 0, col 0) value via DataFrame::at()
