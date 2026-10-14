@@ -37,8 +37,8 @@ class UserPreference {
     UserPreference(const std::string& name, const std::string& category, const std::string& description, const std::string& value,
                    const std::vector<std::string>& domains, UserPreferenceType type, size16 version = 1);
 
-    UserPreference(const UserPreference&);
-    UserPreference(UserPreference&&) noexcept;
+    UserPreference(const UserPreference&) = default;
+    UserPreference(UserPreference&&) noexcept = default;
 
     ~UserPreference() = default;
 
@@ -94,8 +94,8 @@ class UserPreference {
 
     void setValue(double value);
 
-    UserPreference& operator=(const UserPreference&);
-    UserPreference& operator=(UserPreference&&) noexcept;
+    UserPreference& operator=(const UserPreference&) = default;
+    UserPreference& operator=(UserPreference&&) noexcept = default;
 
     bool operator==(const UserPreference& other) const;
 

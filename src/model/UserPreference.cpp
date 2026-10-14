@@ -53,67 +53,13 @@ UserPreference::UserPreference() : _name("name"), _description("description") {
 }
 
 UserPreference::UserPreference(const std::string& name, const std::string& category, const std::string& description, UserPreferenceType type, size16 version)
-    : _name(name), _category(category), _description(description), _type(type), _version(version) {
+    : _version(version), _name(name), _description(description), _category(category), _type(type) {
 }
 
 UserPreference::UserPreference(const std::string& name, const std::string& category, const std::string& description, const std::string& value,
                                const std::vector<std::string>& domains, UserPreferenceType type, size16 version)
-    : _name(name), _category(category), _description(description), _value(value), _type(type), _version(version) {
+    : _version(version), _name(name), _description(description), _value(value), _category(category), _type(type) {
     _domains.insert(domains.begin(), domains.end());
-}
-
-UserPreference::UserPreference(const UserPreference& other)
-    : _version(other._version),
-      _name(other._name),
-      _description(other._description),
-      _value(other._value),
-      _category(other._category),
-      _subcategory(other._subcategory),
-      _domains(other._domains),
-      _type(other._type),
-      _customValues(other._customValues) {
-}
-
-UserPreference::UserPreference(UserPreference&& other) noexcept
-    : _version(other._version),
-      _name(std::move(other._name)),
-      _category(std::move(other._category)),
-      _subcategory(std::move(other._subcategory)),
-      _description(std::move(other._description)),
-      _value(std::move(other._value)),
-      _type(other._type),
-      _domains(std::move(other._domains)),
-      _customValues(std::move(other._customValues)) {
-}
-
-UserPreference& UserPreference::operator=(const UserPreference& other) {
-    if (this != &other) {
-        _version = other._version;
-        _name = other._name;
-        _category = other._category;
-        _subcategory = other._subcategory;
-        _description = other._description;
-        _value = other._value;
-        _type = other._type;
-        _domains = other._domains;
-        _customValues = other._customValues;
-    }
-    return *this;
-}
-
-UserPreference& UserPreference::operator=(UserPreference&& other) noexcept {
-    if (this != &other) {
-        _version = other._version;
-        _name = std::move(other._name);
-        _category = std::move(other._category);
-        _subcategory = std::move(other._subcategory);
-        _description = std::move(other._description);
-        _value = std::move(other._value);
-        _type = other._type;
-        _domains = std::move(other._domains);
-        _customValues = std::move(other._customValues);
-    }
-    return *this;
 }
 
 bool UserPreference::operator==(const UserPreference& other) const {

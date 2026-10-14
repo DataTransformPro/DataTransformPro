@@ -19,7 +19,7 @@ class UserPreferenceList {
     std::set<std::string> _domains;
 
    public:
-    UserPreferenceList();
+    UserPreferenceList() = default;
 
     ~UserPreferenceList() = default;
 
@@ -47,7 +47,7 @@ class UserPreferenceList {
 
     UserPreferencePtr findPreference(const UserPreferencePtr& match) const;
 
-    void updatePreference(const std::string& category, const std::string& name, const std::string& value) const;
+    void updatePreference(const std::string& category, const std::string& name, const std::string& value);
 
     void load(const std::filesystem::path& conf);
 

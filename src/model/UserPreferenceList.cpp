@@ -1,6 +1,5 @@
 #include "UserPreferenceList.h"
 
-#include "ApplicationConfiguration.h"
 #include "DefaultPreference.h"
 #include "SaveException.h"
 
@@ -20,9 +19,6 @@ static auto logger = spdlog::basic_logger_mt("UserPreferenceList", LOG_FILE());
 
 constexpr std::string_view PREFERENCE_VERSION = "version";
 constexpr std::string_view PREFERENCE_LIST = "preferences";
-
-UserPreferenceList::UserPreferenceList() {
-}
 
 const std::vector<UserPreferencePtr>& UserPreferenceList::preferences() const {
     return _preferences;
@@ -158,7 +154,7 @@ void UserPreferenceList::updatePreference(UserPreferencePtr pref) {
     }
 }
 
-void UserPreferenceList::updatePreference(const std::string& category, const std::string& name, const std::string& value) const {
+void UserPreferenceList::updatePreference(const std::string& category, const std::string& name, const std::string& value) {
     for (const auto& existingPref : _preferences) {
         if (existingPref->category() == category && existingPref->name() == name) {
             existingPref->setValue(value);
