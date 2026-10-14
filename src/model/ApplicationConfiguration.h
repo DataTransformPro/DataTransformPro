@@ -1,5 +1,6 @@
 #ifndef DTP_APPLICATIONCONFIGURATION_H
 #define DTP_APPLICATIONCONFIGURATION_H
+#include <unordered_map>
 #include <vector>
 
 #include "UserPreferenceList.h"
@@ -17,7 +18,7 @@ using ApplicationConfigurationPtr = std::shared_ptr<ApplicationConfiguration>;
 
 class ApplicationConfiguration {
     unsigned short _version = 1;
-    std::string _workspace;  // name
+    std::string _workspace;  // id (the .wk file stem)
     std::vector<std::string> _recentWorkspaces;
     UserPreferenceListPtr _globalPreferences;
     std::unordered_map<Id, ThemePtr> _themes;
@@ -40,6 +41,8 @@ class ApplicationConfiguration {
     void addRecentWorkspace(const std::string& name);
 
     const std::vector<std::string>& workspaces() const;
+
+    bool remapWorkspaces(const std::unordered_map<std::string, std::string>& oldToNew);
 
     ThemePtr theme(const Id& id) const;
 

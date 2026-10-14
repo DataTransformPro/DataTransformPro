@@ -285,10 +285,11 @@ void Workspace::rename(const std::string& newName) {
 }
 
 // save as JSON file. Only the directory of `p` is used: the file is written to
-// <p.parent_path()>/<workspace name>.wk, so any filename component of `p` is ignored.
+// <p.parent_path()>/<workspace id>.wk, so any filename component of `p` is ignored.
+// Named by id rather than name so renaming a workspace does not orphan its file.
 std::filesystem::path Workspace::save(const std::filesystem::path& p) {
     std::filesystem::path path(p.parent_path());
-    path /= _name;
+    path /= _id;
     path += FILE_EXTENSION;
     std::filesystem::create_directories(p.parent_path());
 
@@ -375,6 +376,62 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
         throw SaveException("Failed to replace workspace file. Path: {}", path.string());
     }
     return path;
+}
+
+/**
+ * One-time migration from name-based (<name>.wk) to id-based (<id>.wk) workspace files. Renames every
+ * workspace file in `dir` whose stem is not the id stored inside it. Idempotent and never throws: an
+ * unreadable file or an existing <id>.wk target is logged and skipped (and not mapped, so references to it stay valid).
+ * @return old file stem / workspace name -> id, for remapping workspace references in the application
+ * configuration. Renamed stems take priority over names, as a name may be shared by several workspaces.
+ */
+std::unordered_map<std::string, Id> Workspace::migrateWorkspaceFiles(const std::filesystem::path& dir) {
+    std::unordered_map<std::string, Id> renamed;
+    std::unordered_map<std::string, Id> byName;
+
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec)) return renamed;
+
+    // directory_iterator's increment can still throw
+    try {
+        for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
+            const std::filesystem::path& path = entry.path();
+            if (path.extension() != FILE_EXTENSION) continue;
+            try {
+                std::ifstream f(path);
+                const nlohmann::json tbl = nlohmann::json::parse(f);
+                const Id id = tbl.at(WORKSPACE_ID).get<std::string>();
+                const std::string name = tbl.value(WORKSPACE_NAME, std::string());
+                if (id.empty()) continue;
+
+                const std::string stem = path.stem().string();
+                if (stem == id) {
+                    if (!name.empty()) byName.try_emplace(name, id);
+                    continue;
+                }
+
+                std::filesystem::path target(dir);
+                target /= id;
+                target += FILE_EXTENSION;
+                if (std::filesystem::exists(target)) {
+                    logger->warn("Workspace file [{}] not migrated: [{}] already exists", path.string(), target.string());
+                    continue;
+                }
+                std::filesystem::rename(path, target);
+                renamed.try_emplace(stem, id);
+                if (!name.empty()) byName.try_emplace(name, id);
+                logger->info("Workspace file migrated: [{}] -> [{}]", path.string(), target.string());
+            } catch (const std::exception& e) {
+                logger->warn("Workspace file [{}] not migrated: {}", path.string(), e.what());
+            }
+        }
+    } catch (const std::exception& e) {
+        logger->warn("Workspace directory [{}] could not be fully scanned: {}", dir.string(), e.what());
+    }
+    if (ec) logger->warn("Workspace directory [{}] could not be scanned: {}", dir.string(), ec.message());
+
+    renamed.merge(byName);  // keeps existing (renamed stem) entries on key collisions
+    return renamed;
 }
 
 // load from json file

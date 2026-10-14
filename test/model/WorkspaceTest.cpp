@@ -1,6 +1,7 @@
 #include <QtTest/qtestcase.h>
 #include <QtTest/qtestsystem.h>
 #include <catch2/catch_test_macros.hpp>
+#include <fstream>
 #include <set>
 
 #include "catch2/matchers/catch_matchers.hpp"
@@ -372,4 +373,46 @@ TEST_CASE("workspace preference overrides persist and win over later global edit
     // the effective list is a copy - editing it does not change the workspace overrides
     effective->updatePreference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM, "\t");
     REQUIRE(wk2->preferences()->preference(PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM)->value() == ";");
+}
+
+TEST_CASE("workspace file is named by id", "[Workspace]") {
+    Workspace wk("w_named", "my workspace");
+    const std::filesystem::path output = wk.save(std::filesystem::path("temp") / "ignored.wk");
+    const ScopedFileCleanup cleanup{output};
+
+    REQUIRE(output == std::filesystem::path("temp") / "w_named.wk");
+    REQUIRE(std::filesystem::exists(output));
+}
+
+TEST_CASE("migrateWorkspaceFiles renames name-based workspace files to id", "[Workspace]") {
+    const std::filesystem::path dir = std::filesystem::path("temp") / "wk_migrate";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    auto write = [&dir](const std::string& stem, const std::string& content) {
+        std::ofstream(dir / (stem + std::string(Workspace::FILE_EXTENSION))) << content;
+    };
+    write("first", R"({"id": "w1", "workspace": "first"})");
+    write("w2", R"({"id": "w2", "workspace": "already migrated"})");
+    write("clash", R"({"id": "w2", "workspace": "clash"})");  // target w2.wk exists
+    write("broken", "not json");
+
+    const std::unordered_map<std::string, Id> stemToId = Workspace::migrateWorkspaceFiles(dir);
+
+    REQUIRE(std::filesystem::exists(dir / "w1.wk"));
+    REQUIRE_FALSE(std::filesystem::exists(dir / "first.wk"));
+    REQUIRE(std::filesystem::exists(dir / "w2.wk"));
+    REQUIRE(std::filesystem::exists(dir / "clash.wk"));
+    REQUIRE(std::filesystem::exists(dir / "broken.wk"));
+
+    REQUIRE(stemToId.at("first") == "w1");
+    REQUIRE(stemToId.at("already migrated") == "w2");
+    // not migrated, so references to it must stay as they are
+    REQUIRE_FALSE(stemToId.contains("clash"));
+    REQUIRE_FALSE(stemToId.contains("broken"));
+
+    // idempotent: the renamed stem is gone, but its workspace name still resolves (e.g. a config not yet saved)
+    REQUIRE(Workspace::migrateWorkspaceFiles(dir).at("first") == "w1");
+
+    std::filesystem::remove_all(dir);
 }

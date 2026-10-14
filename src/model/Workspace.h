@@ -97,6 +97,8 @@ class Workspace : public ISubscriber {
 
     std::filesystem::path save(const std::filesystem::path& path);
 
+    static std::unordered_map<std::string, Id> migrateWorkspaceFiles(const std::filesystem::path& dir);
+
     FileGroupPtr getFileGroup(const Id& id) const;
 
     UserPreferenceListPtr preferences() const;

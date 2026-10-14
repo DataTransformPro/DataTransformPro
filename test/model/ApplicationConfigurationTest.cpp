@@ -146,3 +146,19 @@ TEST_CASE("load keeps valid sections when another section is malformed", "[Appli
         REQUIRE(conf->workspaces().empty());
     }
 }
+
+TEST_CASE("remapWorkspaces replaces current and recent workspaces and drops duplicates", "[ApplicationConfiguration]") {
+    ApplicationConfiguration conf;
+    conf.addRecentWorkspace("first");
+    conf.addRecentWorkspace("w2");
+    conf.addRecentWorkspace("second");
+    conf.setCurrentWorkspace("current");
+
+    const std::unordered_map<std::string, std::string> oldToNew{{"first", "w1"}, {"second", "w2"}, {"current", "w3"}};
+    REQUIRE(conf.remapWorkspaces(oldToNew));
+    REQUIRE(conf.currentWorkspace() == "w3");
+    REQUIRE(conf.workspaces() == std::vector<std::string>{"w1", "w2"});
+
+    // already migrated: nothing left to change
+    REQUIRE_FALSE(conf.remapWorkspaces(oldToNew));
+}

@@ -143,7 +143,8 @@ void DataTransformPro::loadWorkspace() {
             // keep unsaved changes; loadWorkspace() only replaces the current workspace once the new one loaded
             _fileController.saveWorkspace();
             _fileController.loadWorkspace(path, path.stem());
-            _config->setCurrentWorkspace(path.stem());
+            // by id, not path.stem(): a file opened from elsewhere may not be named by id, but is saved as <id>.wk
+            _config->setCurrentWorkspace(_fileController.workspace()->id());
         }
     } catch (std::exception& e) {
         showErrorDialog(e, "Loading workspace", workspaceDir.string(), logger);
@@ -164,7 +165,7 @@ void DataTransformPro::newWorkspace() {
         // clear
         _fileController.removeWorkspace();
 
-        // add new. Current/recent workspaces are stored by id (the .wk file stem);
+        // add new. Current/recent workspaces are stored by id, the .wk file stem written by Workspace::save();
         // setCurrentWorkspace() adds the previous one to the recent list
         _fileController.newWorkspace();
         _config->setCurrentWorkspace(_fileController.workspace()->id());
@@ -244,13 +245,25 @@ void DataTransformPro::loadConfig(const std::string& dir) {
         throw std::runtime_error("application configuration could not be loaded from " + p.string());
     }
     logger->info("application configuration loaded from {}", p.string());
+
+    std::filesystem::path workspaceDir(dir);
+    workspaceDir /= DIR_DTP;
+    workspaceDir /= DIR_WORKSPACE;
+
+    // workspace files used to be named by workspace name, now by id. Remapping the config is idempotent,
+    // so a failed save here is retried on the next startup
+    if (_config->remapWorkspaces(Workspace::migrateWorkspaceFiles(workspaceDir))) {
+        try {
+            _config->save(p);
+        } catch (const std::exception& e) {
+            logger->error("application configuration not saved after workspace file migration: {}", e.what());
+        }
+    }
     const std::string& name = _config->currentWorkspace();
 
     _fileController.setConfiguration(_config);
 
-    std::filesystem::path workspacePath(dir);
-    workspacePath /= DIR_DTP;
-    workspacePath /= DIR_WORKSPACE;
+    std::filesystem::path workspacePath(workspaceDir);
     workspacePath /= name;
     workspacePath += Workspace::FILE_EXTENSION;
     _fileController.setApplicationPreferences(_config->globalPreferences());

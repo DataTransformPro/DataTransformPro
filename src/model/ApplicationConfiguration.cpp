@@ -223,6 +223,31 @@ const std::vector<std::string>& ApplicationConfiguration::workspaces() const {
     return _recentWorkspaces;
 }
 
+/**
+ * Replaces current/recent workspace references found in `oldToNew` (e.g. names -> ids after
+ * Workspace::migrateWorkspaceFiles()). Duplicates created by the remap are dropped.
+ * @return true if anything changed, so the caller knows to save
+ */
+bool ApplicationConfiguration::remapWorkspaces(const std::unordered_map<std::string, std::string>& oldToNew) {
+    bool changed = false;
+    if (const auto it = oldToNew.find(_workspace); it != oldToNew.end() && it->second != _workspace) {
+        _workspace = it->second;
+        changed = true;
+    }
+
+    std::vector<std::string> recent;
+    recent.reserve(_recentWorkspaces.size());
+    for (const std::string& w : _recentWorkspaces) {
+        const auto it = oldToNew.find(w);
+        const std::string& mapped = it != oldToNew.end() ? it->second : w;
+        if (mapped != w) changed = true;
+        dtp::addUnique<std::string>(recent, mapped);
+    }
+    if (recent.size() != _recentWorkspaces.size()) changed = true;
+    _recentWorkspaces = std::move(recent);
+    return changed;
+}
+
 ThemePtr ApplicationConfiguration::theme(const Id& id) const {
     auto it = _themes.find(id);
     if (it == _themes.end()) {

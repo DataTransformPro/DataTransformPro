@@ -291,7 +291,7 @@ void FileController::saveWorkspace() const {
     workspacePath /= DIR_DTP;
     workspacePath /= DIR_WORKSPACE;
     workspacePath /= _workspace->id();
-    workspacePath += CONFIG_FILE_EXTENSION;
+    workspacePath += Workspace::FILE_EXTENSION;
 
     // save column widths set by user
     for (int i = 0; i < _tab->count(); ++i) {
