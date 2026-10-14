@@ -43,11 +43,11 @@ void FileGroup::removeFrame(const DataFramePtr& frame) {
         logger->warn("Tried to remove a null dataframe from file group {}", _id);
         return;
     }
-    _frames.erase(std::ranges::remove_if(_frames, [&frame](const DataFramePtr& s) { return s->id() == frame->id(); }).begin(), _frames.end());
+    removeFrame(frame->id());
 }
 
 void FileGroup::removeFrame(const Id& frameId) {
-    _frames.erase(std::ranges::remove_if(_frames, [&frameId](const DataFramePtr& s) { return s->id() == frameId; }).begin(), _frames.end());
+    std::erase_if(_frames, [&frameId](const DataFramePtr& s) { return s->id() == frameId; });
 }
 
 DataFramePtr FileGroup::getDataFrameByName(const std::string& name) const {

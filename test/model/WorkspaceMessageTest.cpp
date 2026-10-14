@@ -8,7 +8,7 @@ using namespace dtp;
 TEST_CASE("WorkspaceMessage - stores workspace", "[WorkspaceMessage]") {
     std::shared_ptr<Workspace> ws = std::make_shared<Workspace>("id1", "name1");
 
-    WorkspaceMessage msg(ws);
+    WorkspaceCreatedMessage msg(ws);
 
     REQUIRE(msg.workspace() == ws);
 }

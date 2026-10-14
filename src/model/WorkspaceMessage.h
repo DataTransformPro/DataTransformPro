@@ -9,9 +9,10 @@ namespace dtp {
 class WorkspaceMessage : public Message {
     std::shared_ptr<Workspace> _workspace;
 
-   public:
-    explicit WorkspaceMessage(const std::shared_ptr<Workspace>& w);
+   protected:
+    WorkspaceMessage(MessageId id, std::shared_ptr<Workspace> w);
 
+   public:
     ~WorkspaceMessage() override = default;
 
     const std::shared_ptr<Workspace>& workspace() const;
