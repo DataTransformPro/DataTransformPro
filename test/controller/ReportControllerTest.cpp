@@ -155,6 +155,6 @@ TEST_CASE("ReportController - two reports for one dataframe get different ids", 
     REQUIRE(n1 != nullptr);
     REQUIRE(n0->report() != n1->report());
     // ids are uuids (or a random-number fallback), so there is no fixed prefix to check
-    REQUIRE(!getReportId(n0->report()).isEmpty());
+    REQUIRE(!getReportId(n0->report()).empty());
     REQUIRE(getReportId(n0->report()) != getReportId(n1->report()));
 }

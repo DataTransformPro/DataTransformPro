@@ -8,7 +8,7 @@
 namespace dtp {
 using TextDocumentPtr = std::shared_ptr<QTextDocument>;
 
-QString getReportId(TextDocumentPtr doc);
+Id getReportId(const TextDocumentPtr& doc);
 
 void setReportId(QTextDocument& doc, const Id& id);
 

@@ -7,32 +7,29 @@
 #include "LoadException.h"
 #include "io/Directory.h"
 
-namespace {
-const char* REPORT_ID = "id";
-const char* REPORT_DATAFRAME_ID = "dataFrameId";
-}
 namespace dtp {
 
-constexpr std::string_view REPORT_JSON_ID = "id";
-constexpr std::string_view REPORT_JSON_HTML = "html";
-constexpr std::string_view REPORT_JSON_DATAFRAME_ID = "dataFrameId";
+// keys shared by the QTextDocument properties and the saved report json
+constexpr const char* const REPORT_KEY_ID = "id";
+constexpr const char* const REPORT_KEY_DATAFRAME_ID = "dataFrameId";
+constexpr const char* const REPORT_KEY_HTML = "html";
 
 static auto logger = spdlog::basic_logger_mt("Report", LOG_FILE());
 
-QString getReportId(TextDocumentPtr doc) {
-    return doc->property(REPORT_ID).toString();
+Id getReportId(const TextDocumentPtr& doc) {
+    return doc->property(REPORT_KEY_ID).toString().toStdString();
 }
 
 void setReportId(QTextDocument& doc, const Id& id) {
-    doc.setProperty(REPORT_ID, QString::fromStdString(id));
+    doc.setProperty(REPORT_KEY_ID, QString::fromStdString(id));
 }
 
 Id getReportDataFrameId(const TextDocumentPtr& doc) {
-    return doc->property(REPORT_DATAFRAME_ID).toString().toStdString();
+    return doc->property(REPORT_KEY_DATAFRAME_ID).toString().toStdString();
 }
 
 void setReportDataFrameId(QTextDocument& doc, const Id& dataFrameId) {
-    doc.setProperty(REPORT_DATAFRAME_ID, QString::fromStdString(dataFrameId));
+    doc.setProperty(REPORT_KEY_DATAFRAME_ID, QString::fromStdString(dataFrameId));
 }
 
 void saveReport(const TextDocumentPtr& doc, nlohmann::ordered_json& reportArray) {
@@ -41,9 +38,9 @@ void saveReport(const TextDocumentPtr& doc, nlohmann::ordered_json& reportArray)
         return;
     }
     nlohmann::ordered_json reportData;
-    reportData[REPORT_JSON_ID] = getReportId(doc).toStdString();
-    reportData[REPORT_JSON_DATAFRAME_ID] = getReportDataFrameId(doc);
-    reportData[REPORT_JSON_HTML] = doc->toHtml().toStdString();
+    reportData[REPORT_KEY_ID] = getReportId(doc);
+    reportData[REPORT_KEY_DATAFRAME_ID] = getReportDataFrameId(doc);
+    reportData[REPORT_KEY_HTML] = doc->toHtml().toStdString();
     reportArray.push_back(reportData);
 }
 
@@ -51,8 +48,8 @@ void saveReport(const TextDocumentPtr& doc, nlohmann::ordered_json& reportArray)
 TextDocumentPtr loadReport(const nlohmann::ordered_json& reportData) {
     std::string id;
     try {
-        id = reportData.at(REPORT_JSON_ID);
-        const std::string html = reportData.at(REPORT_JSON_HTML);
+        id = reportData.at(REPORT_KEY_ID);
+        const std::string html = reportData.at(REPORT_KEY_HTML);
         if (id.empty()) {
             logger->error("Invalid report in workspace: no id in workspace config");
             throw LoadException("Report has no id");
@@ -62,7 +59,7 @@ TextDocumentPtr loadReport(const nlohmann::ordered_json& reportData) {
         doc->setHtml(QString::fromStdString(html));
         setReportId(*doc, id);
         // optional - older workspace files do not have it
-        if (reportData.contains(REPORT_JSON_DATAFRAME_ID)) setReportDataFrameId(*doc, reportData.at(REPORT_JSON_DATAFRAME_ID));
+        if (reportData.contains(REPORT_KEY_DATAFRAME_ID)) setReportDataFrameId(*doc, reportData.at(REPORT_KEY_DATAFRAME_ID));
         return doc;
     } catch (const std::exception& err) {
         const std::string msg = formatString("Failed to load report [{}] from workspace config: {}", id, err.what());

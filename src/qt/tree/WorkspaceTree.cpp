@@ -158,7 +158,7 @@ void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
         const Id dataFrameId = getReportDataFrameId(report);
         const DataFramePtr df = w->getDataFrame(dataFrameId);
         if (df == nullptr) {
-            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", getReportId(report).toStdString(), dataFrameId,
+            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", getReportId(report), dataFrameId,
                          w->name());
             continue;
         }

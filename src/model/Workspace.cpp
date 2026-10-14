@@ -116,7 +116,7 @@ void Workspace::addFileGroup(const FileGroupPtr& fg) {
 void Workspace::addReport(const TextDocumentPtr& report) {
     if (report == nullptr) return;
     // these are unique
-    const Id id = getReportId(report).toStdString();
+    const Id id = getReportId(report);
     if (id.empty()) {
         logger->warn("Report without id not added to workspace {}", name());
         return;
