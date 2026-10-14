@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iomanip>
 
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/BooleanColumnConverter.h"
 
 using namespace dtp;
@@ -149,6 +150,7 @@ TEST_CASE("NA tests", "[BooleanColumnConverter]") {
 
 TEST_CASE("save and restore - Bool Converter", "[BooleanColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "boolConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     BooleanColumnConverter converter1("col1", 0);
@@ -166,6 +168,4 @@ TEST_CASE("save and restore - Bool Converter", "[BooleanColumnConverter]") {
 
     REQUIRE(converter1.columnIndex() == converter2->columnIndex());
     REQUIRE(converter1.columnName() == converter2->columnName());
-
-    std::filesystem::remove(FILE);
 }

@@ -80,7 +80,7 @@ TEST_CASE("save and load round trip persists workspace and recent workspaces", "
     ApplicationConfigurationPtr reloaded = ApplicationConfiguration::load(confPath);
 
     REQUIRE(reloaded->currentWorkspace() == "workspaceA");
-    REQUIRE(reloaded->workspaces().size() == conf->workspaces().size());
+    REQUIRE(reloaded->workspaces() == conf->workspaces());
     REQUIRE(reloaded->globalPreferences() != nullptr);
 }
 

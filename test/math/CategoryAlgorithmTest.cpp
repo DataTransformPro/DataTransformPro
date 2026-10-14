@@ -1,20 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
-#include "catch2/matchers/catch_matchers.hpp"
-#include <QtTest/qtestcase.h>
 
 #include "math/CategoryAlgorithm.h"
 
 using namespace dtp;
-
-CategoryPtr createCategory() {
-    CategoryPtr animal = std::make_shared<Category>("animal");
-
-    animal->addLabel("dog");
-    animal->addLabel("cat");
-    animal->addLabel("fish");
-    animal->addLabel("goat");
-    return animal;
-}
 
 TEST_CASE("CategoryAlgorithm - label counts", "[CategoryAlgorithm]") {
     CategoryAlgorithm algo("animals");

@@ -6,7 +6,7 @@
 
 using namespace dtp;
 
-TEST_CASE("default constructor", "[CellPosition]") {
+TEST_CASE("CellPosition - default constructor", "[CellPosition]") {
     CellPosition c;
 
     REQUIRE(c.x() == 0);
@@ -14,7 +14,7 @@ TEST_CASE("default constructor", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(0, 0));
 }
 
-TEST_CASE("x y constructor", "[CellPosition]") {
+TEST_CASE("CellPosition - x y constructor", "[CellPosition]") {
     const CellPosition c(3, 4);
 
     REQUIRE(c.x() == 3);
@@ -22,30 +22,30 @@ TEST_CASE("x y constructor", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(3, 4));
 }
 
-TEST_CASE("hash", "[CellPosition]") {
+TEST_CASE("CellPosition - hash", "[CellPosition]") {
     const CellPosition c1(3, 4);
     const CellPosition c2(4, 3);
 
     REQUIRE(c1.hash() != c2.hash());
 }
 
-TEST_CASE("generateHash is deterministic", "[CellPosition]") {
+TEST_CASE("CellPosition - generateHash is deterministic", "[CellPosition]") {
     REQUIRE(CellPosition::generateHash(3, 4) == CellPosition::generateHash(3, 4));
 }
 
-TEST_CASE("generateHash differs on inputs", "[CellPosition]") {
+TEST_CASE("CellPosition - generateHash differs on inputs", "[CellPosition]") {
     REQUIRE(CellPosition::generateHash(0, 0) != CellPosition::generateHash(0, 1));
     REQUIRE(CellPosition::generateHash(0, 0) != CellPosition::generateHash(1, 0));
 }
 
-TEST_CASE("generateHash is well-behaved at boundary values", "[CellPosition]") {
+TEST_CASE("CellPosition - generateHash is well-behaved at boundary values", "[CellPosition]") {
     constexpr size64 maxVal = std::numeric_limits<size64>::max();
 
     REQUIRE(CellPosition::generateHash(maxVal, 0) != CellPosition::generateHash(0, maxVal));
     REQUIRE(CellPosition::generateHash(maxVal, maxVal) != CellPosition::generateHash(0, 0));
 }
 
-TEST_CASE("copy constructor", "[CellPosition]") {
+TEST_CASE("CellPosition - copy constructor", "[CellPosition]") {
     const CellPosition c1(3, 4);
     const CellPosition c2(c1);
 
@@ -54,14 +54,14 @@ TEST_CASE("copy constructor", "[CellPosition]") {
     REQUIRE(c2.hash() == c1.hash());
 }
 
-TEST_CASE("copy constructor via assignment syntax", "[CellPosition]") {
+TEST_CASE("CellPosition - copy constructor via assignment syntax", "[CellPosition]") {
     const CellPosition c1(3, 4);
     const CellPosition c2 = c1;
 
     REQUIRE(c1.hash() == c2.hash());
 }
 
-TEST_CASE("move constructor", "[CellPosition]") {
+TEST_CASE("CellPosition - move constructor", "[CellPosition]") {
     CellPosition c1(3, 4);
     const size64 expectedHash = c1.hash();
 
@@ -72,7 +72,7 @@ TEST_CASE("move constructor", "[CellPosition]") {
     REQUIRE(c2.hash() == expectedHash);
 }
 
-TEST_CASE("copy assignment", "[CellPosition]") {
+TEST_CASE("CellPosition - copy assignment", "[CellPosition]") {
     const CellPosition c1(3, 4);
 
     CellPosition c2(0, 0);
@@ -83,7 +83,7 @@ TEST_CASE("copy assignment", "[CellPosition]") {
     REQUIRE(c1.hash() == c2.hash());
 }
 
-TEST_CASE("copy assignment self assignment", "[CellPosition]") {
+TEST_CASE("CellPosition - copy assignment self assignment", "[CellPosition]") {
     CellPosition c1(3, 4);
     const size64 expectedHash = c1.hash();
 
@@ -94,7 +94,7 @@ TEST_CASE("copy assignment self assignment", "[CellPosition]") {
     REQUIRE(c1.hash() == expectedHash);
 }
 
-TEST_CASE("move assignment", "[CellPosition]") {
+TEST_CASE("CellPosition - move assignment", "[CellPosition]") {
     CellPosition c1(3, 4);
     const size64 expectedHash = c1.hash();
 
@@ -106,7 +106,7 @@ TEST_CASE("move assignment", "[CellPosition]") {
     REQUIRE(c2.hash() == expectedHash);
 }
 
-TEST_CASE("move assignment self assignment", "[CellPosition]") {
+TEST_CASE("CellPosition - move assignment self assignment", "[CellPosition]") {
     CellPosition c1(3, 4);
     const size64 expectedHash = c1.hash();
 
@@ -117,7 +117,7 @@ TEST_CASE("move assignment self assignment", "[CellPosition]") {
     REQUIRE(c1.hash() == expectedHash);
 }
 
-TEST_CASE("set updates x, y and hash", "[CellPosition]") {
+TEST_CASE("CellPosition - set updates x, y and hash", "[CellPosition]") {
     CellPosition c(3, 4);
 
     c.set(5, 6);
@@ -127,7 +127,7 @@ TEST_CASE("set updates x, y and hash", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(5, 6));
 }
 
-TEST_CASE("set with unchanged coordinates leaves hash unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - set with unchanged coordinates leaves hash unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
     const size64 expectedHash = c.hash();
 
@@ -138,7 +138,7 @@ TEST_CASE("set with unchanged coordinates leaves hash unchanged", "[CellPosition
     REQUIRE(c.hash() == expectedHash);
 }
 
-TEST_CASE("setX updates x and hash, leaves y unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - setX updates x and hash, leaves y unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
 
     c.setX(9);
@@ -148,7 +148,7 @@ TEST_CASE("setX updates x and hash, leaves y unchanged", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(9, 4));
 }
 
-TEST_CASE("setX with unchanged value leaves hash unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - setX with unchanged value leaves hash unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
     const size64 expectedHash = c.hash();
 
@@ -158,7 +158,7 @@ TEST_CASE("setX with unchanged value leaves hash unchanged", "[CellPosition]") {
     REQUIRE(c.hash() == expectedHash);
 }
 
-TEST_CASE("setY updates y and hash, leaves x unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - setY updates y and hash, leaves x unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
 
     c.setY(9);
@@ -168,7 +168,7 @@ TEST_CASE("setY updates y and hash, leaves x unchanged", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(3, 9));
 }
 
-TEST_CASE("setY with unchanged value leaves hash unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - setY with unchanged value leaves hash unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
     const size64 expectedHash = c.hash();
 
@@ -178,7 +178,7 @@ TEST_CASE("setY with unchanged value leaves hash unchanged", "[CellPosition]") {
     REQUIRE(c.hash() == expectedHash);
 }
 
-TEST_CASE("map", "[CellPosition]") {
+TEST_CASE("CellPosition - map", "[CellPosition]") {
     std::map<size64, CellPosition> map;
     CellPosition c1(3, 4);
     map[c1.hash()] = c1;
@@ -190,7 +190,7 @@ TEST_CASE("map", "[CellPosition]") {
     REQUIRE(map.count(c2.hash()) == 1);
 }
 
-TEST_CASE("map duplicate", "[CellPosition]") {
+TEST_CASE("CellPosition - map duplicate", "[CellPosition]") {
     std::map<size64, CellPosition> map;
     CellPosition c1(3, 4);
     size64 hash = c1.hash();
@@ -203,7 +203,7 @@ TEST_CASE("map duplicate", "[CellPosition]") {
     REQUIRE(map.count(hash) == 1);
 }
 
-TEST_CASE("map erase", "[CellPosition]") {
+TEST_CASE("CellPosition - map erase", "[CellPosition]") {
     std::map<size64, CellPosition> map;
     CellPosition c1(3, 4);
     map[c1.hash()] = c1;

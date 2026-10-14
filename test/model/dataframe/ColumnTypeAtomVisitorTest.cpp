@@ -57,44 +57,35 @@ TEST_CASE("random types column", "[ColumnTypeAtomVisitor]") {
     REQUIRE(t == ColumnType::characterColumn);
 }
 
+// feeds 10 integers into column 0 and 10 reals into column 1
+static void processTwoColumns(ColumnTypeAtomVisitor& visitor) {
+    for (size_t i = 0; i < 10; i++) {
+        visitor.process(0, integerColumn);
+        visitor.process(1, realColumn);
+    }
+}
+
 TEST_CASE("2 column", "[ColumnTypeAtomVisitor]") {
-    std::vector col1 = {integerColumn, integerColumn, integerColumn, integerColumn, integerColumn,
-                        integerColumn, integerColumn, integerColumn, integerColumn, integerColumn};
-    std::vector col2 = {realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn};
     ColumnTypeAtomVisitor visitor(2);
 
-    for (int i = 0; i < col1.size(); i++) {
-        ColumnType t1 = col1[i];
-        visitor.process(0, t1);
+    processTwoColumns(visitor);
 
-        ColumnType t2 = col2[i];
-        visitor.process(1, t2);
-    }
-
-    ColumnType type1 = visitor.columnType(0);
-    REQUIRE(type1 == ColumnType::integerColumn);
-    ColumnType type2 = visitor.columnType(1);
-    REQUIRE(type2 == ColumnType::realColumn);
+    REQUIRE(visitor.columnType(0) == ColumnType::integerColumn);
+    REQUIRE(visitor.columnType(1) == ColumnType::realColumn);
 }
 
 TEST_CASE("2 column with expandColumns to 10", "[ColumnTypeAtomVisitor]") {
-    std::vector col1 = {integerColumn, integerColumn, integerColumn, integerColumn, integerColumn,
-                        integerColumn, integerColumn, integerColumn, integerColumn, integerColumn};
-    std::vector col2 = {realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn, realColumn};
     ColumnTypeAtomVisitor visitor(2);
 
     visitor.expandColumns(10);
+    REQUIRE(visitor.columns() == 10);
 
-    for (int i = 0; i < col1.size(); i++) {
-        ColumnType t1 = col1[i];
-        visitor.process(0, t1);
+    processTwoColumns(visitor);
+    visitor.process(9, booleanColumn);
 
-        ColumnType t2 = col2[i];
-        visitor.process(1, t2);
-    }
-
-    ColumnType type1 = visitor.columnType(0);
-    REQUIRE(type1 == ColumnType::integerColumn);
-    ColumnType type2 = visitor.columnType(1);
-    REQUIRE(type2 == ColumnType::realColumn);
+    REQUIRE(visitor.columnType(0) == ColumnType::integerColumn);
+    REQUIRE(visitor.columnType(1) == ColumnType::realColumn);
+    // expanded columns start with zero counts and are counted independently
+    REQUIRE(visitor.columnType(2) == ColumnType::unknownColumn);
+    REQUIRE(visitor.columnType(9) == ColumnType::booleanColumn);
 }

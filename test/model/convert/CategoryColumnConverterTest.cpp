@@ -1,8 +1,8 @@
 #include <fstream>
+#include <iomanip>
 #include <catch2/catch_test_macros.hpp>
-#include "catch2/matchers/catch_matchers.hpp"
-#include <QtTest/qtestcase.h>
 
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/CategoryColumnConverter.h"
 
 using namespace dtp;
@@ -118,6 +118,7 @@ TEST_CASE("CategoryColumnConverter - category exposes labels added so far", "[Ca
 
 TEST_CASE("save and restore - Category Converter", "[CategoryColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "categoryConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     CategoryColumnConverter converter1("col1", 3);
@@ -137,6 +138,4 @@ TEST_CASE("save and restore - Category Converter", "[CategoryColumnConverter]") 
     REQUIRE(converter1.columnName() == converter2->columnName());
     // category contents are intentionally not persisted
     REQUIRE(converter2->category()->size() == 0);
-
-    std::filesystem::remove(FILE);
 }

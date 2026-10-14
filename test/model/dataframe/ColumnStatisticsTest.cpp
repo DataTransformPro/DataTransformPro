@@ -71,18 +71,11 @@ TEST_CASE("ColumnStatistics - type() dispatches virtually through base pointer",
     REQUIRE(dateColumn == date->type());
 }
 
-TEST_CASE("ColumnStatistics - base fields accessible and independent per instance", "[ColumnStatistics]") {
-    NumericStatistics numeric;
-    numeric.dataframe = generateId("df");
-    numeric.column = 3;
-    numeric.columnName = "amount";
-    numeric.n = 100;
+TEST_CASE("ColumnStatistics - base fields default to undefined", "[ColumnStatistics]") {
+    const StringStatistics stats;
 
-    StringStatistics string;
-
-    REQUIRE(numeric.column == 3);
-    REQUIRE(numeric.columnName == "amount");
-    REQUIRE(numeric.n == 100);
-    REQUIRE(string.column == DTP_SIZE32_UNDEFINED);
-    REQUIRE(string.n == DTP_SIZE32_UNDEFINED);
+    REQUIRE(stats.dataframe.empty());
+    REQUIRE(stats.column == DTP_SIZE32_UNDEFINED);
+    REQUIRE(stats.columnName.empty());
+    REQUIRE(stats.n == DTP_SIZE32_UNDEFINED);
 }

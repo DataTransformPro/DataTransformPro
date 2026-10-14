@@ -1,8 +1,5 @@
 #include "ClassSubscriber.h"
 
-#include <iostream>
-#include <ostream>
-
 namespace dtp {
 
 void ClassSubscriber::handleMessage(Message& msg) {
@@ -22,12 +19,10 @@ void ClassSubscriber::handleMessage(Message& msg) {
 
 void ClassSubscriber::processText(const TextMessage&) {
     textMessagesReceived++;
-    std::cout << "text Messages Received " << textMessagesReceived << std::endl;
 }
 
 void ClassSubscriber::processNumber(const NumberMessage&) {
     numberMessagesReceived++;
-    std::cout << "number Messages Received " << numberMessagesReceived << std::endl;
 }
 
 }  // namespace dtp
