@@ -199,6 +199,12 @@ Judge allocation there strictly, and everywhere else by readability first.
 
 - `PubSub` is UI-thread only. A `publish`/`subscribe` reached from a `QThread` worker is a
   correctness finding, not a style one.
+- A class that registers `this` with `PubSub` (`subscribe`, in the ctor or any init method) must
+  remove every registration before destruction — `PubSub` holds raw `ISubscriber*`, so a missed
+  one is a use-after-free on the next `publish()` of that id. Report as CORRECTNESS. Prefer
+  `PubSub::instance()->unsubscribeAll(this)` in the destructor; per-id `unsubscribe` is only a
+  finding if the ids don't match every `subscribe`. Also flag a `subscribe` that can run more than
+  once for the same id — `PubSub` keeps duplicates and delivers the message once per entry.
 - Qt containers and `QString`/`QDateTime` are implicitly shared: a copy is a refcount bump, but
   a write through a shared copy detaches and allocates. Check which side of that a hot path is
   on before calling a copy "cheap".
