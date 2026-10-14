@@ -15,18 +15,6 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("WorkspaceTree", LOG_FILE());
 
-// qDeleteAll() only deletes the items in the list handed to it -- it does not walk
-// into their own children, so a flat qDeleteAll(item->takeChildren()) leaks any
-// grandchildren. Detach and delete the whole subtree recursively instead.
-static void deleteItemTree(QTreeWidgetItem* item) {
-    if (item == nullptr) return;
-    const QList<QTreeWidgetItem*> children = item->takeChildren();
-    for (QTreeWidgetItem* child : children) {
-        deleteItemTree(child);
-    }
-    delete item;
-}
-
 WorkspaceTree::WorkspaceTree(QWidget* parent) : QTreeWidget(parent) {
     setDragDropMode(InternalMove);
     initTree();
@@ -127,18 +115,11 @@ void WorkspaceTree::handleMessage(Message& msg) {
     }
 }
 
-void WorkspaceTree::removeWorkspace() const {
-    for (QTreeWidgetItem* child : _dataFrames->takeChildren()) {
-        deleteItemTree(child);
-    }
-
-    for (QTreeWidgetItem* group : _groups->takeChildren()) {
-        deleteItemTree(group);
-    }
-
-    for (QTreeWidgetItem* report : _reports->takeChildren()) {
-        deleteItemTree(report);
-    }
+// ~QTreeWidgetItem deletes its own children, so a group's dataframe nodes go with it
+void WorkspaceTree::removeWorkspace() {
+    qDeleteAll(_dataFrames->takeChildren());
+    qDeleteAll(_groups->takeChildren());
+    qDeleteAll(_reports->takeChildren());
 }
 
 void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
@@ -178,21 +159,21 @@ static WorkspaceTreeItem* makeLeafItem(const std::string& name) {
     return item;
 }
 
-void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) const {
+void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) {
     WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
     frameItem->setWorkspaceData(NODE_DATAFRAME, dataFrame->id());
     _dataFrames->addChild(frameItem);
     _dataFrames->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
 }
 
-WorkspaceTreeItemRawPtr WorkspaceTree::addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
+WorkspaceTreeItemRawPtr WorkspaceTree::addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) {
     WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
     frameItem->setWorkspaceReport(NODE_REPORT, dataFrame->id(), report);
     _reports->addChild(frameItem);
     return frameItem;
 }
 
-void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const {
+void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) {
     const WorkspaceTreeItemRawPtr frameItem = addReportItem(dataFrame, report);
     _reports->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
     _reports->setExpanded(true);
@@ -207,7 +188,7 @@ void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Wor
     groupNode->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
 }
 
-void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) const {
+void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) {
     const WorkspaceTreeItemRawPtr groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) {
         logger->warn("addDataFrameToGroup: group {} not found in tree", groupId);
@@ -233,14 +214,14 @@ void WorkspaceTree::addGroup(const FileGroupPtr& newGroup, bool edit) {
     }
 }
 
-void WorkspaceTree::removeDataFrame(const Id& dataFrameId) const {
+void WorkspaceTree::removeDataFrame(const Id& dataFrameId) {
     deleteNodes(_dataFrames, NODE_DATAFRAME, dataFrameId);
     for (int i = 0; i < _groups->childCount(); ++i) {
         deleteNodes(_groups->child(i), NODE_GROUP_DATAFRAME, dataFrameId);
     }
 }
 
-void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) const {
+void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) {
     QTreeWidgetItem* groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) {
         logger->warn("removeDataFrameFromGroup: group {} not found in tree", groupId);
@@ -249,15 +230,15 @@ void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& gr
     deleteNodes(groupNode, NODE_GROUP_DATAFRAME, dataFrameId);
 }
 
-void WorkspaceTree::removeGroup(const Id& groupId) const {
+void WorkspaceTree::removeGroup(const Id& groupId) {
     deleteNodes(_groups, NODE_GROUP, groupId);
 }
 
-void WorkspaceTree::setWorkspaceName(const std::string& name) const {
+void WorkspaceTree::setWorkspaceName(const std::string& name) {
     _root->setText(0, QString(name.c_str()));
 }
 
-void WorkspaceTree::setGroupName(const Id& groupId, const std::string& name) const {
+void WorkspaceTree::setGroupName(const Id& groupId, const std::string& name) {
     QTreeWidgetItem* groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) return;
     groupNode->setText(0, QString(name.c_str()));
@@ -281,12 +262,11 @@ void WorkspaceTree::deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const 
         if (node == nullptr) continue;
         const WorkspaceTreeData data = node->workSpaceData();
         if (data.nodeId != nodeId || data.itemObjectId != objectId) continue;
-        parent->removeChild(node);
-        deleteItemTree(node);
+        delete node;  // ~QTreeWidgetItem detaches it from parent and deletes its children
     }
 }
 
-void WorkspaceTree::selectTreeItem(const std::string& label) const {
+void WorkspaceTree::selectTreeItem(const std::string& label) {
     QList<QTreeWidgetItem*> clist = findItems(QString(label.c_str()), Qt::MatchExactly | Qt::MatchRecursive, 0);
     selectionModel()->clearSelection();
     // should be one only
@@ -339,6 +319,9 @@ void WorkspaceTree::renameGroup(QTreeWidgetItem* item) {
 // setFlags() emits itemChanged, so the editable flag is set before _editing and cleared after,
 // keeping itemEdited() from treating the flag change as a committed edit
 void WorkspaceTree::startEditing(WorkspaceTreeItemRawPtr item) {
+    // only the workspace and group nodes are renameable
+    const unsigned nodeId = item->workSpaceData().nodeId;
+    if (nodeId != NODE_WORKSPACE && nodeId != NODE_GROUP) return;
     // one inline edit at a time - QAbstractItemView refuses to open a second editor anyway
     if (state() == EditingState) return;
     stopEditing();

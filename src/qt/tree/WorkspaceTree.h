@@ -41,7 +41,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     // populates the workspace name, its groups and its saved reports - the workspace is not retained
     void setWorkspace(const WorkspacePtr& w);
 
-    void removeWorkspace() const;
+    void removeWorkspace();
 
     WorkspaceTreeItemRawPtr rootItem() const;
 
@@ -55,26 +55,26 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void addGroup(const FileGroupPtr& newGroup, bool edit);
 
-    void addDataFrame(const DataFramePtr& newDataFrame) const;
+    void addDataFrame(const DataFramePtr& newDataFrame);
 
-    void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;
+    void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
 
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
 
-    void addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) const;
+    void addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId);
 
     // removes the dataframe from the Files node and from every group node
-    void removeDataFrame(const Id& dataFrameId) const;
+    void removeDataFrame(const Id& dataFrameId);
 
-    void removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) const;
+    void removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId);
 
-    void removeGroup(const Id& groupId) const;
+    void removeGroup(const Id& groupId);
 
-    void setWorkspaceName(const std::string& name) const;
+    void setWorkspaceName(const std::string& name);
 
-    void setGroupName(const Id& groupId, const std::string& name) const;
+    void setGroupName(const Id& groupId, const std::string& name);
 
-    void selectTreeItem(const std::string& label) const;
+    void selectTreeItem(const std::string& label);
 
     // context menu for the item under pos (viewport coordinates), null if there is none
     std::unique_ptr<QMenu> buildContextMenu(const QPoint& pos);
@@ -127,7 +127,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     void initTree();
 
     // adds a report leaf without sorting or selecting it
-    WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;
+    WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
 
     void startEditing(WorkspaceTreeItemRawPtr item);
 
