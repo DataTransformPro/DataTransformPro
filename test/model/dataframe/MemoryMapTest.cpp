@@ -3,6 +3,7 @@
 #include "helper/PreferenceHelper.h"
 #include <QtTest/qtestcase.h>
 
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -236,6 +237,35 @@ TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap][loadFile
     REQUIRE_FALSE(loaded);
     REQUIRE(map.rowCount() == 0);
     REQUIRE(map.columnCount() == 0);
+}
+
+// A pre-set cancel flag stops buildIndexes() at its first poll (row 0), after the header has
+// been parsed - the cancelled load must still leave the map fully empty, header names included.
+TEST_CASE("loadFile cancelled before indexing returns false and leaves the map empty", "[MemoryMap][loadFile][cancel]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+
+    const std::atomic<bool> cancelRequested{true};
+    REQUIRE_FALSE(map.loadFile(testDataPath("gen3_200.csv"), true, &cancelRequested));
+    REQUIRE(map.rowCount() == 0);
+    REQUIRE(map.columnCount() == 0);
+    REQUIRE(map.columnNames().empty());
+}
+
+// A cancelled reload must not leave the previous load's rows or columns behind.
+TEST_CASE("loadFile cancelled after a successful load clears the previous contents", "[MemoryMap][loadFile][cancel]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("gen3_200.csv")));
+    REQUIRE(map.rowCount() == 200);
+
+    const std::atomic<bool> cancelRequested{true};
+    REQUIRE_FALSE(map.loadFile(testDataPath("gen3_200.csv"), true, &cancelRequested));
+    REQUIRE(map.rowCount() == 0);
+    REQUIRE(map.columnCount() == 0);
+    REQUIRE(map.columnNames().empty());
 }
 
 // data/empty.csv is a header-only file (the small.csv header with no data rows), not a
