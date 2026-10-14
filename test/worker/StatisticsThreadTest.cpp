@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 
 #include "core/Preference.h"
 #include "helper/LoadHelper.h"
@@ -61,7 +62,27 @@ TEST_CASE("StatisticsThread numeric column", "[StatisticsThread]") {
     REQUIRE(result->min == 25);
     REQUIRE(result->max == 58);
     REQUIRE(result->sum == 58 + 57 + 25);
+    REQUIRE_THAT(result->mean, Catch::Matchers::WithinAbs((58 + 57 + 25) / 3.0, 1e-9));
+    REQUIRE(result->median == 57);
     REQUIRE(result->naCount == 0);
+}
+
+TEST_CASE("StatisticsThread killed before start reports nothing", "[StatisticsThread]") {
+    DataFramePtr df = loadTestCsv("small.csv", smallFileMetadata());
+
+    StatisticsThread thread(df, 1);
+    QObject context;
+    NumericStatisticsPtr result;
+    QObject::connect(
+        &thread, QOverload<const NumericStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+
+    thread.kill();
+    thread.start();
+    thread.wait();
+
+    // the calculation checks for cancellation after the first row, so complete() is never emitted
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
@@ -104,6 +125,28 @@ TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
     REQUIRE(vectorContains<std::string>(result->labels, "vanilla"));
     REQUIRE(vectorContains<std::string>(result->labels, "chocolate"));
     REQUIRE(result->naCount == 0);
+}
+
+TEST_CASE("StatisticsThread - category column with NA cells", "[StatisticsThread]") {
+    DataFramePtr df = loadTestCsv("category_na.csv", categoryFileMetadata());
+
+    StatisticsThread thread(df, 0);  // strawberry, NA, vanilla, strawberry, NA
+    QObject context;
+    CategoryStatisticsPtr result;
+    QObject::connect(
+        &thread, QOverload<const CategoryStatisticsPtr&>::of(&StatisticsThread::complete), &context,
+        [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+
+    thread.start();
+    thread.wait();
+    REQUIRE(result != nullptr);
+    REQUIRE(result->n == 5);
+    REQUIRE(result->naCount == 2);
+    // NA is counted, not reported as a category label
+    REQUIRE(result->labels.size() == 2);
+    REQUIRE(vectorContains<std::string>(result->labels, "strawberry"));
+    REQUIRE(vectorContains<std::string>(result->labels, "vanilla"));
+    REQUIRE(!vectorContains<std::string>(result->labels, "NA"));
 }
 
 static DateStatisticsPtr runDateStatistics(const DataFramePtr& df, size64 column) {

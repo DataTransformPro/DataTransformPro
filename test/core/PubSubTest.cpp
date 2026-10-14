@@ -63,6 +63,8 @@ TEST_CASE("class method subscriber", "[PubSub]") {
 
     REQUIRE(sub.textMessagesReceived == 1);
     REQUIRE(sub.numberMessagesReceived == 1);
+    REQUIRE(sub.lastText == "hello");
+    REQUIRE(sub.lastNumber == 42);
 }
 
 TEST_CASE("unsubscribeAll removes a subscriber from every message id", "[PubSub]") {

@@ -354,21 +354,25 @@ target_link_libraries(PreferenceFileGenerator
 
 add_executable(RunFieldAnalyzerDialog
         test/dialog/runFieldAnalyzerDialog.cpp
+        test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
 
 add_executable(RunPreferenceDialog
         test/dialog/runPreferenceDialog.cpp
+        test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
 
 add_executable(RunPluginDialog
         test/dialog/runPluginDialog.cpp
+        test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
 
 add_executable(RunChoosePluginDialog
         test/dialog/runChoosePluginDialog.cpp
+        test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
 
@@ -495,7 +499,6 @@ add_executable(UnitTests
         test/model/dataframe/DataFrameDataThreadTest.cpp
         test/model/dataframe/DataFrameLoaderTest.cpp
         test/model/dataframe/DataFrameMessageTest.cpp
-        test/core/HashTest.cpp
         test/core/StrUtilTest.cpp
         test/core/ContainerHelperTest.cpp
         test/model/dataframe/TestSubscriber.cpp

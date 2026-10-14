@@ -17,12 +17,14 @@ void ClassSubscriber::handleMessage(Message& msg) {
     }
 }
 
-void ClassSubscriber::processText(const TextMessage&) {
+void ClassSubscriber::processText(const TextMessage& m) {
     textMessagesReceived++;
+    lastText = m.data();
 }
 
-void ClassSubscriber::processNumber(const NumberMessage&) {
+void ClassSubscriber::processNumber(const NumberMessage& m) {
     numberMessagesReceived++;
+    lastNumber = m.data();
 }
 
 }  // namespace dtp

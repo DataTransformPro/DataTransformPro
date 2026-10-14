@@ -11,14 +11,13 @@
 namespace dtp::sample {
 
 // Dummy KDE plugin with a secondary WidgetPluginInterface, mirroring the real kernel density
-// plugin's shape. Plot calls are no-ops apart from counting the points received.
+// plugin's shape. Plot calls are no-ops.
 class SampleKernelDensityPlugin : public QObject, public api::KernelDensityPluginInterface, public api::WidgetPluginInterface {
     Q_OBJECT
     Q_INTERFACES(api::PluginInterface api::WidgetPluginInterface api::KernelDensityPluginInterface)
     Q_PLUGIN_METADATA(IID DTP_PLUGIN_INTERFACE("org.epistatic.KernelDensityPluginInterface") FILE "SamplePlugin.json")
 
     std::vector<QPointer<QWidget>> _widgets;
-    qsizetype _pointCount = 0;
 
    public:
     SampleKernelDensityPlugin() = default;

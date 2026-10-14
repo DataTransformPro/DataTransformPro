@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
+#include <type_traits>
 
 #include "qt/model/QtLoadException.h"
 
@@ -28,6 +29,7 @@ TEST_CASE("QtLoadException - is a std::runtime_error", "[QtLoadException]") {
     std::runtime_error cause("cause");
     QtLoadException ex("msg", cause);
 
-    const std::exception& base = ex;
+    STATIC_REQUIRE(std::is_base_of_v<std::runtime_error, QtLoadException>);
+    const std::runtime_error& base = ex;
     REQUIRE(std::string(base.what()).find("msg") != std::string::npos);
 }

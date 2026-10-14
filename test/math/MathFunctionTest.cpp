@@ -1,13 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 #include "catch2/matchers/catch_matchers.hpp"
-#include <QtTest/qtestcase.h>
 
 #include "catch2/matchers/catch_matchers_floating_point.hpp"
 #include "math/Math.h"
 
 using namespace dtp;
 
-static double MARGIN = 0.000001;
+constexpr double MARGIN = 1e-6;
 
 TEST_CASE("roundTo 1 - no decimal places", "[roundTo]") {
     double result = roundTo(1.23456789, 1);

@@ -1,8 +1,8 @@
 #include <qapplication.h>
-#include <qfile.h>
-#include "../../src/qt/ChoosePluginDialog.h"
-#include "../../src/plugin/PluginLibrary.h"
-#include "../../src/system/CrashHelper.h"
+#include "qt/ChoosePluginDialog.h"
+#include "plugin/PluginLibrary.h"
+#include "system/CrashHelper.h"
+#include "DialogRunnerHelper.h"
 
 #include <iostream>
 
@@ -13,13 +13,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    QFile styleSheetFile(":/image/dark.qss");
-    if (styleSheetFile.open(QFile::ReadOnly | QFile::Text)) {
-        app.setStyleSheet(QLatin1String(styleSheetFile.readAll()));
-        styleSheetFile.close();
-    } else {
-        std::cerr << "Failed to load stylesheet" << std::endl;
-    }
+    loadStyleSheet(app, ":/image/dark.qss");
 
     // offers the report plugins from test/samplePlugins; --installed uses the real plugins/ dir instead
     const bool installed = app.arguments().contains("--installed");

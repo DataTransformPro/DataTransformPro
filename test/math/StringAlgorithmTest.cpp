@@ -1,19 +1,23 @@
 #include "math/StringAlgorithm.h"
 
-#include <QtTest/qtestcase.h>
-
 #include <catch2/catch_test_macros.hpp>
 
 #include <list>
 
 using namespace dtp;
 
+namespace {
+void processAll(StringAlgorithm& algo, const std::list<std::string>& values) {
+    for (const auto& v : values) algo.process(v);
+}
+}  // namespace
+
 TEST_CASE("string algo basic", "[StringAlgorithm]") {
     StringAlgorithm algo;
 
     std::list<std::string> values = {"tom", "adam", ""};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
     algo.calculate();
 
     REQUIRE(algo.shortest() == 0);
@@ -26,7 +30,7 @@ TEST_CASE("string algo empty", "[StringAlgorithm]") {
 
     std::list<std::string> values = {"", "", ""};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
     algo.calculate();
 
     REQUIRE(algo.shortest() == 0);
@@ -39,7 +43,7 @@ TEST_CASE("string algo - no data", "[StringAlgorithm]") {
 
     std::list<std::string> values;
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
     algo.calculate();
 
     REQUIRE(algo.shortest() == 0);
@@ -52,7 +56,7 @@ TEST_CASE("string algo - identical", "[StringAlgorithm]") {
 
     std::list<std::string> values = {"12", "12", "12"};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
     algo.calculate();
 
     REQUIRE(algo.shortest() == 2);
@@ -65,7 +69,7 @@ TEST_CASE("string algo - basic commonValues", "[StringAlgorithm]") {
 
     std::list<std::string> values = {"cat", "cat", "cat", "dog"};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
     algo.calculate();
 
     auto common = algo.commonValues();
@@ -83,7 +87,7 @@ TEST_CASE("string algo - top 3 commonest values", "[StringAlgorithm]") {
 
     std::list<std::string> values = {"cat", "cat", "cat", "cat", "cat", "dog", "dog", "dog", "bee", "bee", "wasp", "seal", "chicken"};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
 
     algo.calculate();
 
@@ -104,7 +108,7 @@ TEST_CASE("string algo - all same commonest values", "[StringAlgorithm]") {
 
     std::list<std::string> values = {"cat", "dog", "bee", "wasp", "seal"};
 
-    for (auto v : values) algo.process(v);
+    processAll(algo, values);
 
     algo.calculate();
 

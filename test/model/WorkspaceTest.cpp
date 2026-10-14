@@ -140,7 +140,7 @@ TEST_CASE("save and restore workspace", "[Workspace]") {
     std::filesystem::path output = wk.save(tempDir);
 
     // Ensure cleanup happens even if assertions fail or exceptions are thrown
-    ScopedFileCleanup cleanup = {output.string()};
+    const ScopedFileCleanup cleanup{output};
 
     // NOW LOAD
     DataFramePtr posFrame = loaderPos.dataFrame();
@@ -224,7 +224,7 @@ TEST_CASE("Workspace::load skips a dataframe whose file failed to load", "[Works
     std::filesystem::path output = wk.save(tempDir);
 
     // Ensure cleanup happens even if assertions fail or exceptions are thrown
-    ScopedFileCleanup cleanup = {output.string()};
+    const ScopedFileCleanup cleanup{output};
 
     WorkspacePtr wk2 = Workspace::load(output, prefs);
 
@@ -245,7 +245,7 @@ TEST_CASE("Workspace can reopen a file after a failed load", "[Workspace]") {
     const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
     const std::filesystem::path path = tempDir / "reopen_after_failed_load.csv";
     std::filesystem::remove(path);
-    ScopedFileCleanup cleanup = {path.string()};
+    const ScopedFileCleanup cleanup{path};
 
     InputConversionPtr conversion = std::make_shared<InputConversion>();
     auto prefs = standardPreferences();
@@ -334,7 +334,7 @@ TEST_CASE("save and restore workspace reports", "[Workspace]") {
     wk.addReport(createReport("r-2", "second report"));
 
     std::filesystem::path output = wk.save(tempDir);
-    ScopedFileCleanup cleanup = {output.string()};
+    const ScopedFileCleanup cleanup{output};
 
     WorkspacePtr wk2 = Workspace::load(output, prefs);
 
@@ -359,7 +359,7 @@ TEST_CASE("workspace preference overrides persist and win over later global edit
         std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ";", std::vector<std::string>{"data"}, UserPreferenceType::String));
 
     std::filesystem::path output = wk.save(tempDir);
-    ScopedFileCleanup cleanup = {output.string()};
+    const ScopedFileCleanup cleanup{output};
 
     WorkspacePtr wk2 = Workspace::load(output, global);
     // only the override is stored - globals are not copied into the workspace layer

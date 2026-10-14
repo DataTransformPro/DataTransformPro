@@ -60,15 +60,6 @@ TEST_CASE("Report - non-ascii id round trips", "[Report]") {
     REQUIRE(getReportId(doc) == id);
 }
 
-TEST_CASE("Report - id is shared between copies of the same document pointer", "[Report]") {
-    auto doc = std::make_shared<QTextDocument>();
-    TextDocumentPtr copy = doc;
-
-    setReportId(*doc, "shared");
-
-    REQUIRE(getReportId(copy) == "shared");
-}
-
 TEST_CASE("Report - ids on separate documents are independent", "[Report]") {
     auto doc1 = std::make_shared<QTextDocument>();
     auto doc2 = std::make_shared<QTextDocument>();

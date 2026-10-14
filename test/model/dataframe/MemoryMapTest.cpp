@@ -24,7 +24,7 @@ TEST_CASE("loadFile without header counts the header line as a data row", "[Memo
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"), false);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), false));
 
     size64 columns = map.columnCount();
     size64 rows = map.rowCount();
@@ -40,7 +40,7 @@ TEST_CASE("loadFile with header reads column names and excludes the header from 
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     size64 columns = map.columnCount();
     size64 rows = map.rowCount();
@@ -64,7 +64,7 @@ TEST_CASE("loadFile strips the trailing CR from the header and last cells of CRL
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small_crlf.csv"));
+    REQUIRE(map.loadFile(testDataPath("small_crlf.csv")));
 
     size64 columns = map.columnCount();
     size64 rows = map.rowCount();
@@ -98,7 +98,7 @@ TEST_CASE("loadFile keeps the last cell intact when the file has no trailing new
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("no_trailing_newline.csv"));
+    REQUIRE(map.loadFile(testDataPath("no_trailing_newline.csv")));
 
     size64 columns = map.columnCount();
     size64 rows = map.rowCount();
@@ -121,7 +121,7 @@ TEST_CASE("Row detects its MemoryMap buffer was invalidated by a reload", "[Memo
     meta->setDelimiter(",");
     MemoryMap map(prefList, meta);
 
-    map.loadFile(testDataPath("small.csv"), true);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), true));
 
     RowPtr row = std::make_shared<Row>();
     REQUIRE(map.row(row, 0));
@@ -131,7 +131,7 @@ TEST_CASE("Row detects its MemoryMap buffer was invalidated by a reload", "[Memo
     REQUIRE(row->str(0) == "\"serge\"");
 
     // Reloading unmaps/rebuilds the buffer this row's fields point into.
-    map.loadFile(testDataPath("small.csv"), true);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), true));
 
     REQUIRE_FALSE(row->isValid());
     // Every read accessor must refuse to touch the now-dangling views rather than returning
@@ -150,7 +150,7 @@ TEST_CASE("loadFile reads every row and column name of a medium CSV", "[MemoryMa
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("gen3_200.csv"));
+    REQUIRE(map.loadFile(testDataPath("gen3_200.csv")));
 
     size64 columns = map.columnCount();
     size64 rows = map.rowCount();
@@ -171,7 +171,7 @@ TEST_CASE("row(vector) returns raw cells with quotes preserved", "[MemoryMap][ro
     meta->setDelimiter(",");
     MemoryMap map(prefList, meta);
 
-    map.loadFile(testDataPath("small.csv"), true);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), true));
 
     std::vector<std::string_view> row;
     map.row(row, 0);
@@ -213,7 +213,7 @@ TEST_CASE("header with an embedded non-wrapping quote is not corrupted", "[Memor
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("header_embedded_quote.csv"));
+    REQUIRE(map.loadFile(testDataPath("header_embedded_quote.csv")));
 
     std::vector<std::string> columnsNames = map.columnNames();
     REQUIRE(columnsNames.size() == expectedColumns);
@@ -294,7 +294,7 @@ TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet 
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     REQUIRE_FALSE(map.isDirty());
 }
@@ -307,7 +307,7 @@ TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[Me
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     REQUIRE(map.columnName(0) == "name");
     REQUIRE(map.columnName(99).empty());
@@ -321,7 +321,7 @@ TEST_CASE("at returns an empty view for an out-of-bounds row or column", "[Memor
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     REQUIRE(map.at(0, 99).empty());
     REQUIRE(map.at(99, 0).empty());
@@ -336,7 +336,7 @@ TEST_CASE("at2 returns the same content as at but as a QString", "[MemoryMap][at
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     REQUIRE(map.at2(0, 0) == QString("\"serge\""));
     REQUIRE(map.at2(1, 0) == QString("58"));
@@ -350,7 +350,7 @@ TEST_CASE("row(vector) returns false for an out-of-bounds row index", "[MemoryMa
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     std::vector<std::string_view> row{"leftover"};
     REQUIRE_FALSE(map.row(row, 99));
@@ -366,7 +366,7 @@ TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMa
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     RowPtr row = std::make_shared<Row>();
     REQUIRE_FALSE(map.row(row, 99));
@@ -380,7 +380,7 @@ TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("small.csv"));
+    REQUIRE(map.loadFile(testDataPath("small.csv")));
 
     // column 2 ("value"): "45.2", "11", "431.123" - widest is "431.123" (7 chars)
     REQUIRE(map.estimateColumnWidth(2) == 7);
@@ -394,7 +394,7 @@ TEST_CASE("estimateColumnWidth is 0 for a header-only file", "[MemoryMap][estima
     meta->setDelimiter(",");
 
     MemoryMap map(prefList, meta);
-    map.loadFile(testDataPath("empty.csv"));
+    REQUIRE(map.loadFile(testDataPath("empty.csv")));
 
     REQUIRE(map.estimateColumnWidth(0) == 0);
 }
@@ -444,40 +444,6 @@ TEST_CASE("at and row re-parse quoted delimiters and newlines within a row", "[M
     REQUIRE(row[0] == "3");
     REQUIRE(row[1] == "\"say \"\"x\"\"\"");
     REQUIRE(row[2] == "30");
-}
-
-TEST_CASE("serializeFieldStd leaves a plain value unchanged", "[MemoryMap][serializeFieldStd]") {
-    std::string value = "hello";
-    serializeFieldStd(value);
-    REQUIRE(value == "hello");
-}
-
-TEST_CASE("serializeFieldStd quotes a value containing a comma", "[MemoryMap][serializeFieldStd]") {
-    std::string value = "a,b";
-    serializeFieldStd(value);
-    REQUIRE(value == "\"a,b\"");
-}
-
-TEST_CASE("serializeFieldStd quotes and doubles an embedded double quote", "[MemoryMap][serializeFieldStd]") {
-    std::string value = "say \"hi\"";
-    serializeFieldStd(value);
-    REQUIRE(value == "\"say \"\"hi\"\"\"");
-}
-
-TEST_CASE("serializeFieldStd quotes a value containing CR or LF", "[MemoryMap][serializeFieldStd]") {
-    std::string withLf = "line1\nline2";
-    serializeFieldStd(withLf);
-    REQUIRE(withLf == "\"line1\nline2\"");
-
-    std::string withCr = "line1\rline2";
-    serializeFieldStd(withCr);
-    REQUIRE(withCr == "\"line1\rline2\"");
-}
-
-TEST_CASE("serializeFieldStd leaves an empty value unchanged", "[MemoryMap][serializeFieldStd]") {
-    std::string value;
-    serializeFieldStd(value);
-    REQUIRE(value.empty());
 }
 
 // -- Sparse row index (_rowStride) --

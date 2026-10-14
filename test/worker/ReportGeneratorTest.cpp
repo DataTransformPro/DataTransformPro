@@ -7,6 +7,7 @@
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
 #include "helper/SamplePluginHelper.h"
+#include "helper/ScopedFileCleanup.h"
 #include "model/dataframe/ColumnStatistics.h"
 #include "worker/ReportGenerator.h"
 
@@ -53,8 +54,10 @@ TEST_CASE("ReportGenerator run appends a line per column", "[ReportGenerator]") 
 
 TEST_CASE("ReportGenerator run reports oldest and newest dates", "[ReportGenerator]") {
     const std::filesystem::path path = std::filesystem::path("temp") / "report_generator_dates.csv";
+    const ScopedFileCleanup cleanup{path};
     {
         std::ofstream out(path);
+        REQUIRE(out);
         out << "when\n2024-01-05\nNA\n2023-06-01T10:00:00\nnot a date\n2025-12-31\n";
     }
 

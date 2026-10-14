@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <filesystem>
 #include <QTabWidget>
 
 #include "controller/FileController.h"
@@ -8,6 +9,7 @@
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
 #include "helper/PreferenceHelper.h"
+#include "io/Directory.h"
 #include "model/FileGroup.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -18,12 +20,16 @@ using namespace dtp;
 
 namespace {
 
-// counts every message of a given typeID that passes through PubSub while subscribed
+// counts every message of a given typeID that passes through PubSub while subscribed.
+// clearStale drops any subscribers already registered for the id first, as SubscriptionGuard
+// does - needed for RenamedWorkspaceMessage, whose id (RENAME_WORKSPACE_MESSAGE == 2) is shared
+// with PubSubTest's NUMBER_ID, so a stale subscriber left by another test would also be called.
 class CountingSubscriber : public ISubscriber {
     MessageId _id;
 
    public:
-    explicit CountingSubscriber(MessageId id) : _id(id) {
+    explicit CountingSubscriber(MessageId id, bool clearStale = false) : _id(id) {
+        if (clearStale) PubSub::instance()->clearSubscribers(_id);
         PubSub::instance()->subscribe(_id, this);
     }
 
@@ -153,21 +159,36 @@ TEST_CASE("FileController - removeWorkspace is a no-op once the workspace is alr
 
 TEST_CASE("FileController - selectDataFrame does nothing when no UI tree is set", "[FileController]") {
     FileController controller;
+    const WorkspacePtr before = controller.workspace();
 
-    REQUIRE_NOTHROW(controller.selectDataFrame("does-not-matter"));
+    controller.selectDataFrame("does-not-matter");
+
+    REQUIRE(controller.workspace() == before);
 }
 
 TEST_CASE("FileController - saveWorkspace does nothing when no UI tab container is set", "[FileController]") {
     FileController controller;
+    std::filesystem::path workspacePath(homeDirectory());
+    workspacePath /= DIR_DTP;
+    workspacePath /= DIR_WORKSPACE;
+    workspacePath /= controller.workspace()->id();
+    workspacePath += CONFIG_FILE_EXTENSION;
 
-    REQUIRE_NOTHROW(controller.saveWorkspace());
+    controller.saveWorkspace();
+
+    REQUIRE_FALSE(std::filesystem::exists(workspacePath));
 }
 
 TEST_CASE("FileController - DataFramePrepareDeleteMessage is a no-op without a tab container", "[FileController]") {
     FileController controller;
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    controller.workspace()->addDataFrame(df);
 
-    DataFramePrepareDeleteMessage msg("some-id");
-    REQUIRE_NOTHROW(PubSub::instance()->publish(msg));
+    DataFramePrepareDeleteMessage msg(df->id());
+    PubSub::instance()->publish(msg);
+
+    // only the UI is torn down on prepare-delete - the dataframe itself stays in the workspace
+    REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
 TEST_CASE("FileController - DataFrameLoadedMessage without a tab container skips UI creation", "[FileController]") {
@@ -175,17 +196,27 @@ TEST_CASE("FileController - DataFrameLoadedMessage without a tab container skips
     DataFramePtr df = loadSmallCsv();
 
     DataFrameLoadedMessage msg(df);
-    REQUIRE_NOTHROW(PubSub::instance()->publish(msg));
+    PubSub::instance()->publish(msg);
+
+    // the workspace's own subscription still adds the dataframe
+    REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
 TEST_CASE("FileController - LoadNewDataFrameMessage and DataFrameDeletedMessage are no-ops", "[FileController]") {
     FileController controller;
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    controller.workspace()->addDataFrame(df);
+    const WorkspacePtr before = controller.workspace();
 
     LoadNewDataFrameMessage loadMsg;
-    REQUIRE_NOTHROW(PubSub::instance()->publish(loadMsg));
+    PubSub::instance()->publish(loadMsg);
 
-    DataFrameDeletedMessage deletedMsg("some-id");
-    REQUIRE_NOTHROW(PubSub::instance()->publish(deletedMsg));
+    DataFrameDeletedMessage deletedMsg(df->id());
+    PubSub::instance()->publish(deletedMsg);
+
+    REQUIRE(controller.workspace() == before);
+    REQUIRE(controller.workspace()->allDataFrames()->size() == 1);
+    REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
 TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from the workspace, the Files node and any groups", "[FileController]") {
@@ -222,10 +253,7 @@ TEST_CASE("FileController - workspaceRenameCommitted renames the workspace and p
     controller.initializeUI(&tree, &tab);
     controller.workspace()->rename("Old Name");
     tree.setWorkspace(controller.workspace());
-    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
-    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
-    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
-    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID, true);
 
     tree.renameWorkspace();
     tree.rootItem()->setText(0, "New Name");  // fires itemChanged -> workspaceRenameCommitted
@@ -242,10 +270,7 @@ TEST_CASE("FileController - an empty workspace name is rejected and the tree tex
     controller.initializeUI(&tree, &tab);
     controller.workspace()->rename("Keep Me");
     tree.setWorkspace(controller.workspace());
-    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
-    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
-    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
-    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID, true);
 
     emit tree.workspaceRenameCommitted("");
 
@@ -257,10 +282,7 @@ TEST_CASE("FileController - an empty workspace name is rejected and the tree tex
 TEST_CASE("FileController - renaming the workspace to the same name publishes nothing", "[FileController]") {
     FileController controller;
     controller.workspace()->rename("Same");
-    // RENAME_WORKSPACE_MESSAGE (2) shares its id with PubSubTest's NUMBER_ID, whose stack subscriber is
-    // never unsubscribed - clear stale entries first, as SubscriptionGuard does
-    PubSub::instance()->clearSubscribers(RenamedWorkspaceMessage::typeID);
-    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID);
+    CountingSubscriber renamed(RenamedWorkspaceMessage::typeID, true);
 
     controller.renameWorkspace("Same");
 

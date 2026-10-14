@@ -3,8 +3,8 @@
 
 namespace dtp {
 
-static std::vector<std::string> dataDomains = {"load", "field"};
-static std::vector<std::string> dateDomains = {"date", "format"};
+static const std::vector<std::string> dataDomains = {"load", "field"};
+static const std::vector<std::string> dateDomains = {"date", "format"};
 
 namespace {
 UserPreferencePtr makeDateFormatPref(const std::string& label, const std::string& fmt) {

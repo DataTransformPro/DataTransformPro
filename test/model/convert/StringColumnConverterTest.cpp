@@ -3,6 +3,7 @@
 #include "catch2/matchers/catch_matchers.hpp"
 #include <QtTest/qtestcase.h>
 
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/StringColumnConverter.h"
 
 using namespace dtp;
@@ -42,6 +43,7 @@ TEST_CASE("StringColumnConverter - cellType", "[StringColumnConverter]") {
 
 TEST_CASE("save and restore - String Converter", "[StringColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "stringConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     StringColumnConverter converter1("col1", 3);
@@ -58,6 +60,4 @@ TEST_CASE("save and restore - String Converter", "[StringColumnConverter]") {
 
     REQUIRE(converter1.columnIndex() == converter2->columnIndex());
     REQUIRE(converter1.columnName() == converter2->columnName());
-
-    std::filesystem::remove(FILE);
 }

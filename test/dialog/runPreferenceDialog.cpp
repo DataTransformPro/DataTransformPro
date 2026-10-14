@@ -1,22 +1,17 @@
 #include <iostream>
 #include <qapplication.h>
-#include "../../src/app/DataTransformPro.h"
-#include "../../src/qt/PreferenceDialog.h"
-#include "../../src/system/CrashHelper.h"
+#include "app/DataTransformPro.h"
+#include "qt/PreferenceDialog.h"
+#include "system/CrashHelper.h"
+#include "DialogRunnerHelper.h"
 
 using namespace dtp;
 
 int main(int argc, char* argv[]) {
     installCrashHandler();
-    std::shared_ptr<QApplication> app = std::make_shared<QApplication>(argc, argv);
+    QApplication app(argc, argv);
 
-    QFile styleSheetFile(":/image/dtp.qss");
-    if (styleSheetFile.open(QFile::ReadOnly | QFile::Text)) {
-        app->setStyleSheet(QLatin1String(styleSheetFile.readAll()));
-        styleSheetFile.close();
-    } else {
-        std::cerr << "Failed to load stylesheet" << std::endl;
-    }
+    loadStyleSheet(app, ":/image/dtp.qss");
 
     const UserPreferenceListPtr list = std::make_shared<UserPreferenceList>();
     list->load(std::filesystem::path(REPO_DIR) / ".DataTransformPro" / "preference.json");

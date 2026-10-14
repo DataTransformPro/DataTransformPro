@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iomanip>
 
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/NAColumnConverter.h"
 
 using namespace dtp;
@@ -24,6 +25,7 @@ TEST_CASE("NAColumnConverter - stores column name and index", "[NAColumnConverte
 
 TEST_CASE("save and restore - NA Converter", "[NAColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "naConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     NAColumnConverter converter1("col1", 2);
@@ -42,8 +44,6 @@ TEST_CASE("save and restore - NA Converter", "[NAColumnConverter]") {
     REQUIRE(converter1.columnIndex() == converter2->columnIndex());
     REQUIRE(converter1.columnName() == converter2->columnName());
     REQUIRE(converter2->cellType() == NAColumn);
-
-    std::filesystem::remove(FILE);
 }
 
 TEST_CASE("save writes the NA converter type tag", "[NAColumnConverter]") {

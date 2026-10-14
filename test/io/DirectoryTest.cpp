@@ -2,8 +2,10 @@
 #include <iostream>
 #include <catch2/catch_test_macros.hpp>
 #include "io/Directory.h"
+#ifndef DTP_WINDOWS
 #include <pwd.h>
 #include <unistd.h>
+#endif
 
 using namespace dtp;
 
@@ -74,6 +76,7 @@ TEST_CASE("homeDirectory matches HOME env var when set", "[homeDirectory]") {
     REQUIRE(homeDirectory() == std::string(home));
 }
 
+#ifndef DTP_WINDOWS
 TEST_CASE("homeDirectory falls back to passwd entry when HOME unset", "[homeDirectory]") {
     const char* originalHome = getenv("HOME");
     REQUIRE(originalHome != nullptr);
@@ -87,6 +90,7 @@ TEST_CASE("homeDirectory falls back to passwd entry when HOME unset", "[homeDire
     REQUIRE(pwd != nullptr);
     REQUIRE(fallback == std::string(pwd->pw_dir));
 }
+#endif
 
 TEST_CASE("LOG_FILE is stable and under a log directory", "[Directory]") {
     const std::string& path1 = LOG_FILE();

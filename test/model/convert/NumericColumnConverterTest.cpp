@@ -2,6 +2,7 @@
 #include "catch2/matchers/catch_matchers.hpp"
 #include <QtTest/qtestcase.h>
 #include <fstream>
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/IntegerColumnConverter.h"
 #include "model/convert/RealColumnConverter.h"
 
@@ -171,6 +172,7 @@ TEST_CASE("Integer - cellType reflects last transform", "[IntegerColumnConverter
 
 TEST_CASE("save and restore - Int Converter", "[IntegerColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "intConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     IntegerColumnConverter converter1("col1", 0);
@@ -188,8 +190,6 @@ TEST_CASE("save and restore - Int Converter", "[IntegerColumnConverter]") {
 
     REQUIRE(converter1.columnIndex() == converter2->columnIndex());
     REQUIRE(converter1.columnName() == converter2->columnName());
-
-    std::filesystem::remove(FILE);
 }
 
 TEST_CASE("NA Real", "[RealColumnConverter]") {
@@ -222,6 +222,7 @@ TEST_CASE("Real - out of range values are NA", "[RealColumnConverter]") {
 
 TEST_CASE("save and restore - Real Converter", "[RealColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "realConverter.json";
+    const ScopedFileCleanup cleanup{FILE};
     nlohmann::ordered_json obj;
 
     RealColumnConverter converter1("col1", 0);
@@ -239,8 +240,6 @@ TEST_CASE("save and restore - Real Converter", "[RealColumnConverter]") {
 
     REQUIRE(converter1.columnIndex() == converter2->columnIndex());
     REQUIRE(converter1.columnName() == converter2->columnName());
-
-    std::filesystem::remove(FILE);
 }
 
 TEST_CASE("Real - leading plus sign is valid in both overloads, a second sign is not", "[RealColumnConverter]") {

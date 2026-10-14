@@ -38,7 +38,6 @@ void SampleKernelDensityPlugin::setTitle(const QString&) {
 }
 
 void SampleKernelDensityPlugin::clearPlot() {
-    _pointCount = 0;
 }
 
 void SampleKernelDensityPlugin::setPen(const QColor&) {
@@ -50,8 +49,7 @@ void SampleKernelDensityPlugin::setBrush(const QColor&) {
 void SampleKernelDensityPlugin::setAxisPen(const QColor&) {
 }
 
-void SampleKernelDensityPlugin::addData(const QVector<api::DensityPoint>& data) {
-    _pointCount += data.size();
+void SampleKernelDensityPlugin::addData(const QVector<api::DensityPoint>&) {
 }
 
 QWidget* SampleKernelDensityPlugin::createWidget() {

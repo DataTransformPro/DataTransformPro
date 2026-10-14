@@ -3,7 +3,6 @@
 #include <filesystem>
 
 #include "qt/model/MemoryMapModel.h"
-#include "catch2/matchers/catch_matchers.hpp"
 #include "helper/PreferenceHelper.h"
 
 using namespace dtp;
@@ -12,7 +11,7 @@ static QString testDataPath(const char* name) {
     return QString::fromStdString((std::filesystem::path(REPO_DIR) / "data" / name).string());
 }
 
-TEST_CASE("small CSV - ignore it has header", "[IndexedCsvModel]") {
+TEST_CASE("small CSV - ignore it has header", "[MemoryMapModel]") {
     auto prefs = standardPreferences();
 
     size32 expectedColumns = 3;
@@ -21,7 +20,7 @@ TEST_CASE("small CSV - ignore it has header", "[IndexedCsvModel]") {
     MemoryMapPtr map = std::make_shared<MemoryMap>(prefs, meta);
 
     MemoryMapModel model(map);
-    model.loadFile(testDataPath("small.csv"), false);
+    REQUIRE(model.loadFile(testDataPath("small.csv"), false));
 
     size64 columns = model.columnCount();
     size64 rows = model.rowCount();
@@ -29,7 +28,7 @@ TEST_CASE("small CSV - ignore it has header", "[IndexedCsvModel]") {
     REQUIRE(rows == 4);
 }
 
-TEST_CASE("small CSV - process header", "[IndexedCsvModel]") {
+TEST_CASE("small CSV - process header", "[MemoryMapModel]") {
     auto prefs = standardPreferences();
 
     size32 expectedColumns = 3;
@@ -38,7 +37,7 @@ TEST_CASE("small CSV - process header", "[IndexedCsvModel]") {
     MemoryMapPtr map = std::make_shared<MemoryMap>(prefs, meta);
 
     MemoryMapModel model(map);
-    model.loadFile(testDataPath("small.csv"));
+    REQUIRE(model.loadFile(testDataPath("small.csv")));
 
     size64 columns = model.columnCount();
     size64 rows = model.rowCount();
@@ -57,7 +56,7 @@ TEST_CASE("small CSV - process header", "[IndexedCsvModel]") {
 // MemoryMap::at2(colIdx, rowIdx) - uses a non-square (4 rows x 2 columns) fixture so a
 // swapped index either returns the wrong cell's value or, once one axis runs out of range,
 // an out-of-bounds empty string, rather than accidentally reading a valid-but-wrong cell.
-TEST_CASE("data() returns the cell at (row, column), not (column, row)", "[IndexedCsvModel]") {
+TEST_CASE("data() returns the cell at (row, column), not (column, row)", "[MemoryMapModel]") {
     auto prefs = standardPreferences();
 
     size32 expectedColumns = 2;
@@ -66,7 +65,7 @@ TEST_CASE("data() returns the cell at (row, column), not (column, row)", "[Index
     MemoryMapPtr map = std::make_shared<MemoryMap>(prefs, meta);
 
     MemoryMapModel model(map);
-    model.loadFile(testDataPath("rectangular.csv"));
+    REQUIRE(model.loadFile(testDataPath("rectangular.csv")));
 
     REQUIRE(model.columnCount() == 2);
     REQUIRE(model.rowCount() == 4);

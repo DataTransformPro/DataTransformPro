@@ -1,21 +1,21 @@
-#include <fstream>
-#include <iomanip>
-#include <iostream>
 #include <nlohmann/json.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include "../helper/PreferenceHelper.h"
-#include "../helper/ScopedFileCleanup.h"
 #include "catch2/matchers/catch_matchers.hpp"
-#include "io/Directory.h"
 #include "model/FileGroup.h"
 
 using namespace dtp;
 
+namespace {
+DataFramePtr makeFrame(const std::string& name) {
+    return std::make_shared<DataFrame>(name, standardPreferences());
+}
+}  // namespace
+
 TEST_CASE("add to group", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("serge");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("serge");
     grp.addDataFrame(df);
     REQUIRE(grp.size() == 1);
     grp.removeFrame(df);
@@ -24,8 +24,7 @@ TEST_CASE("add to group", "[FileGroup]") {
 
 TEST_CASE("addDataFrame rejects duplicate id", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("serge");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("serge");
 
     REQUIRE(grp.addDataFrame(df) == true);
     REQUIRE(grp.addDataFrame(df) == false);
@@ -34,8 +33,7 @@ TEST_CASE("addDataFrame rejects duplicate id", "[FileGroup]") {
 
 TEST_CASE("removeFrame by id", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("serge");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("serge");
     grp.addDataFrame(df);
 
     grp.removeFrame(df->id());
@@ -44,8 +42,7 @@ TEST_CASE("removeFrame by id", "[FileGroup]") {
 
 TEST_CASE("removeFrame by id ignores unknown id", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("serge");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("serge");
     grp.addDataFrame(df);
 
     grp.removeFrame(generateId("df"));
@@ -54,8 +51,7 @@ TEST_CASE("removeFrame by id ignores unknown id", "[FileGroup]") {
 
 TEST_CASE("getDataFrameByName finds and misses", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("data1");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("data1");
     grp.addDataFrame(df);
 
     REQUIRE(grp.getDataFrameByName("data1") == df);
@@ -64,8 +60,7 @@ TEST_CASE("getDataFrameByName finds and misses", "[FileGroup]") {
 
 TEST_CASE("getDataFrameById finds and misses", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("data1");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("data1");
     grp.addDataFrame(df);
 
     REQUIRE(grp.getDataFrameById(df->id()) == df);
@@ -74,8 +69,7 @@ TEST_CASE("getDataFrameById finds and misses", "[FileGroup]") {
 
 TEST_CASE("dataFrames exposes added frames in order", "[FileGroup]") {
     FileGroup grp("serge");
-    auto name = std::string("data1");
-    DataFramePtr df = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df = makeFrame("data1");
     grp.addDataFrame(df);
 
     REQUIRE(grp.dataFrames().size() == 1);
@@ -98,8 +92,7 @@ TEST_CASE("id preserved after rename", "[FileGroup]") {
 
 TEST_CASE("persist single group", "[FileGroup]") {
     FileGroup grp1("group1");
-    auto name = std::string("data1");
-    DataFramePtr df1 = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df1 = makeFrame("data1");
     grp1.addDataFrame(df1);
 
     std::unordered_map<Id, DataFramePtr> map;
@@ -107,13 +100,6 @@ TEST_CASE("persist single group", "[FileGroup]") {
 
     nlohmann::ordered_json groupArray = nlohmann::json::array();
     grp1.save(groupArray);
-
-    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "temp" / "group1.json";
-    ScopedFileCleanup cleanup{path};
-
-    std::ofstream out(path.string());
-    out << std::setw(4) << groupArray;
-    out.close();
 
     std::shared_ptr<FileGroup> grp2 = FileGroup::load(groupArray.at(0), map);
     REQUIRE(grp2->id() == grp1.id());
@@ -124,14 +110,11 @@ TEST_CASE("persist single group", "[FileGroup]") {
 
 TEST_CASE("persist 2 groups", "[FileGroup]") {
     FileGroup grp1("group1");
-    auto name = std::string("data1");
-    auto prefs = standardPreferences();
-    DataFramePtr df1 = std::make_shared<DataFrame>(name, prefs);
+    DataFramePtr df1 = makeFrame("data1");
     grp1.addDataFrame(df1);
 
     FileGroup grp2("group2");
-    auto name2 = std::string("data2");
-    DataFramePtr df2 = std::make_shared<DataFrame>(name2, prefs);
+    DataFramePtr df2 = makeFrame("data2");
     grp2.addDataFrame(df2);
 
     std::unordered_map<Id, DataFramePtr> map;
@@ -172,8 +155,7 @@ TEST_CASE("persist empty group", "[FileGroup]") {
 
 TEST_CASE("load skips frame id missing from frameMap", "[FileGroup]") {
     FileGroup grp1("group1");
-    auto name = std::string("data1");
-    DataFramePtr df1 = std::make_shared<DataFrame>(name, standardPreferences());
+    DataFramePtr df1 = makeFrame("data1");
     grp1.addDataFrame(df1);
 
     // frameMap deliberately does not contain df1's id

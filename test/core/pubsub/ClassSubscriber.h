@@ -5,6 +5,8 @@
 #include "core/ISubscriber.h"
 #include "core/Message.h"
 
+#include <string>
+
 namespace dtp {
 
 class ClassSubscriber : public ISubscriber {
@@ -17,6 +19,8 @@ class ClassSubscriber : public ISubscriber {
 
     size_t textMessagesReceived = 0;
     size_t numberMessagesReceived = 0;
+    std::string lastText;
+    int lastNumber = 0;
 
    private:
     void processText(const TextMessage& m);

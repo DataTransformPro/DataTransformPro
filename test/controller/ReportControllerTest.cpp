@@ -51,6 +51,25 @@ void answerChoosePluginDialog(bool accept, bool& okEnabled) {
     });
 }
 
+// a controller wired to a tree, tab container and the sample plugin library, with one dataframe loaded
+struct ReportFixture {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController files;
+    WorkspaceTree tree;
+    QTabWidget tabs;
+    ReportController reports{files};
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+
+    ReportFixture() {
+        reports.initializeUI(&tree, &tabs);
+        // generateReport() requires a plugin library; the sample report plugins stand in for the real ones
+        auto library = std::make_shared<PluginLibrary>(samplePluginPath());
+        REQUIRE(library->load());
+        reports.setPluginLibrary(library);
+        files.workspace()->addDataFrame(df);
+    }
+};
+
 }  // namespace
 
 TEST_CASE("ReportController - initializeUI throws when the tree is null", "[ReportController]") {
@@ -78,19 +97,7 @@ TEST_CASE("ReportController - setPluginLibrary throws when the library is null",
     REQUIRE_THROWS_AS(reports.setPluginLibrary(nullptr), std::invalid_argument);
 }
 
-TEST_CASE("ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    FileController files;
-    WorkspaceTree tree;
-    QTabWidget tabs;
-    ReportController reports(files);
-    reports.initializeUI(&tree, &tabs);
-    // generateReport() requires a plugin library; the sample report plugins stand in for the real ones
-    auto library = std::make_shared<PluginLibrary>(samplePluginPath());
-    REQUIRE(library->load());
-    reports.setPluginLibrary(library);
-    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
-    files.workspace()->addDataFrame(df);
+TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController]") {
 
     // choosing a plugin publishes ReportCreatedMessage, which the tree (a subscriber) shows under Reports
     bool okEnabled = false;
@@ -108,18 +115,7 @@ TEST_CASE("ReportController - generateReportRequested handles known and unknown 
     REQUIRE(tree.reportsItem()->childCount() == 1);
 }
 
-TEST_CASE("ReportController - cancelling the plugin dialog publishes no report", "[ReportController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    FileController files;
-    WorkspaceTree tree;
-    QTabWidget tabs;
-    ReportController reports(files);
-    reports.initializeUI(&tree, &tabs);
-    auto library = std::make_shared<PluginLibrary>(samplePluginPath());
-    REQUIRE(library->load());
-    reports.setPluginLibrary(library);
-    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
-    files.workspace()->addDataFrame(df);
+TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog publishes no report", "[ReportController]") {
 
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
@@ -128,18 +124,7 @@ TEST_CASE("ReportController - cancelling the plugin dialog publishes no report",
     REQUIRE(tree.reportsItem()->childCount() == 0);
 }
 
-TEST_CASE("ReportController - two reports for one dataframe get different ids", "[ReportController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    FileController files;
-    WorkspaceTree tree;
-    QTabWidget tabs;
-    ReportController reports(files);
-    reports.initializeUI(&tree, &tabs);
-    auto library = std::make_shared<PluginLibrary>(samplePluginPath());
-    REQUIRE(library->load());
-    reports.setPluginLibrary(library);
-    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
-    files.workspace()->addDataFrame(df);
+TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one dataframe get different ids", "[ReportController]") {
 
     // both reports appear in the tree with the same name (the dataframe's), but are separate documents
     bool okEnabled = false;

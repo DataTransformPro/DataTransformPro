@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <cstring>
 #include "core/StrUtil.h"
 
 using namespace dtp;
@@ -6,13 +7,13 @@ using namespace dtp;
 TEST_CASE("basic str copy", "[Str Util]") {
     char buf[20];
     strutil::charToBuffer(20, "hello", buf);
-    REQUIRE(strcmp("hello", buf) == 0);
+    REQUIRE(std::strcmp("hello", buf) == 0);
 }
 
 TEST_CASE("str copy buffer too small", "[Str Util]") {
     char buf[4];
     strutil::charToBuffer(4, "hello", buf);
-    REQUIRE(strcmp("hel", buf) == 0);
+    REQUIRE(std::strcmp("hel", buf) == 0);
 }
 
 TEST_CASE("str copy multiple", "[Str Util]") {
@@ -20,7 +21,7 @@ TEST_CASE("str copy multiple", "[Str Util]") {
     strutil::charToBuffer(20, "hello", buf);
     strutil::charToBuffer(20, "be", buf);
     strutil::charToBuffer(20, "funnyman", buf);
-    REQUIRE(strcmp("funnyman", buf) == 0);
+    REQUIRE(std::strcmp("funnyman", buf) == 0);
 }
 
 TEST_CASE("isNumber integer", "[Str Util]") {

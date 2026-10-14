@@ -108,9 +108,17 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
     }
 
     SECTION("handle holds the plugin's most-derived interface") {
-        REQUIRE(std::get_if<ReportPluginInterface*>(&findSamplePlugin(library, "Sample Report Beta")->handle) != nullptr);
-        REQUIRE(std::get_if<KernelDensityPluginInterface*>(&findSamplePlugin(library, "Sample Kernel Density")->handle) != nullptr);
-        REQUIRE(std::get_if<WidgetPluginInterface*>(&findSamplePlugin(library, "Sample Widget")->handle) != nullptr);
+        const PluginEntry* beta = findSamplePlugin(library, "Sample Report Beta");
+        REQUIRE(beta != nullptr);
+        REQUIRE(std::get_if<ReportPluginInterface*>(&beta->handle) != nullptr);
+
+        const PluginEntry* kde = findSamplePlugin(library, "Sample Kernel Density");
+        REQUIRE(kde != nullptr);
+        REQUIRE(std::get_if<KernelDensityPluginInterface*>(&kde->handle) != nullptr);
+
+        const PluginEntry* widget = findSamplePlugin(library, "Sample Widget");
+        REQUIRE(widget != nullptr);
+        REQUIRE(std::get_if<WidgetPluginInterface*>(&widget->handle) != nullptr);
     }
 
     SECTION("license states come from each plugin") {

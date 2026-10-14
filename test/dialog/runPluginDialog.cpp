@@ -1,9 +1,9 @@
 
 #include <qapplication.h>
-#include <qfile.h>
-#include "../../src/app/DataTransformPro.h"
-#include "../../src/qt/PluginDialog.h"
-#include "../../src/system/CrashHelper.h"
+#include "app/DataTransformPro.h"
+#include "qt/PluginDialog.h"
+#include "system/CrashHelper.h"
+#include "DialogRunnerHelper.h"
 
 #include <iostream>
 #include <regex>
@@ -26,13 +26,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    QFile styleSheetFile(":/image/dark.qss");
-    if (styleSheetFile.open(QFile::ReadOnly | QFile::Text)) {
-        app.setStyleSheet(QLatin1String(styleSheetFile.readAll()));
-        styleSheetFile.close();
-    } else {
-        std::cerr << "Failed to load stylesheet" << std::endl;
-    }
+    loadStyleSheet(app, ":/image/dark.qss");
 
     // --samples shows the dummy plugins from test/samplePlugins instead of the real ones
     const bool samples = app.arguments().contains("--samples");

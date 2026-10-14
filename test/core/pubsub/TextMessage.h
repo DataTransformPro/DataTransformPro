@@ -12,7 +12,9 @@ class TextMessage : public Message {
    public:
     explicit TextMessage(const std::string& msg);
 
-    ~TextMessage() override;
+    ~TextMessage() override = default;
+
+    const std::string& data() const { return _data; }
 
     constexpr static MessageId typeId = TEXT_ID;
 

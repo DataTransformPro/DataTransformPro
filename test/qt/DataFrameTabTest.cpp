@@ -4,11 +4,13 @@
 #include <utility>
 #include <vector>
 #include <QItemSelectionModel>
+#include <QLayout>
 #include <QSettings>
 #include <QTableView>
 
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
+#include "math/Rand.h"
 #include "model/DefaultTheme.h"
 #include "qt/DataFrameTab.h"
 #include "qt/QtUtil.h"
@@ -38,8 +40,7 @@ struct WiredTab {
 // processModelAdded() must run last - it connects to whatever model is on filterView() at
 // the time it's called, so calling it before filterView()->setModel() wires it to the
 // wrong (placeholder) model and applyRowFilter() is never invoked.
-WiredTab createWiredTab(const std::string& tabName) {
-    DataFramePtr df = loadSmallCsv();
+WiredTab createWiredTab(const std::string& tabName, DataFramePtr df = loadSmallCsv()) {
     auto tab = std::make_unique<DataFrameTab>(tabName);
 
     auto* model = new DataFrameQtModel(df, defaultTheme(), tab.get());
@@ -65,6 +66,45 @@ void fetchAllRows(QAbstractItemModel* model) {
     while (model->canFetchMore(QModelIndex())) {
         model->fetchMore(QModelIndex());
     }
+}
+
+// data/gen3_200.csv: 200 rows - enough that a small viewport can actually scroll, and more than
+// DataFrameTab's MIN_ROWS_IN_DATA (40) so navigateToRandom picks a random row
+DataFramePtr loadGen3Csv() {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
+    meta->setDelimiter(",");
+    meta->setColumnType(0, integerColumn);    // id
+    meta->setColumnType(1, integerColumn);    // counter
+    meta->setColumnType(2, characterColumn);  // name
+    meta->setColumnType(3, characterColumn);  // date
+    meta->setColumnType(4, realColumn);       // rbc
+    meta->setColumnType(5, characterColumn);  // color
+    const std::filesystem::path path = std::filesystem::path(REPO_DIR) / "data" / "gen3_200.csv";
+    DataFrameLoader dfl(path, meta, stripQuotesPref(), std::make_shared<InputConversion>());
+    dfl.spawn(NO_ID);
+
+    waitForLoad(dfl);
+    REQUIRE(!dfl.loadFailed());
+    return dfl.dataFrame();
+}
+
+// a hidden widget's layout never runs, leaving the table with a 0-height viewport that can't
+// scroll - so "show" the tab without putting a window on screen. Also fetches every row, so
+// scrolling isn't capped at the first lazy-load batch.
+WiredTab createScrollableTab() {
+    WiredTab wired = createWiredTab("t", loadGen3Csv());
+    fetchAllRows(wired.tab->tableView()->model());
+    wired.tab->setAttribute(Qt::WA_DontShowOnScreen);
+    wired.tab->resize(800, 300);
+    wired.tab->show();
+    QApplication::processEvents();
+    return wired;
+}
+
+// true if the given view row is (at least partly) inside the table's viewport
+bool rowVisible(const QTableView* view, int row) {
+    const QRect rect = view->visualRect(view->model()->index(row, 0));
+    return rect.isValid() && view->viewport()->rect().intersects(rect);
 }
 
 }  // namespace
@@ -318,25 +358,51 @@ TEST_CASE("DataFrameTab - navigateToMiddle with a filter active is safe whether 
     }
 }
 
-TEST_CASE("DataFrameTab - navigateToRandom does not crash on a wired dataframe", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToRandom scrolls to the randomly chosen row", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    WiredTab wired = createWiredTab("t");
-    fetchAllRows(wired.tab->tableView()->model());
+    WiredTab wired = createScrollableTab();
+    QTableView* view = wired.tab->tableView();
+    const auto rows = static_cast<int>(wired.df->rowCount());
+    REQUIRE(view->model()->rowCount() == rows);
+
+    // navigateToRandom draws from the same thread_local engine, so reseeding replays its choice.
+    // Pick a seed whose row is past the first screen and before the last 40 rows (which jump to
+    // the end instead), so this checks navigateToRandom's own scroll - the engine's output
+    // differs between standard libraries, so a fixed seed can't guarantee that.
+    unsigned seed = 0;
+    int expected = 0;
+    do {
+        seedRandom(++seed);
+        expected = static_cast<int>(randomSize32(static_cast<size32>(rows)));
+    } while (expected < 40 || expected >= rows - 40);
+    seedRandom(seed);
 
     wired.tab->navigateToRandom();
 
-    SUCCEED("must not crash");
+    REQUIRE(view->rowAt(0) > 0);
+    REQUIRE(rowVisible(view, expected));
 }
 
-TEST_CASE("DataFrameTab - navigateUp and navigateDown do not crash on a wired dataframe", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateDown and navigateUp scroll by three rows", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    WiredTab wired = createWiredTab("t");
-    fetchAllRows(wired.tab->tableView()->model());
+    WiredTab wired = createScrollableTab();
+    QTableView* view = wired.tab->tableView();
+    REQUIRE(view->rowAt(0) == 0);
+
+    wired.tab->navigateDown();
+    REQUIRE(view->rowAt(0) == 3);
+
+    wired.tab->navigateDown();
+    REQUIRE(view->rowAt(0) == 6);
 
     wired.tab->navigateUp();
-    wired.tab->navigateDown();
+    REQUIRE(view->rowAt(0) == 3);
 
-    SUCCEED("must not crash");
+    wired.tab->navigateUp();
+    REQUIRE(view->rowAt(0) == 0);
+
+    wired.tab->navigateUp();  // already at the top - stays there
+    REQUIRE(view->rowAt(0) == 0);
 }
 
 TEST_CASE("DataFrameTab - applyQuickFilter (no-arg) filters using filterText's current contents", "[DataFrameTab]") {
@@ -415,7 +481,9 @@ TEST_CASE("DataFrameQtSortModel - sort orders rows the same as the default QSort
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("SortTab");
     QAbstractItemModel* sortModel = wired.tab->tableView()->model();
-    QAbstractItemModel* source = qobject_cast<QSortFilterProxyModel*>(sortModel)->sourceModel();
+    const auto* proxy = qobject_cast<QSortFilterProxyModel*>(sortModel);
+    REQUIRE(proxy != nullptr);
+    QAbstractItemModel* source = proxy->sourceModel();
     fetchAllRows(source);
 
     QSortFilterProxyModel reference;
