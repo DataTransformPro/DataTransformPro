@@ -111,11 +111,12 @@ void ApplicationConfiguration::loadRecentWorkspaces(const nlohmann::json& jsonOb
 }
 
 void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& config, const std::filesystem::path& themeDir) {
+    // built-in default is always available, even if the directory is missing, empty or unreadable
+    ThemePtr theme = defaultTheme();
+    config->_themes.try_emplace(theme->id(), std::move(theme));
     try {
         if (!std::filesystem::exists(themeDir)) {
-            logger->warn("Theme directory [{}] not found. Using default location to load themes.", themeDir.string());
-            ThemePtr theme = defaultTheme();
-            config->_themes.emplace(theme->id(), std::move(theme));
+            logger->warn("Theme directory [{}] not found. Using default theme only.", themeDir.string());
             return;
         }
         for (const auto& entry : fs::directory_iterator(themeDir)) {
@@ -125,9 +126,7 @@ void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& con
             }
         }
     } catch (const std::exception& err) {
-        logger->error("Theme load from [{}] failed : {}. Adding default theme", themeDir.string(), err.what());
-        ThemePtr theme = defaultTheme();
-        config->_themes.emplace(theme->id(), std::move(theme));
+        logger->error("Theme load from [{}] failed : {}", themeDir.string(), err.what());
     }
 }
 
@@ -138,7 +137,8 @@ void ApplicationConfiguration::loadSingleTheme(const ApplicationConfigurationPtr
     bool success = theme->load(themeFile);
     if (success && theme->isValid()) {
         logger->info("Theme [{}] [{}] loaded from {}", theme->id(), theme->name(), themeFile.string());
-        config->_themes.emplace(theme->id(), std::move(theme));
+        // a theme file overrides the built-in theme with the same id
+        config->_themes.insert_or_assign(theme->id(), std::move(theme));
     }
 }
 
@@ -148,7 +148,7 @@ UserPreferenceListPtr ApplicationConfiguration::loadPreferences(const std::files
     prefPath /= PREFERENCE_FILE;
     logger->debug("Loading preferences from [{}]", prefPath.string());
     try {
-        UserPreferenceListPtr prefs = std::make_unique<UserPreferenceList>();
+        UserPreferenceListPtr prefs = std::make_shared<UserPreferenceList>();
         prefs->load(prefPath);
         logger->info("Loaded preferences from [{}]", fullPath.string());
         return prefs;
@@ -172,14 +172,29 @@ void ApplicationConfiguration::save(const std::filesystem::path& conf) {
         }
         jsonObj[WORKSPACES_RECENT] = recentWorkspacesArray;
 
-        // to file
-        std::ofstream out(conf);
-        if (out.is_open()) {
+        // write to a temp file first so a failed/partial write never truncates an existing config file
+        std::filesystem::path tempPath = conf;
+        tempPath += ".tmp";
+        {
+            std::ofstream out(tempPath);
+            if (!out.is_open()) {
+                throw std::runtime_error("Failed to create application configuration file for writing.");
+            }
             out << std::setw(4) << jsonObj;
-        } else {
-            throw std::runtime_error("Failed to create application configuration file for writing.");
+            out.close();
+            if (out.fail()) {
+                std::error_code ignored;
+                std::filesystem::remove(tempPath, ignored);
+                throw std::runtime_error("Failed to write application configuration file.");
+            }
         }
-        out.close();
+
+        std::error_code ec;
+        std::filesystem::rename(tempPath, conf, ec);  // replaces an existing file
+        if (ec) {
+            std::filesystem::remove(tempPath, ec);
+            throw std::runtime_error("Failed to replace application configuration file.");
+        }
 
         // after the config file, so a preference save failure doesn't also lose the config
         savePreferences(conf.parent_path());
