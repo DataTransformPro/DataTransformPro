@@ -35,8 +35,7 @@ class PreferenceDialog : public QDialog {
         QString value;
         bool isCustom = false;
 
-        DisplayValue() {
-        }
+        DisplayValue()  = default;
 
         DisplayValue(const QString& descriptor, const QString& value, bool custom = false);
         ~DisplayValue() = default;
@@ -47,13 +46,9 @@ class PreferenceDialog : public QDialog {
     explicit PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* parent = nullptr);
     ~PreferenceDialog() override;
 
-    UserPreferenceListPtr preferences() const {
-        return _preferenceList;
-    }
+    UserPreferenceListPtr preferences() const;
 
-    const std::vector<UserPreferencePtr>& updatedPreferences() const {
-        return _updatedPreferences;
-    }
+    const std::vector<UserPreferencePtr>& updatedPreferences() const;
 
    public slots:
     void preferenceSelected();

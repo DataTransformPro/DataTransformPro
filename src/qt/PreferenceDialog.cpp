@@ -330,3 +330,13 @@ QString PreferenceDialog::DisplayValue::toString() const {
 }
 
 }  // namespace dtp
+
+UserPreferenceListPtr PreferenceDialog::preferences() const
+{
+    return _preferenceList;
+}
+
+const std::vector<UserPreferencePtr>& PreferenceDialog::updatedPreferences() const
+{
+    return _updatedPreferences;
+}
