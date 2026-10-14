@@ -387,10 +387,11 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
         std::ifstream f(path);
         nlohmann::json tbl = nlohmann::json::parse(f);
 
-        // TODO handle bad or missing values
-        Id id = tbl[WORKSPACE_ID];
-        std::string name = tbl[WORKSPACE_NAME];
-        std::string lastDir = tbl[LAST_DIR];
+        // required keys - at() throws on a missing key rather than inserting null
+        const Id id = tbl.at(WORKSPACE_ID).get<std::string>();
+        const std::string name = tbl.at(WORKSPACE_NAME).get<std::string>();
+        // optional
+        const std::string lastDir = tbl.value(LAST_DIR, std::string());
 
         WorkspacePtr wk = std::make_shared<Workspace>(id, name);
         wk->updateLastDirectory(lastDir);
@@ -410,9 +411,9 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
         }
 
         // Load data frames first
-        nlohmann::json dfArray = tbl[DATAFRAMES];
+        const nlohmann::json& dfArray = tbl[DATAFRAMES];
 
-        for (nlohmann::json& item : dfArray) {
+        for (const nlohmann::json& item : dfArray) {
             // async. One bad entry must not abort the whole load: loaders already spawned for earlier
             // entries are still running and would be torn down with the half-built workspace
             try {
@@ -442,10 +443,15 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
         }
 
         // Load file groups
-        nlohmann::json grpArray = tbl[GROUPS];
-        for (auto& item : grpArray) {
-            FileGroupPtr grp = FileGroup::load(item, wk->_dataframes);
-            wk->addFileGroup(grp);
+        const nlohmann::json& grpArray = tbl[GROUPS];
+        for (const auto& item : grpArray) {
+            // one bad group must not abort the whole load
+            try {
+                FileGroupPtr grp = FileGroup::load(item, wk->_dataframes);
+                wk->addFileGroup(grp);
+            } catch (const std::exception& e) {
+                logger->warn("Skipping failed group load in workspace [{}]: {}", name, e.what());
+            }
         }
 
         // Load reports - optional, older workspace files have none

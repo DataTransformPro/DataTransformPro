@@ -1,6 +1,7 @@
 #ifndef DTP_WORKSPACE_H
 #define DTP_WORKSPACE_H
-#include <map>
+#include <string_view>
+#include <unordered_map>
 
 #include "FileGroup.h"
 #include "ReportCreatedMessage.h"
@@ -15,8 +16,7 @@
 namespace dtp {
 
 // collect background thread results here and use pubsub to propagate to other UI elements in Qt thread
-class Workspace : public QObject, public ISubscriber {
-    Q_OBJECT
+class Workspace : public ISubscriber {
     Id _id = generateId("w");
     std::string _version = "1";
     std::string _name = "My Workspace";
@@ -32,7 +32,7 @@ class Workspace : public QObject, public ISubscriber {
     std::string _lastDirectory = "";
 
    public:
-    inline static const char* FILE_EXTENSION = ".wk";
+    static constexpr std::string_view FILE_EXTENSION = ".wk";
 
     Workspace();
 
