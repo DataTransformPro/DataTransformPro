@@ -178,8 +178,7 @@ void UserPreferenceList::load(const std::filesystem::path& conf) {
         std::ifstream f(conf);
         nlohmann::ordered_json jsonObj = nlohmann::ordered_json::parse(f);
 
-        // TODO handle BAD data
-        std::string version = jsonObj[PREFERENCE_VERSION];
+        std::string version = jsonObj.value(PREFERENCE_VERSION, "1");
         if (_version != std::stoi(version)) {
             logger->warn("Preference version mismatch. Expected [{}] but found [{}]", _version, version);
         }
