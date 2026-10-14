@@ -131,6 +131,41 @@ TEST_CASE("Min - valid when the only value processed equals the sentinel DTP_DOU
     REQUIRE(algo.result() == std::numeric_limits<double>::max());
 }
 
+// the "no data yet" starting value is +infinity - a column of only +inf must still be valid
+TEST_CASE("Min - valid when the only value processed is +infinity", "[MinAlgorithm]") {
+    MinAlgorithm algo;
+    algo.process(std::numeric_limits<double>::infinity());
+
+    REQUIRE(algo.valid());
+    REQUIRE(algo.result() == std::numeric_limits<double>::infinity());
+}
+
+TEST_CASE("Min - skips NaN", "[MinAlgorithm]") {
+    MinAlgorithm algo;
+
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    REQUIRE_FALSE(algo.valid());
+
+    algo.process(4);
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    algo.process(2);
+    REQUIRE(algo.valid());
+    REQUIRE(algo.result() == 2);
+}
+
+TEST_CASE("Max - skips NaN", "[MaxAlgorithm]") {
+    MaxAlgorithm algo;
+
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    REQUIRE_FALSE(algo.valid());
+
+    algo.process(2);
+    algo.process(std::numeric_limits<double>::quiet_NaN());
+    algo.process(4);
+    REQUIRE(algo.valid());
+    REQUIRE(algo.result() == 4);
+}
+
 TEST_CASE("Sum - single zero", "[SumAlgorithm]") {
     SumAlgorithm algo;
 

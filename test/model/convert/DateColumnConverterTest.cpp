@@ -2,6 +2,7 @@
 #include <iomanip>
 #include <catch2/catch_test_macros.hpp>
 #include "catch2/matchers/catch_matchers.hpp"
+#include "helper/ScopedFileCleanup.h"
 #include "model/convert/DateColumnConverter.h"
 
 using namespace dtp;
@@ -80,15 +81,7 @@ TEST_CASE("save and restore - Date Converter", "[DateColumnConverter]") {
     const std::filesystem::path FILE = std::filesystem::path(REPO_DIR) / "temp" / "dateConverter.json";
     nlohmann::ordered_json obj;
 
-    // remove the file even if an assertion below fails
-    struct ScopedRemove {
-        std::filesystem::path path;
-
-        ~ScopedRemove() {
-            std::error_code ec;
-            std::filesystem::remove(path, ec);
-        }
-    } cleanup{FILE};
+    const ScopedFileCleanup cleanup{FILE};
 
     DateColumnConverter converter1("col1", 0, "yyyy-MM-dd HH:mm:ss");
     converter1.save(obj);
