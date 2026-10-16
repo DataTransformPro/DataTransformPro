@@ -299,6 +299,12 @@ set(PROJECT_SOURCES
         src/qt/ChoosePluginDialog.ui
         src/model/ReportCreatedMessage.cpp
         src/model/ReportCreatedMessage.h
+        src/model/ReportMessage.cpp
+        src/model/ReportMessage.h
+        src/model/ScriptMessage.cpp
+        src/model/ScriptMessage.h
+        src/model/Script.cpp
+        src/model/Script.h
         src/qt/algorithm/QtHash.h
         src/qt/algorithm/QtHash.cpp
         src/model/convert/NAColumnConverter.cpp
@@ -486,6 +492,9 @@ add_executable(UnitTests
         test/model/dataframe/ConversionTest.cpp
         test/model/dataframe/TokenizerTest.cpp
         test/model/WorkspaceTest.cpp
+        test/model/ScriptMessageTest.cpp
+        test/model/ReportMessageTest.cpp
+        test/model/ScriptTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
         test/core/pubsub/NumberMessage.cpp

@@ -3,10 +3,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <fstream>
 #include <set>
+#include <nlohmann/json.hpp>
 
 #include "catch2/matchers/catch_matchers.hpp"
 #include "core/PubSub.h"
 #include "model/Workspace.h"
+#include "model/Script.h"
+#include "model/ReportMessage.h"
+#include "model/ScriptMessage.h"
 #include "core/Preference.h"
 
 #include "../helper/PreferenceHelper.h"
@@ -297,6 +301,65 @@ TEST_CASE("Workspace adds report on ReportCreatedMessage", "[Workspace]") {
     REQUIRE(wk.getReport("r-1") == doc);
 }
 
+TEST_CASE("Workspace addScript ignores null and duplicate scripts", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-script-add", "workspace-script-add");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script body");
+
+    wk.addScript(nullptr);
+    wk.addScript(script);
+    wk.addScript(script);
+
+    REQUIRE(wk.scriptCount() == 1);
+}
+
+TEST_CASE("Workspace deletes only the matching script on DeleteScriptMessage", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-script-delete", "workspace-script-delete");
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    wk.addScript(first);
+    wk.addScript(second);
+
+    DeleteScriptMessage msg(first);
+    PubSub::instance()->publish(msg);
+    REQUIRE(wk.scriptCount() == 1);
+
+    // a script the workspace does not hold is a no-op
+    DeleteScriptMessage unknown(std::make_shared<QTextDocument>("unknown"));
+    PubSub::instance()->publish(unknown);
+    REQUIRE(wk.scriptCount() == 1);
+
+    wk.deleteScript(second);
+    REQUIRE(wk.scriptCount() == 0);
+}
+
+TEST_CASE("Workspace deletes only the matching report on DeleteReportMessage", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    Workspace wk("id-report-delete", "workspace-report-delete");
+    TextDocumentPtr first = createReport("r-1", "first");
+    TextDocumentPtr second = createReport("r-2", "second");
+    wk.addReport(first);
+    wk.addReport(second);
+
+    DeleteReportMessage msg(first);
+    PubSub::instance()->publish(msg);
+    REQUIRE(wk.reportCount() == 1);
+    REQUIRE(wk.getReport("r-1") == nullptr);
+    REQUIRE(wk.getReport("r-2") == second);
+
+    // a report the workspace does not hold is a no-op, even with a matching id
+    DeleteReportMessage unknown(createReport("r-2", "other document"));
+    PubSub::instance()->publish(unknown);
+    REQUIRE(wk.reportCount() == 1);
+
+    wk.deleteReport(nullptr);
+    REQUIRE(wk.reportCount() == 1);
+
+    wk.deleteReport(second);
+    REQUIRE(wk.reportCount() == 0);
+}
+
 TEST_CASE("Workspace report with same id replaces previous report", "[Workspace]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     Workspace wk("id-report", "workspace-report");
@@ -340,6 +403,63 @@ TEST_CASE("save and restore workspace reports", "[Workspace]") {
     REQUIRE(wk2->getReport("r-1")->toPlainText() == "first report");
     REQUIRE(wk2->getReport("r-2") != nullptr);
     REQUIRE(wk2->getReport("r-2")->toPlainText() == "second report");
+}
+
+TEST_CASE("save and restore workspace scripts", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-script-save", "workspace-script-save");
+    TextDocumentPtr first = std::make_shared<QTextDocument>();
+    first->setPlainText("first script\nsecond line");
+    setScriptDataFrameId(*first, "df-1");
+    TextDocumentPtr second = std::make_shared<QTextDocument>();
+    second->setPlainText("second script");
+    setScriptDataFrameId(*second, "df-2");
+    wk.addScript(first);
+    wk.addScript(second);
+
+    std::filesystem::path output = wk.save(tempDir);
+    const ScopedFileCleanup cleanup{output};
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    const std::vector<TextDocumentPtr> scripts = wk2->allScripts();
+    REQUIRE(scripts.size() == 2);
+    REQUIRE(scripts[0]->toPlainText() == "first script\nsecond line");
+    REQUIRE(scriptDataFrameId(scripts[0]) == "df-1");
+    REQUIRE(scripts[1]->toPlainText() == "second script");
+    REQUIRE(scriptDataFrameId(scripts[1]) == "df-2");
+}
+
+TEST_CASE("workspace load skips a bad script and keeps the rest", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-script-bad", "workspace-script-bad");
+    TextDocumentPtr good = std::make_shared<QTextDocument>("good script");
+    wk.addScript(good);
+    std::filesystem::path output = wk.save(tempDir);
+    const ScopedFileCleanup cleanup{output};
+
+    // add an entry with no text to the saved file
+    nlohmann::ordered_json json;
+    {
+        std::ifstream in(output);
+        json = nlohmann::ordered_json::parse(in);
+    }
+    json["scripts"].push_back({{"dataFrameId", "df-x"}});
+    {
+        std::ofstream out(output);
+        out << json.dump();
+    }
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    REQUIRE(wk2->scriptCount() == 1);
+    REQUIRE(wk2->allScripts()[0]->toPlainText() == "good script");
 }
 
 TEST_CASE("workspace preference overrides persist and win over later global edits", "[Workspace]") {

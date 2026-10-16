@@ -2,6 +2,7 @@
 #define DTP_WORKSPACE_H
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 #include "FileGroup.h"
 #include "ReportCreatedMessage.h"
@@ -23,6 +24,7 @@ class Workspace : public ISubscriber {
     std::unordered_map<Id, DataFramePtr> _dataframes;
     std::unordered_map<Id, FileGroupPtr> _fileGroups;
     std::unordered_map<Id, TextDocumentPtr> _reports;
+    std::vector<TextDocumentPtr> _scripts;
 
     // workspace-level overrides only (persisted in the .wk file); merged over the current global prefs per load
     UserPreferenceListPtr _preferences = std::make_shared<UserPreferenceList>();
@@ -52,6 +54,14 @@ class Workspace : public ISubscriber {
 
     TextDocumentPtr getReport(const Id& id) const;
 
+    // removes the report by document identity; no-op if it is not in the workspace
+    void deleteReport(const TextDocumentPtr& report);
+
+    void addScript(const TextDocumentPtr& script);
+
+    // removes the script by document identity; no-op if it is not in the workspace
+    void deleteScript(const TextDocumentPtr& script);
+
     UserPreferenceListPtr effectivePreferences(const UserPreferenceListPtr& globalPrefs) const;
 
     static std::shared_ptr<Workspace> load(const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs);
@@ -75,11 +85,15 @@ class Workspace : public ISubscriber {
 
     std::vector<TextDocumentPtr> allReports() const;
 
+    std::vector<TextDocumentPtr> allScripts() const;
+
     int groupCount() const;
 
     int dataFrameCount() const;
 
     int reportCount() const;
+
+    int scriptCount() const;
 
     void removeDataFrame(const Id& id);
 

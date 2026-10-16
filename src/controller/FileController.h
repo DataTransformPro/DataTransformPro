@@ -47,6 +47,12 @@ class FileController : public QObject, public ISubscriber {
 
     const std::shared_ptr<Workspace>& workspace() const;
 
+    // writes the report's html to path, false (and logged) on failure
+    static bool writeReport(const TextDocumentPtr& report, const std::filesystem::path& path);
+
+    // writes the script's plain text to path, false (and logged) on failure
+    static bool writeScript(const TextDocumentPtr& script, const std::filesystem::path& path);
+
     void setConfiguration(const ApplicationConfigurationPtr& config);
 
     FileController(const FileController&) = delete;
@@ -70,6 +76,18 @@ class FileController : public QObject, public ISubscriber {
     void addDataFrameUI(const DataFramePtr& dataframe) const;
 
     void deleteDataFrameUI(const Id& id) const;
+
+    // asks for a file name, then writes the report to it
+    void saveReport(const TextDocumentPtr& report) const;
+
+    // closes the report's tab and removes its tree node; the workspace removes its own copy on DeleteReportMessage
+    void deleteReport(const TextDocumentPtr& report) const;
+
+    // asks for a file name, then writes the script to it
+    void saveScript(const TextDocumentPtr& script) const;
+
+    // the workspace removes its own copy on DeleteScriptMessage
+    void deleteScript(const TextDocumentPtr& script) const;
 };
 
 }  // namespace dtp

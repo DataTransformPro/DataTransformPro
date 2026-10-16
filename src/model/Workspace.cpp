@@ -1,5 +1,6 @@
 #include "Workspace.h"
 
+#include <algorithm>
 #include <fstream>
 #include <spdlog/sinks/basic_file_sink.h>
 
@@ -8,6 +9,9 @@
 #include "core/PubSub.h"
 #include "dataframe/DataFrameLoader.h"
 #include "dataframe/DataFrameMessage.h"
+#include "ReportMessage.h"
+#include "Script.h"
+#include "ScriptMessage.h"
 #include "LoadException.h"
 #include "SaveException.h"
 #include "convert/InputConversion.h"
@@ -67,6 +71,8 @@ Workspace::~Workspace() {
 void Workspace::initSubscribers() {
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
     PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
+    PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
+    PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
 }
 
 DataFrameVectorPtr Workspace::allDataFrames() const {
@@ -131,6 +137,28 @@ TextDocumentPtr Workspace::getReport(const Id& id) const {
     return it == _reports.end() ? nullptr : it->second;
 }
 
+void Workspace::deleteReport(const TextDocumentPtr& report) {
+    if (report == nullptr) return;
+    // only remove the stored document itself - another report with the same id is left alone
+    const Id id = reportId(report);
+    const auto it = _reports.find(id);
+    if (it == _reports.end() || it->second != report) return;
+    _reports.erase(it);
+    logger->debug("Report {} deleted from workspace {}", id, name());
+}
+
+void Workspace::addScript(const TextDocumentPtr& script) {
+    if (script == nullptr) return;
+    if (std::ranges::find(_scripts, script) != _scripts.end()) return;
+    _scripts.push_back(script);
+}
+
+void Workspace::deleteScript(const TextDocumentPtr& script) {
+    if (std::erase(_scripts, script) > 0) {
+        logger->debug("Script deleted from workspace {}", name());
+    }
+}
+
 void Workspace::deleteFileGroup(const Id& groupId) {
     if (_fileGroups.erase(groupId) > 0) {
         logger->debug("File group id {} deleted from workspace {}", groupId, name());
@@ -187,6 +215,16 @@ void Workspace::handleMessage(Message& msg) {
         case ReportCreatedMessage::typeID: {
             const ReportCreatedMessage& rcm = dynamic_cast<const ReportCreatedMessage&>(msg);
             addReport(rcm.report());
+            break;
+        }
+        case DeleteReportMessage::typeID: {
+            const DeleteReportMessage& drm = dynamic_cast<const DeleteReportMessage&>(msg);
+            deleteReport(drm.report());
+            break;
+        }
+        case DeleteScriptMessage::typeID: {
+            const DeleteScriptMessage& dsm = dynamic_cast<const DeleteScriptMessage&>(msg);
+            deleteScript(dsm.script());
             break;
         }
     }
@@ -349,6 +387,13 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
         saveReport(report, reportArray);
     }
     wkJson[REPORTS] = reportArray;
+
+    // scripts, as plain text
+    nlohmann::ordered_json scriptArray = nlohmann::json::array();
+    for (const TextDocumentPtr& script : _scripts) {
+        saveScript(script, scriptArray);
+    }
+    wkJson[SCRIPTS] = scriptArray;
 
     // transforms
     wkJson[TRANSFORMS] = {};
@@ -524,6 +569,18 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
                 }
             }
         }
+        // optional - older workspace files do not have scripts
+        if (tbl.contains(SCRIPTS)) {
+            for (const auto& item : tbl[SCRIPTS]) {
+                // one bad script must not abort the whole load
+                try {
+                    wk->addScript(loadScript(item));
+                } catch (const std::exception& e) {
+                    // already logged by loadScript
+                    logger->warn("Skipping failed script load in workspace [{}]: {}", name, e.what());
+                }
+            }
+        }
         return wk;
     } catch (const std::exception& err) {
         const std::string msg = formatString("Workspace config [{}] load failed unexpectedly: {}", path.string(), err.what());
@@ -564,6 +621,14 @@ int Workspace::dataFrameCount() const {
 
 int Workspace::reportCount() const {
     return static_cast<int>(_reports.size());
+}
+
+std::vector<TextDocumentPtr> Workspace::allScripts() const {
+    return _scripts;
+}
+
+int Workspace::scriptCount() const {
+    return static_cast<int>(_scripts.size());
 }
 
 const Id& Workspace::id() const {

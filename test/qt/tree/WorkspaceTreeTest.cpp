@@ -8,6 +8,9 @@
 #include "core/PubSub.h"
 #include "model/FileGroup.h"
 #include "model/Report.h"
+#include "model/ReportMessage.h"
+#include "model/Script.h"
+#include "model/ScriptMessage.h"
 #include "model/Workspace.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -193,6 +196,33 @@ TEST_CASE("WorkspaceTree setWorkspace loads saved reports under their dataframe"
     REQUIRE(reportNode->document() == report);
     // loading must not select the report, which would open its tab
     REQUIRE_FALSE(reportNode->isSelected());
+}
+
+TEST_CASE("WorkspaceTree setWorkspace loads saved scripts under their dataframe", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    WorkspacePtr ws = makeWorkspace("Project S");
+    DataFramePtr df = makeDataFrame("sales");
+    ws->addDataFrame(df);
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script body");
+    setScriptDataFrameId(*script, df->id());
+    ws->addScript(script);
+    TextDocumentPtr orphan = std::make_shared<QTextDocument>("orphan");  // dataframe not in the workspace
+    setScriptDataFrameId(*orphan, "df-missing");
+    ws->addScript(orphan);
+
+    tree.setWorkspace(ws);
+
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
+    REQUIRE(tree.scriptsItem()->isExpanded());
+    const WorkspaceTreeItemRawPtr scriptNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
+    REQUIRE(scriptNode != nullptr);
+    REQUIRE(scriptNode->text(0).toStdString() == "sales");
+    REQUIRE(scriptNode->workSpaceData().nodeId == NODE_SCRIPT);
+    REQUIRE(scriptNode->dataFrameId() == df->id());
+    REQUIRE(scriptNode->document() == script);
+    REQUIRE_FALSE(scriptNode->isSelected());
 }
 
 TEST_CASE("WorkspaceTree setWorkspace skips saved reports whose dataframe is not in the workspace", "[WorkspaceTree]") {
@@ -605,6 +635,62 @@ TEST_CASE("WorkspaceTree renameGroup ignores non-group nodes", "[WorkspaceTree]"
 
 namespace {
 
+// records the script document of every SaveScriptMessage / DeleteScriptMessage published while alive
+class ScriptMessageRecorder : public ISubscriber {
+   public:
+    std::vector<std::pair<std::string, TextDocumentPtr>> calls;
+
+    ScriptMessageRecorder() {
+        PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
+        PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
+    }
+
+    ~ScriptMessageRecorder() override {
+        PubSub::instance()->unsubscribeAll(this);
+    }
+
+    void handleMessage(Message& msg) override {
+        if (msg.id() == SaveScriptMessage::typeID) calls.emplace_back("save", dynamic_cast<const SaveScriptMessage&>(msg).script());
+        if (msg.id() == DeleteScriptMessage::typeID) calls.emplace_back("delete", dynamic_cast<const DeleteScriptMessage&>(msg).script());
+    }
+
+    ScriptMessageRecorder(const ScriptMessageRecorder&) = delete;
+
+    ScriptMessageRecorder(ScriptMessageRecorder&&) = delete;
+
+    ScriptMessageRecorder& operator=(const ScriptMessageRecorder&) = delete;
+
+    ScriptMessageRecorder& operator=(ScriptMessageRecorder&&) = delete;
+};
+
+// records the report document of every SaveReportMessage / DeleteReportMessage published while alive
+class ReportMessageRecorder : public ISubscriber {
+   public:
+    std::vector<std::pair<std::string, TextDocumentPtr>> calls;
+
+    ReportMessageRecorder() {
+        PubSub::instance()->subscribe(SaveReportMessage::typeID, this);
+        PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
+    }
+
+    ~ReportMessageRecorder() override {
+        PubSub::instance()->unsubscribeAll(this);
+    }
+
+    void handleMessage(Message& msg) override {
+        if (msg.id() == SaveReportMessage::typeID) calls.emplace_back("save", dynamic_cast<const SaveReportMessage&>(msg).report());
+        if (msg.id() == DeleteReportMessage::typeID) calls.emplace_back("delete", dynamic_cast<const DeleteReportMessage&>(msg).report());
+    }
+
+    ReportMessageRecorder(const ReportMessageRecorder&) = delete;
+
+    ReportMessageRecorder(ReportMessageRecorder&&) = delete;
+
+    ReportMessageRecorder& operator=(const ReportMessageRecorder&) = delete;
+
+    ReportMessageRecorder& operator=(ReportMessageRecorder&&) = delete;
+};
+
 // builds the context menu for item and triggers the action with the given text
 void triggerMenuAction(WorkspaceTree& tree, QTreeWidgetItem* item, const QString& text) {
     const std::unique_ptr<QMenu> menu = tree.buildContextMenu(tree.visualItemRect(item).center());
@@ -699,6 +785,129 @@ TEST_CASE("WorkspaceTree context menu actions emit their request signals with ob
     REQUIRE(tree.dataFramesItem()->childCount() == 1);
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 1);
     tree.hide();
+}
+
+TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.addReport(makeDataFrame("orders"), std::make_shared<QTextDocument>("report body"));  // expands the Reports node
+    tree.show();
+    QApplication::processEvents();
+
+    // separators are actions with empty text
+    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Save To File", "", "Delete"});
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree report context menu actions publish save and delete messages with the report document", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    tree.addReport(makeDataFrame("orders"), first);
+    tree.addReport(makeDataFrame("products"), second);
+    tree.show();
+    QApplication::processEvents();
+
+    ReportMessageRecorder recorder;
+
+    // children are sorted by name: orders, products
+    triggerMenuAction(tree, tree.reportsItem()->child(0), "Save To File");
+    triggerMenuAction(tree, tree.reportsItem()->child(1), "Delete");
+
+    REQUIRE(recorder.calls.size() == 2);
+    REQUIRE(recorder.calls[0].first == "save");
+    REQUIRE(recorder.calls[0].second == first);
+    REQUIRE(recorder.calls[1].first == "delete");
+    REQUIRE(recorder.calls[1].second == second);
+    // the tree only publishes - FileController removes the node
+    REQUIRE(tree.reportsItem()->childCount() == 2);
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree removeReport removes only the node holding that document", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    tree.addReport(df, first);
+    tree.addReport(df, second);
+
+    tree.removeReport(first);
+
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
+    REQUIRE(remaining != nullptr);
+    REQUIRE(remaining->document() == second);
+
+    tree.removeReport(std::make_shared<QTextDocument>("unknown"));  // not in the tree - no-op
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+}
+
+TEST_CASE("WorkspaceTree buildContextMenu lists the actions for script nodes", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.addScript(makeDataFrame("orders"), std::make_shared<QTextDocument>("script body"));  // expands the Scripts node
+    tree.show();
+    QApplication::processEvents();
+
+    // separators are actions with empty text
+    REQUIRE(menuActionTexts(tree, tree.scriptsItem()->child(0)) == QStringList{"Save To File", "", "Delete"});
+    REQUIRE(tree.buildContextMenu(tree.visualItemRect(tree.scriptsItem()).center()) == nullptr);
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree script context menu actions publish save and delete messages with the script document", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    tree.addScript(makeDataFrame("orders"), first);
+    tree.addScript(makeDataFrame("products"), second);
+    tree.show();
+    QApplication::processEvents();
+
+    ScriptMessageRecorder recorder;
+
+    // children are sorted by name: orders, products
+    triggerMenuAction(tree, tree.scriptsItem()->child(0), "Save To File");
+    triggerMenuAction(tree, tree.scriptsItem()->child(1), "Delete");
+
+    REQUIRE(recorder.calls.size() == 2);
+    REQUIRE(recorder.calls[0].first == "save");
+    REQUIRE(recorder.calls[0].second == first);
+    REQUIRE(recorder.calls[1].first == "delete");
+    REQUIRE(recorder.calls[1].second == second);
+    // the tree only publishes - FileController removes the node
+    REQUIRE(tree.scriptsItem()->childCount() == 2);
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree removeScript removes only the node holding that document", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    tree.addScript(df, first);
+    tree.addScript(df, second);
+
+    tree.removeScript(first);
+
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
+    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
+    REQUIRE(remaining != nullptr);
+    REQUIRE(remaining->document() == second);
+
+    tree.removeScript(std::make_shared<QTextDocument>("unknown"));  // not in the tree - no-op
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
 }
 
 TEST_CASE("WorkspaceTree context menu Rename Workspace opens the inline editor", "[WorkspaceTree]") {

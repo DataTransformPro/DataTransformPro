@@ -3,15 +3,19 @@
 #include "spdlog/spdlog.h"
 #include "spdlog/sinks/basic_file_sink.h"
 #include <filesystem>
+#include <fstream>
 #include "core/PubSub.h"
 #include "DelimiterAnalyzer.h"
 #include "core/Preference.h"
 #include "io/Directory.h"
 #include "model/DefaultTheme.h"
+#include "model/ReportMessage.h"
+#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrameLoader.h"
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/DataFrameTab.h"
+#include "qt/ErrorDialog.h"
 #include "qt/FieldAnalyzerDialog.h"
 #include "qt/FilterTable.h"
 #include "qt/model/DataFrameQtSortModel.h"
@@ -33,6 +37,10 @@ FileController::FileController(QMainWindow* window) : _parent(window), _tree(nul
     PubSub::instance()->subscribe(DataFrameDeletedMessage::typeID, this);
     PubSub::instance()->subscribe(DataFramePrepareDeleteMessage::typeID, this);
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
+    PubSub::instance()->subscribe(SaveReportMessage::typeID, this);
+    PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
+    PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
+    PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
 }
 
 FileController::~FileController() {
@@ -40,6 +48,10 @@ FileController::~FileController() {
     PubSub::instance()->unsubscribe(DataFrameDeletedMessage::typeID, this);
     PubSub::instance()->unsubscribe(DataFramePrepareDeleteMessage::typeID, this);
     PubSub::instance()->unsubscribe(DataFrameLoadedMessage::typeID, this);
+    PubSub::instance()->unsubscribe(SaveReportMessage::typeID, this);
+    PubSub::instance()->unsubscribe(DeleteReportMessage::typeID, this);
+    PubSub::instance()->unsubscribe(SaveScriptMessage::typeID, this);
+    PubSub::instance()->unsubscribe(DeleteScriptMessage::typeID, this);
 }
 
 /**
@@ -177,6 +189,26 @@ void FileController::handleMessage(Message& msg) {
         case DataFrameDeletedMessage::typeID: {
             break;
         }
+        case SaveReportMessage::typeID: {
+            const SaveReportMessage& sm = dynamic_cast<const SaveReportMessage&>(msg);
+            saveReport(sm.report());
+            break;
+        }
+        case DeleteReportMessage::typeID: {
+            const DeleteReportMessage& dm = dynamic_cast<const DeleteReportMessage&>(msg);
+            deleteReport(dm.report());
+            break;
+        }
+        case SaveScriptMessage::typeID: {
+            const SaveScriptMessage& sm = dynamic_cast<const SaveScriptMessage&>(msg);
+            saveScript(sm.script());
+            break;
+        }
+        case DeleteScriptMessage::typeID: {
+            const DeleteScriptMessage& dm = dynamic_cast<const DeleteScriptMessage&>(msg);
+            deleteScript(dm.script());
+            break;
+        }
     }
 }
 
@@ -215,6 +247,87 @@ void FileController::deleteDataFrame(const Id& id) const {
     } catch (std::exception& e) {
         logger->critical("FileController::deleteDataFrame: unhandled exception {}", e.what());
     }
+}
+
+// writes text to path, false (and logged) on failure
+static bool writeTextFile(const std::string& text, const std::filesystem::path& path) {
+    try {
+        std::ofstream out(path);
+        if (!out) {
+            logger->error("cannot open {} for writing", path.string());
+            return false;
+        }
+        out << text;
+        if (!out) {
+            logger->error("write to {} failed", path.string());
+            return false;
+        }
+        logger->info("Saved {}", path.string());
+        return true;
+    } catch (const std::exception& e) {
+        logger->error("writing {} failed: {}", path.string(), e.what());
+        return false;
+    }
+}
+
+void FileController::saveReport(const TextDocumentPtr& report) const {
+    if (report == nullptr) return;
+
+    std::string lastDir = _workspace == nullptr ? "" : _workspace->lastDirectory();
+    if (lastDir.empty()) lastDir = homeDirectory();
+    const QString fileName = QFileDialog::getSaveFileName(_parent, "Save Report", QString::fromStdString(lastDir), "HTML Files (*.html);;All Files (*)");
+    if (fileName.isEmpty()) return;
+
+    const std::filesystem::path path(fileName.toStdU16String());
+    if (!writeReport(report, path)) {
+        showWarningDialog("Save Report", "Report could not be saved to " + path.string(), logger);
+    }
+}
+
+bool FileController::writeReport(const TextDocumentPtr& report, const std::filesystem::path& path) {
+    if (report == nullptr) return false;
+    return writeTextFile(report->toHtml().toStdString(), path);
+}
+
+void FileController::deleteReport(const TextDocumentPtr& report) const {
+    if (report == nullptr) return;
+    const Id id = reportId(report);
+    // an empty id would match every tab without an objectName
+    if (_tab && !id.empty()) {
+        // the report tab's objectName is the report id (see ReportController::showReport)
+        const QString tabId = QString::fromStdString(id);
+        for (int i = _tab->count() - 1; i >= 0; --i) {
+            QWidget* widget = _tab->widget(i);
+            if (widget->objectName() != tabId) continue;
+            _tab->removeTab(i);
+            widget->deleteLater();
+        }
+    }
+    if (_tree) _tree->removeReport(report);
+}
+
+void FileController::saveScript(const TextDocumentPtr& script) const {
+    if (script == nullptr) return;
+
+    std::string lastDir = _workspace == nullptr ? "" : _workspace->lastDirectory();
+    if (lastDir.empty()) lastDir = homeDirectory();
+    const QString fileName = QFileDialog::getSaveFileName(_parent, "Save Script", QString::fromStdString(lastDir), "All Files (*)");
+    if (fileName.isEmpty()) return;
+
+    const std::filesystem::path path(fileName.toStdU16String());
+    if (!writeScript(script, path)) {
+        showWarningDialog("Save Script", "Script could not be saved to " + path.string(), logger);
+    }
+}
+
+bool FileController::writeScript(const TextDocumentPtr& script, const std::filesystem::path& path) {
+    if (script == nullptr) return false;
+    return writeTextFile(script->toPlainText().toStdString(), path);
+}
+
+void FileController::deleteScript(const TextDocumentPtr& script) const {
+    if (script == nullptr) return;
+    if (_tree) _tree->removeScript(script);
 }
 
 void FileController::renameWorkspace(const std::string& newName) const {

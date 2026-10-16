@@ -1,7 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <QTabWidget>
+#include <QTextBrowser>
 
 #include "controller/FileController.h"
 #include "core/PubSub.h"
@@ -11,6 +14,9 @@
 #include "helper/PreferenceHelper.h"
 #include "io/Directory.h"
 #include "model/FileGroup.h"
+#include "model/Report.h"
+#include "model/ReportMessage.h"
+#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameMessage.h"
@@ -242,6 +248,169 @@ TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from 
     REQUIRE(group->dataFrames().empty());
     REQUIRE(tree.dataFramesItem()->childCount() == 0);
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
+}
+
+TEST_CASE("FileController - DeleteScriptMessage removes the script from the Scripts node and the workspace", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+
+    const WorkspacePtr& ws = controller.workspace();
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    TextDocumentPtr kept = std::make_shared<QTextDocument>("kept");
+    TextDocumentPtr deleted = std::make_shared<QTextDocument>("deleted");
+    ws->addScript(kept);
+    ws->addScript(deleted);
+    tree.addScript(df, kept);
+    tree.addScript(df, deleted);
+
+    DeleteScriptMessage msg(deleted);
+    PubSub::instance()->publish(msg);
+
+    REQUIRE(ws->scriptCount() == 1);
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
+    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
+    REQUIRE(remaining != nullptr);
+    REQUIRE(remaining->document() == kept);
+}
+
+TEST_CASE("FileController - DeleteReportMessage closes the report tab and removes it from the Reports node and the workspace", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+
+    const WorkspacePtr& ws = controller.workspace();
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    TextDocumentPtr kept = std::make_shared<QTextDocument>("kept");
+    setReportId(*kept, "r-kept");
+    TextDocumentPtr deleted = std::make_shared<QTextDocument>("deleted");
+    setReportId(*deleted, "r-deleted");
+    ws->addReport(kept);
+    ws->addReport(deleted);
+    tree.addReport(df, kept);
+    tree.addReport(df, deleted);
+    // report tabs are QTextBrowsers named by report id (ReportController::showReport)
+    QTextBrowser* keptTab = new QTextBrowser();
+    keptTab->setObjectName("r-kept");
+    tab.addTab(keptTab, "Report: orders");
+    QTextBrowser* deletedTab = new QTextBrowser();
+    deletedTab->setObjectName("r-deleted");
+    tab.addTab(deletedTab, "Report: orders");
+
+    DeleteReportMessage msg(deleted);
+    PubSub::instance()->publish(msg);
+
+    REQUIRE(ws->reportCount() == 1);
+    REQUIRE(ws->getReport("r-kept") == kept);
+    REQUIRE(tree.reportsItem()->childCount() == 1);
+    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
+    REQUIRE(remaining != nullptr);
+    REQUIRE(remaining->document() == kept);
+    REQUIRE(tab.count() == 1);
+    REQUIRE(tab.widget(0) == keptTab);
+}
+
+TEST_CASE("FileController - DeleteReportMessage for a report without id leaves unnamed tabs open", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+    tab.addTab(new QWidget(), "unnamed");  // objectName is empty
+    TextDocumentPtr noId = std::make_shared<QTextDocument>("no id");
+    tree.addReport(std::make_shared<DataFrame>("orders", standardPreferences()), noId);
+
+    DeleteReportMessage msg(noId);
+    PubSub::instance()->publish(msg);
+
+    REQUIRE(tab.count() == 1);
+    REQUIRE(tree.reportsItem()->childCount() == 0);
+}
+
+TEST_CASE("FileController - constructor subscribes to the report messages", "[FileController]") {
+    const PubSubPtr ps = PubSub::instance();
+    const size32 saveBefore = ps->subscriberCount(SaveReportMessage::typeID);
+    const size32 deleteBefore = ps->subscriberCount(DeleteReportMessage::typeID);
+
+    {
+        // the default Workspace also subscribes to DeleteReportMessage
+        FileController controller;
+        REQUIRE(ps->subscriberCount(SaveReportMessage::typeID) == saveBefore + 1);
+        REQUIRE(ps->subscriberCount(DeleteReportMessage::typeID) == deleteBefore + 2);
+    }
+
+    REQUIRE(ps->subscriberCount(SaveReportMessage::typeID) == saveBefore);
+    REQUIRE(ps->subscriberCount(DeleteReportMessage::typeID) == deleteBefore);
+}
+
+TEST_CASE("FileController - writeReport writes the report's html to the file", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path path = std::filesystem::path("temp") / "writeReportTest.html";
+    std::filesystem::remove(path);
+    TextDocumentPtr report = std::make_shared<QTextDocument>();
+    report->setHtml("<p><b>bold</b> report</p>");
+
+    REQUIRE(FileController::writeReport(report, path));
+
+    std::ifstream in(path);
+    std::stringstream content;
+    content << in.rdbuf();
+    REQUIRE(content.str() == report->toHtml().toStdString());
+    REQUIRE(content.str().find("bold") != std::string::npos);
+    in.close();
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("FileController - writeReport fails for a null report or an unwritable path", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    TextDocumentPtr report = std::make_shared<QTextDocument>("body");
+
+    REQUIRE_FALSE(FileController::writeReport(nullptr, std::filesystem::path("temp") / "nullReport.html"));
+    REQUIRE_FALSE(FileController::writeReport(report, std::filesystem::path("no_such_dir") / "x" / "report.html"));
+}
+
+TEST_CASE("FileController - constructor subscribes to the script messages", "[FileController]") {
+    const PubSubPtr ps = PubSub::instance();
+    const size32 saveBefore = ps->subscriberCount(SaveScriptMessage::typeID);
+    const size32 deleteBefore = ps->subscriberCount(DeleteScriptMessage::typeID);
+
+    {
+        // the default Workspace also subscribes to DeleteScriptMessage
+        FileController controller;
+        REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore + 1);
+        REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore + 2);
+    }
+
+    REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore);
+    REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore);
+}
+
+TEST_CASE("FileController - writeScript writes the script's plain text to the file", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path path = std::filesystem::path("temp") / "writeScriptTest.txt";
+    std::filesystem::remove(path);
+    TextDocumentPtr script = std::make_shared<QTextDocument>("line one\nline two");
+
+    REQUIRE(FileController::writeScript(script, path));
+
+    std::ifstream in(path);
+    std::stringstream content;
+    content << in.rdbuf();
+    REQUIRE(content.str() == "line one\nline two");
+    in.close();
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("FileController - writeScript fails for a null script or an unwritable path", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    TextDocumentPtr script = std::make_shared<QTextDocument>("body");
+
+    REQUIRE_FALSE(FileController::writeScript(nullptr, std::filesystem::path("temp") / "nullScript.txt"));
+    REQUIRE_FALSE(FileController::writeScript(script, std::filesystem::path("no_such_dir") / "x" / "script.txt"));
 }
 
 TEST_CASE("FileController - workspaceRenameCommitted renames the workspace and publishes a message", "[FileController]") {

@@ -28,6 +28,11 @@ enum MessageTypeID : unsigned {
     THEME_UPDATED_MESSAGE,
 
     REPORT_CREATED_MESSAGE,
+    SAVE_REPORT_MESSAGE,
+    DELETE_REPORT_MESSAGE,
+
+    SAVE_SCRIPT_MESSAGE,
+    DELETE_SCRIPT_MESSAGE,
 };
 
 }  // namespace dtp

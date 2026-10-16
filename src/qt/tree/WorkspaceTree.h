@@ -62,13 +62,19 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void addGroup(const FileGroupPtr& newGroup, bool edit);
 
-    void addDataFrame(const DataFramePtr& newDataFrame);
+    void addDataFrame(const DataFramePtr& newDataFrame) const;
 
     void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
 
     WorkspaceTreeItemRawPtr addScriptItem(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
 
     void addScript(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
+
+    // removes the Reports node holding this document
+    void removeReport(const TextDocumentPtr& report) const;
+
+    // removes the Scripts node holding this document
+    void removeScript(const TextDocumentPtr& script) const;
 
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
 
@@ -89,10 +95,6 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     // context menu for the item under pos (viewport coordinates), null if there is none
     std::unique_ptr<QMenu> buildContextMenu(const QPoint& pos);
-
-    void saveScript(const TextDocumentPtr& script);
-
-    void deleteScript(const TextDocumentPtr& script);
 
     WorkspaceTree(const WorkspaceTree&) = delete;
 
@@ -142,7 +144,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     void initTree();
 
     // adds a report leaf without sorting or selecting it
-    WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
+    WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;
 
     void startEditing(WorkspaceTreeItemRawPtr item);
 
