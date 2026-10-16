@@ -37,9 +37,9 @@ TEST_CASE("WorkspaceTreeItem setWorkspaceReport/report round trip the report and
     WorkspaceTreeItem item;
     TextDocumentPtr report = std::make_shared<QTextDocument>("nightly summary");
 
-    item.setWorkspaceReport(251, "df-42", report);
+    item.setWorkspaceDocument(251, "df-42", report);
 
-    REQUIRE(item.report() == report);
+    REQUIRE(item.document() == report);
     const WorkspaceTreeData data = item.workSpaceData();
     REQUIRE(data.nodeId == 251);
     REQUIRE(item.dataFrameId() == "df-42");

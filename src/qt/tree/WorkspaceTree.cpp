@@ -13,6 +13,13 @@
 
 namespace dtp {
 
+// labels for the top-level tree items created in initTree
+static constexpr const char* WORKSPACE_LABEL = "My Workspace";
+static constexpr const char* FILES_LABEL = "Files";
+static constexpr const char* GROUPS_LABEL = "Groups";
+static constexpr const char* REPORTS_LABEL = "Reports";
+static constexpr const char* SCRIPTS_LABEL = "Scripts";
+
 static auto logger = spdlog::basic_logger_mt("WorkspaceTree", LOG_FILE());
 
 WorkspaceTree::WorkspaceTree(QWidget* parent) : QTreeWidget(parent) {
@@ -44,6 +51,9 @@ void WorkspaceTree::initTree() {
     _reports = new WorkspaceTreeItem();
     _reports->disableDrag();
 
+    _scripts = new WorkspaceTreeItem();
+    _scripts->disableDrag();
+
     _transforms = new WorkspaceTreeItem();
     _transforms->disableDrag();
 
@@ -55,14 +65,14 @@ void WorkspaceTree::initTree() {
     mainFont.setBold(true);
 
     // workspace item
-    _root->setText(0, "My Workspace");
+    _root->setText(0, WORKSPACE_LABEL);
     _root->setFont(0, mainFont);
     _root->setToolTip(0, "Workspace is a collection of related files and data frames");
     QIcon iconWorkspace = QIcon(":/image/files-and-folders.png");
     _root->setIcon(0, iconWorkspace);
 
     // files items
-    _dataFrames->setText(0, "Files");
+    _dataFrames->setText(0, FILES_LABEL);
     _dataFrames->setToolTip(0, "All loaded files");
     _dataFrames->setFont(0, mainFont);
 
@@ -73,7 +83,7 @@ void WorkspaceTree::initTree() {
     _root->addChild(_dataFrames);
 
     // groups item
-    _groups->setText(0, "Groups");
+    _groups->setText(0, GROUPS_LABEL);
     _groups->setToolTip(0, "Group files into logical categories");
     _groups->setFont(0, mainFont);
     QIcon iconGroups = QIcon(":/image/group.png");
@@ -83,7 +93,7 @@ void WorkspaceTree::initTree() {
     _root->addChild(_groups);
 
     // reports item
-    _reports->setText(0, "Reports");
+    _reports->setText(0, REPORTS_LABEL);
     _reports->setToolTip(0, "Reports on Data Files");
     _reports->setFont(0, mainFont);
     QIcon iconReports = QIcon(":/image/paper.png");
@@ -92,10 +102,20 @@ void WorkspaceTree::initTree() {
     _reports->setWorkspaceData(NODE_REPORT_ALL, NO_ID);
     _root->addChild(_reports);
 
+    // scripts item
+    _scripts->setText(0, SCRIPTS_LABEL);
+    _scripts->setToolTip(0, "Summary Scripts");
+    _scripts->setFont(0, mainFont);
+    QIcon iconScripts = QIcon(":/image/script.png");
+    _scripts->setIcon(0, iconScripts);
+
+    _scripts->setWorkspaceData(NODE_SCRIPT_ALL, NO_ID);
+    _root->addChild(_scripts);
+
     // transforms
-    // transformsItem->setText(0, "Transforms");
-    // transformsItem->setWorkspaceData(NODE_TRANSFORM_ALL, NO_ID);
-    // root->addChild(transformsItem.get());
+    // _transforms->setText(0, "Transforms");
+    // _transforms->setWorkspaceData(NODE_TRANSFORM_ALL, NO_ID);
+    // _root->addChild(_transforms);
 
     _root->setExpanded(true);
     _dataFrames->setExpanded(true);
@@ -117,9 +137,12 @@ void WorkspaceTree::handleMessage(Message& msg) {
 
 // ~QTreeWidgetItem deletes its own children, so a group's dataframe nodes go with it
 void WorkspaceTree::removeWorkspace() {
+    // row removal closes an open editor without calling closeEditor(), so drop a pointer to a group about to be deleted
+    if (_editing != _root) _editing = nullptr;
     qDeleteAll(_dataFrames->takeChildren());
     qDeleteAll(_groups->takeChildren());
     qDeleteAll(_reports->takeChildren());
+    qDeleteAll(_scripts->takeChildren());
 }
 
 void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
@@ -168,7 +191,7 @@ void WorkspaceTree::addDataFrame(const DataFramePtr& dataFrame) {
 
 WorkspaceTreeItemRawPtr WorkspaceTree::addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) {
     WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
-    frameItem->setWorkspaceReport(NODE_REPORT, dataFrame->id(), report);
+    frameItem->setWorkspaceDocument(NODE_REPORT, dataFrame->id(), report);
     _reports->addChild(frameItem);
     return frameItem;
 }
@@ -181,6 +204,21 @@ void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentP
     frameItem->setSelected(true);
 }
 
+WorkspaceTreeItemRawPtr WorkspaceTree::addScriptItem(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const {
+    WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
+    frameItem->setWorkspaceDocument(NODE_SCRIPT, dataFrame->id(), script);
+    _scripts->addChild(frameItem);
+    return frameItem;
+}
+
+void WorkspaceTree::addScript(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const {
+    const WorkspaceTreeItemRawPtr frameItem = addScriptItem(dataFrame, script);
+    _scripts->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
+    _scripts->setExpanded(true);
+    selectionModel()->clearSelection();
+    frameItem->setSelected(true);
+}
+
 void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode) {
     WorkspaceTreeItem* frameItem = makeLeafItem(dataFrame->name());
     frameItem->setWorkspaceData(NODE_GROUP_DATAFRAME, dataFrame->id());
@@ -188,7 +226,7 @@ void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Wor
     groupNode->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
 }
 
-void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) {
+void WorkspaceTree::addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) const {
     const WorkspaceTreeItemRawPtr groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) {
         logger->warn("addDataFrameToGroup: group {} not found in tree", groupId);
@@ -214,14 +252,14 @@ void WorkspaceTree::addGroup(const FileGroupPtr& newGroup, bool edit) {
     }
 }
 
-void WorkspaceTree::removeDataFrame(const Id& dataFrameId) {
+void WorkspaceTree::removeDataFrame(const Id& dataFrameId) const {
     deleteNodes(_dataFrames, NODE_DATAFRAME, dataFrameId);
     for (int i = 0; i < _groups->childCount(); ++i) {
         deleteNodes(_groups->child(i), NODE_GROUP_DATAFRAME, dataFrameId);
     }
 }
 
-void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) {
+void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) const {
     QTreeWidgetItem* groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) {
         logger->warn("removeDataFrameFromGroup: group {} not found in tree", groupId);
@@ -231,14 +269,16 @@ void WorkspaceTree::removeDataFrameFromGroup(const Id& dataFrameId, const Id& gr
 }
 
 void WorkspaceTree::removeGroup(const Id& groupId) {
+    // row removal closes an open editor without calling closeEditor(), so drop the pointer if it is this group
+    if (_editing != nullptr && _editing != _root && _editing->workSpaceData().itemObjectId == groupId) _editing = nullptr;
     deleteNodes(_groups, NODE_GROUP, groupId);
 }
 
-void WorkspaceTree::setWorkspaceName(const std::string& name) {
+void WorkspaceTree::setWorkspaceName(const std::string& name) const {
     _root->setText(0, QString(name.c_str()));
 }
 
-void WorkspaceTree::setGroupName(const Id& groupId, const std::string& name) {
+void WorkspaceTree::setGroupName(const Id& groupId, const std::string& name) const {
     QTreeWidgetItem* groupNode = findNode(_groups, NODE_GROUP, groupId);
     if (groupNode == nullptr) return;
     groupNode->setText(0, QString(name.c_str()));
@@ -256,7 +296,7 @@ WorkspaceTreeItemRawPtr WorkspaceTree::findNode(const QTreeWidgetItem* parent, u
 }
 
 // deletes every direct child of parent matching the node type and object id
-void WorkspaceTree::deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId) {
+void WorkspaceTree::deleteNodes(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId) {
     for (int i = parent->childCount() - 1; i >= 0; --i) {
         const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(parent->child(i));
         if (node == nullptr) continue;
@@ -266,12 +306,15 @@ void WorkspaceTree::deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const 
     }
 }
 
-void WorkspaceTree::selectTreeItem(const std::string& label) {
-    QList<QTreeWidgetItem*> clist = findItems(QString(label.c_str()), Qt::MatchExactly | Qt::MatchRecursive, 0);
+void WorkspaceTree::selectTreeItem(const std::string& label) const {
     selectionModel()->clearSelection();
-    // should be one only
-    for (QTreeWidgetItem* item : clist) {
+    // only the Files node - group and report leaves carry the same dataframe name
+    const QString text = QString::fromStdString(label);
+    for (int i = 0; i < _dataFrames->childCount(); ++i) {
+        QTreeWidgetItem* item = _dataFrames->child(i);
+        if (item->text(0) != text) continue;
         item->setSelected(true);
+        return;
     }
 }
 
@@ -374,8 +417,16 @@ WorkspaceTreeItemRawPtr WorkspaceTree::reportsItem() const {
     return _reports;
 }
 
+WorkspaceTreeItemRawPtr WorkspaceTree::scriptsItem() const {
+    return _scripts;
+}
+
 WorkspaceTreeItemRawPtr WorkspaceTree::transformsItem() const {
     return _transforms;
+}
+
+WorkspaceTreeItemRawPtr WorkspaceTree::editingItem() const {
+    return _editing;
 }
 
 // edit cancelled (or committed unchanged) - make sure the item does not stay editable
@@ -437,10 +488,23 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
                     [this, id, groupId] { emit removeDataFrameFromGroupRequested(id, groupId); });
             break;
         }
+        case NODE_SCRIPT: {
+            const TextDocumentPtr document = item->document();
+            connect(menu->addAction("Save To File"), &QAction::triggered, this, [this, document] { saveScript(document); });
+            menu->addSeparator();
+            connect(menu->addAction("Delete"), &QAction::triggered, this, [this, document] { deleteScript(document); });
+            break;
+        }
         default:
             return nullptr;
     }
     return menu;
+}
+
+void WorkspaceTree::saveScript(const TextDocumentPtr& script) {
+}
+
+void WorkspaceTree::deleteScript(const TextDocumentPtr& script) {
 }
 
 }  // namespace dtp

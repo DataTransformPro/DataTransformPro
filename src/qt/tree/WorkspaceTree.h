@@ -5,6 +5,7 @@
 #include <QTreeWidget>
 
 #include <memory>
+#include <string>
 
 #include "WorkspaceTreeItem.h"
 #include "core/ISubscriber.h"
@@ -27,6 +28,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     WorkspaceTreeItemRawPtr _dataFrames = nullptr;
     WorkspaceTreeItemRawPtr _groups = nullptr;
     WorkspaceTreeItemRawPtr _reports = nullptr;
+    WorkspaceTreeItemRawPtr _scripts = nullptr;
     WorkspaceTreeItemRawPtr _transforms = nullptr;
     // item currently open in the inline editor (workspace or group), null when not editing
     WorkspaceTreeItemRawPtr _editing = nullptr;
@@ -51,7 +53,12 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     WorkspaceTreeItemRawPtr reportsItem() const;
 
+    WorkspaceTreeItemRawPtr scriptsItem() const;
+
     WorkspaceTreeItemRawPtr transformsItem() const;
+
+    // item open in the inline editor (workspace or group), null when not editing
+    WorkspaceTreeItemRawPtr editingItem() const;
 
     void addGroup(const FileGroupPtr& newGroup, bool edit);
 
@@ -59,25 +66,33 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
 
+    WorkspaceTreeItemRawPtr addScriptItem(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
+
+    void addScript(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
+
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
 
-    void addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId);
+    void addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) const;
 
     // removes the dataframe from the Files node and from every group node
-    void removeDataFrame(const Id& dataFrameId);
+    void removeDataFrame(const Id& dataFrameId) const;
 
-    void removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId);
+    void removeDataFrameFromGroup(const Id& dataFrameId, const Id& groupId) const;
 
     void removeGroup(const Id& groupId);
 
-    void setWorkspaceName(const std::string& name);
+    void setWorkspaceName(const std::string& name) const;
 
-    void setGroupName(const Id& groupId, const std::string& name);
+    void setGroupName(const Id& groupId, const std::string& name) const;
 
-    void selectTreeItem(const std::string& label);
+    void selectTreeItem(const std::string& label) const;
 
     // context menu for the item under pos (viewport coordinates), null if there is none
     std::unique_ptr<QMenu> buildContextMenu(const QPoint& pos);
+
+    void saveScript(const TextDocumentPtr& script);
+
+    void deleteScript(const TextDocumentPtr& script);
 
     WorkspaceTree(const WorkspaceTree&) = delete;
 
@@ -137,7 +152,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     static WorkspaceTreeItemRawPtr findNode(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId);
 
-    static void deleteNodes(QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId);
+    static void deleteNodes(const QTreeWidgetItem* parent, unsigned nodeId, const Id& objectId);
 };
 
 }  // namespace dtp

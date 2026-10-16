@@ -108,7 +108,7 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested hand
     const WorkspaceTreeItemRawPtr reportNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(0));
     REQUIRE(reportNode != nullptr);
     REQUIRE(reportNode->dataFrameId() == df->id());
-    REQUIRE(reportNode->report() != nullptr);
+    REQUIRE(reportNode->document() != nullptr);
 
     // unknown dataframes return before the dialog is shown
     REQUIRE_NOTHROW(emit tree.generateReportRequested("no-such-dataframe"));
@@ -138,8 +138,8 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one datafram
     REQUIRE(okEnabled);
     REQUIRE(n0 != nullptr);
     REQUIRE(n1 != nullptr);
-    REQUIRE(n0->report() != n1->report());
+    REQUIRE(n0->document() != n1->document());
     // ids are uuids (or a random-number fallback), so there is no fixed prefix to check
-    REQUIRE(!reportId(n0->report()).empty());
-    REQUIRE(reportId(n0->report()) != reportId(n1->report()));
+    REQUIRE(!reportId(n0->document()).empty());
+    REQUIRE(reportId(n0->document()) != reportId(n1->document()));
 }

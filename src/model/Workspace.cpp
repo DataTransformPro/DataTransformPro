@@ -23,6 +23,7 @@ constexpr std::string_view DATAFRAMES = "dataframes";
 constexpr std::string_view GROUPS = "groups";
 constexpr std::string_view TABS = "tabs";
 constexpr std::string_view REPORTS = "reports";
+constexpr std::string_view SCRIPTS = "scripts";
 constexpr std::string_view TRANSFORMS = "transforms";
 constexpr std::string_view LAST_DIR = "lastDir";
 constexpr std::string_view PREFERENCES = "preferences";

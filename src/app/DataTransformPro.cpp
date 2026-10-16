@@ -32,8 +32,6 @@
 #include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceNode.h"
 
-#include <iostream>
-
 using namespace api;
 
 namespace dtp {
@@ -204,7 +202,7 @@ void DataTransformPro::selectTreeItem() const {
         }
         if (nodeId == NODE_REPORT) {
             const QString dfName = item->text(0);
-            _reportController.showReport(dfName, item->report());
+            _reportController.showReport(dfName, item->document());
         }
     }
 }

@@ -29,18 +29,26 @@ WorkspacePtr makeWorkspace(const std::string& name) {
 
 }  // namespace
 
-TEST_CASE("WorkspaceTree constructor builds the Files, Groups and Reports nodes", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree constructor builds the Files, Groups, Reports and Scripts nodes", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
 
     REQUIRE(tree.rootItem() != nullptr);
+    REQUIRE(tree.rootItem()->childCount() == 4);
     REQUIRE(tree.dataFramesItem()->text(0).toStdString() == "Files");
     REQUIRE(tree.groupsItem()->text(0).toStdString() == "Groups");
     REQUIRE(tree.reportsItem()->text(0).toStdString() == "Reports");
     REQUIRE(tree.dataFramesItem()->workSpaceData().nodeId == NODE_DATAFRAME_ALL);
     REQUIRE(tree.groupsItem()->workSpaceData().nodeId == NODE_GROUP_ALL);
     REQUIRE(tree.reportsItem()->workSpaceData().nodeId == NODE_REPORT_ALL);
+
+    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
+    REQUIRE(scriptsNode != nullptr);
+    REQUIRE(scriptsNode == tree.rootItem()->child(3));  // Scripts comes after Reports
+    REQUIRE(scriptsNode->text(0).toStdString() == "Scripts");
+    REQUIRE(scriptsNode->workSpaceData().nodeId == NODE_SCRIPT_ALL);
+    REQUIRE(scriptsNode->childCount() == 0);
 }
 
 TEST_CASE("WorkspaceTree addDataFrame adds a child node under the Files item", "[WorkspaceTree]") {
@@ -82,7 +90,7 @@ TEST_CASE("WorkspaceTree addReport adds a child node under the Reports item", "[
     REQUIRE(child->dataFrameId() == df->id());
     REQUIRE_FALSE(child->workSpaceData().itemObjectId.empty());
     REQUIRE(child->workSpaceData().itemObjectId != df->id());
-    REQUIRE(child->report() == report);
+    REQUIRE(child->document() == report);
 }
 
 TEST_CASE("WorkspaceTree addReport gives two reports on the same dataframe distinct ids", "[WorkspaceTree]") {
@@ -182,7 +190,7 @@ TEST_CASE("WorkspaceTree setWorkspace loads saved reports under their dataframe"
     REQUIRE(reportNode->text(0).toStdString() == "sales");
     REQUIRE(reportNode->workSpaceData().nodeId == NODE_REPORT);
     REQUIRE(reportNode->dataFrameId() == df->id());
-    REQUIRE(reportNode->report() == report);
+    REQUIRE(reportNode->document() == report);
     // loading must not select the report, which would open its tab
     REQUIRE_FALSE(reportNode->isSelected());
 }
@@ -255,6 +263,116 @@ TEST_CASE("WorkspaceTree selectTreeItem selects the node matching the given labe
     REQUIRE_FALSE(customersNode->isSelected());
 }
 
+TEST_CASE("WorkspaceTree selectTreeItem selects only the Files node, not group or report nodes with the same name", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    tree.addDataFrame(df);
+    FileGroupPtr group = std::make_shared<FileGroup>("Group A");
+    group->addDataFrame(df);
+    tree.addGroup(group, false);
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report body");
+    tree.addReport(df, report);
+
+    tree.selectTreeItem("orders");
+
+    REQUIRE(tree.selectedItems().size() == 1);
+    REQUIRE(tree.dataFramesItem()->child(0)->isSelected());
+    REQUIRE_FALSE(tree.groupsItem()->child(0)->child(0)->isSelected());
+    REQUIRE_FALSE(tree.reportsItem()->child(0)->isSelected());
+}
+
+TEST_CASE("WorkspaceTree selectTreeItem with an unknown label clears the selection", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.addDataFrame(makeDataFrame("orders"));
+    tree.selectTreeItem("orders");
+    REQUIRE(tree.selectedItems().size() == 1);
+
+    tree.selectTreeItem("missing");
+
+    REQUIRE(tree.selectedItems().isEmpty());
+}
+
+TEST_CASE("WorkspaceTree editingItem tracks the item open in the inline editor", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    REQUIRE(tree.editingItem() == nullptr);
+
+    FileGroupPtr group = std::make_shared<FileGroup>("New Group");
+    tree.addGroup(group, true);
+
+    REQUIRE(tree.editingItem() != nullptr);
+    REQUIRE(tree.editingItem() == tree.groupsItem()->child(0));
+
+    // committing the edit stops editing
+    tree.editingItem()->setText(0, "Named Group");
+    REQUIRE(tree.editingItem() == nullptr);
+}
+
+// Row removal closes the editor without calling closeEditor(), so the tree must drop the pointer itself.
+// A stale pointer is only dereferenced inside uninstrumented Qt (setFlags), which ASan cannot see, so
+// these assert on editingItem() directly.
+TEST_CASE("WorkspaceTree removeWorkspace while a new group is being named stops editing", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.setWorkspace(makeWorkspace("Project E"));
+    tree.addGroup(std::make_shared<FileGroup>("New Group"), true);
+    REQUIRE(tree.editingItem() != nullptr);
+
+    tree.removeWorkspace();  // deletes the group node under the editor
+
+    REQUIRE(tree.editingItem() == nullptr);
+}
+
+TEST_CASE("WorkspaceTree removeWorkspace while the workspace is being renamed keeps editing the root", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.setWorkspace(makeWorkspace("Project F"));
+    tree.renameWorkspace();
+    REQUIRE(tree.editingItem() == tree.rootItem());
+
+    tree.removeWorkspace();  // the root node is not deleted
+
+    REQUIRE(tree.editingItem() == tree.rootItem());
+}
+
+TEST_CASE("WorkspaceTree removeGroup of the group being named stops editing", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    FileGroupPtr group = std::make_shared<FileGroup>("New Group");
+    tree.addGroup(group, true);
+    REQUIRE(tree.editingItem() != nullptr);
+
+    tree.removeGroup(group->id());
+
+    REQUIRE(tree.groupsItem()->childCount() == 0);
+    REQUIRE(tree.editingItem() == nullptr);
+}
+
+TEST_CASE("WorkspaceTree removeGroup of another group keeps editing the group being named", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    FileGroupPtr other = std::make_shared<FileGroup>("Other Group");
+    tree.addGroup(other, false);
+    FileGroupPtr named = std::make_shared<FileGroup>("New Group");
+    tree.addGroup(named, true);
+    const WorkspaceTreeItemRawPtr editing = tree.editingItem();
+    REQUIRE(editing != nullptr);
+    REQUIRE(editing->workSpaceData().itemObjectId == named->id());
+
+    tree.removeGroup(other->id());
+
+    REQUIRE(tree.editingItem() == editing);
+}
+
 TEST_CASE("WorkspaceTree removeWorkspace also clears the Reports node", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
@@ -264,6 +382,113 @@ TEST_CASE("WorkspaceTree removeWorkspace also clears the Reports node", "[Worksp
     tree.removeWorkspace();
 
     REQUIRE(tree.reportsItem()->childCount() == 0);
+}
+
+TEST_CASE("WorkspaceTree addScriptItem adds a child node under the Scripts item", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("nightly summary");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script body");
+
+    const WorkspaceTreeItemRawPtr child = tree.addScriptItem(df, script);
+
+    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
+    REQUIRE(scriptsNode->childCount() == 1);
+    REQUIRE(child != nullptr);
+    REQUIRE(child == scriptsNode->child(0));
+    REQUIRE(child->text(0).toStdString() == "nightly summary");
+    REQUIRE(child->workSpaceData().nodeId == NODE_SCRIPT);
+    REQUIRE(child->dataFrameId() == df->id());
+    REQUIRE_FALSE(child->workSpaceData().itemObjectId.empty());
+    REQUIRE(child->workSpaceData().itemObjectId != df->id());
+    REQUIRE(child->document() == script);
+    // the other top-level nodes are untouched
+    REQUIRE(tree.reportsItem()->childCount() == 0);
+    REQUIRE(tree.dataFramesItem()->childCount() == 0);
+}
+
+TEST_CASE("WorkspaceTree addScript expands the Scripts node and selects only the new script", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    tree.addDataFrame(df);
+    tree.selectTreeItem("orders");
+    REQUIRE(tree.dataFramesItem()->child(0)->isSelected());
+
+    tree.addScript(df, std::make_shared<QTextDocument>("script body"));
+
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
+    REQUIRE(tree.scriptsItem()->isExpanded());
+    REQUIRE(tree.selectedItems().size() == 1);
+    REQUIRE(tree.scriptsItem()->child(0)->isSelected());
+    REQUIRE_FALSE(tree.dataFramesItem()->child(0)->isSelected());
+}
+
+TEST_CASE("WorkspaceTree addScript keeps the Scripts node sorted by name", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.addScript(makeDataFrame("orders"), std::make_shared<QTextDocument>("first"));
+    tree.addScript(makeDataFrame("customers"), std::make_shared<QTextDocument>("second"));
+    tree.addScript(makeDataFrame("products"), std::make_shared<QTextDocument>("third"));
+
+    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
+    REQUIRE(scriptsNode->childCount() == 3);
+    REQUIRE(scriptsNode->child(0)->text(0).toStdString() == "customers");
+    REQUIRE(scriptsNode->child(1)->text(0).toStdString() == "orders");
+    REQUIRE(scriptsNode->child(2)->text(0).toStdString() == "products");
+    // the last one added stays selected after sorting
+    REQUIRE(tree.selectedItems().size() == 1);
+    REQUIRE(scriptsNode->child(2)->isSelected());
+}
+
+TEST_CASE("WorkspaceTree addScript gives two scripts on the same dataframe distinct ids", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    tree.addScript(df, std::make_shared<QTextDocument>("first"));
+    tree.addScript(df, std::make_shared<QTextDocument>("second"));
+
+    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
+    REQUIRE(scriptsNode->childCount() == 2);
+    const WorkspaceTreeItemRawPtr first = dynamic_cast<WorkspaceTreeItemRawPtr>(scriptsNode->child(0));
+    const WorkspaceTreeItemRawPtr second = dynamic_cast<WorkspaceTreeItemRawPtr>(scriptsNode->child(1));
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+    REQUIRE(first->dataFrameId() == df->id());
+    REQUIRE(second->dataFrameId() == df->id());
+    REQUIRE(first->workSpaceData().itemObjectId != second->workSpaceData().itemObjectId);
+}
+
+TEST_CASE("WorkspaceTree removeWorkspace also clears the Scripts node", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    tree.addScript(makeDataFrame("summary"), std::make_shared<QTextDocument>("script body"));
+    tree.addScript(makeDataFrame("detail"), std::make_shared<QTextDocument>("script body"));
+
+    tree.removeWorkspace();
+
+    REQUIRE(tree.scriptsItem()->childCount() == 0);
+    REQUIRE(tree.rootItem()->childCount() == 4);  // the Scripts node itself is kept
+}
+
+TEST_CASE("WorkspaceTree selectTreeItem ignores script nodes with the same name", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    tree.addDataFrame(df);
+    tree.addScript(df, std::make_shared<QTextDocument>("script body"));
+
+    tree.selectTreeItem("orders");
+
+    REQUIRE(tree.selectedItems().size() == 1);
+    REQUIRE(tree.dataFramesItem()->child(0)->isSelected());
+    REQUIRE_FALSE(tree.scriptsItem()->child(0)->isSelected());
 }
 
 TEST_CASE("WorkspaceTree removeDataFrame removes the dataframe from the Files node and every group", "[WorkspaceTree]") {

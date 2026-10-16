@@ -24,8 +24,8 @@ size32 WorkspaceTreeItem::nodeID() const {
     return workSpaceData().nodeId;
 }
 
-TextDocumentPtr WorkspaceTreeItem::report() const {
-    return _report;
+TextDocumentPtr WorkspaceTreeItem::document() const {
+    return _document;
 }
 
 const Id& WorkspaceTreeItem::dataFrameId() const {
@@ -37,10 +37,10 @@ void WorkspaceTreeItem::setWorkspaceData(size32 nodeId, const Id& objectId) {
     _itemObjectId = objectId;
 }
 
-void WorkspaceTreeItem::setWorkspaceReport(size32 nodeId, const Id& dataframeId, const TextDocumentPtr& report) {
+void WorkspaceTreeItem::setWorkspaceDocument(size32 nodeId, const Id& dataframeId, const TextDocumentPtr& report) {
     setData(0, Qt::UserRole, nodeId);
     _dataFrameId = dataframeId;
-    _report = report;
+    _document = report;
     _itemObjectId = generateId("rp");
 }
 

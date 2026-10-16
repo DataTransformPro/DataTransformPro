@@ -18,7 +18,7 @@ struct WorkspaceTreeData {
 class WorkspaceTreeItem : public QTreeWidgetItem {
     Id _itemObjectId;
     Id _dataFrameId;  // reports only: the dataframe the report was generated from
-    TextDocumentPtr _report;
+    TextDocumentPtr _document; //reports, scripts and others documents TBD
 
    public:
     WorkspaceTreeItem() = default;
@@ -36,7 +36,7 @@ class WorkspaceTreeItem : public QTreeWidgetItem {
 
     void disableDrag();
 
-    TextDocumentPtr report() const;
+    TextDocumentPtr document() const;
 
     const Id& dataFrameId() const;
 
@@ -44,7 +44,7 @@ class WorkspaceTreeItem : public QTreeWidgetItem {
 
     void setWorkspaceData(size32 nodeId, const Id& objectId);
 
-    void setWorkspaceReport(size32 nodeId, const Id& dataframeId, const TextDocumentPtr& report);
+    void setWorkspaceDocument(size32 nodeId, const Id& dataframeId, const TextDocumentPtr& report);
 
     WorkspaceTreeItem(const WorkspaceTreeItem&) = delete;
 
