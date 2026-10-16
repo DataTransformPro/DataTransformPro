@@ -88,7 +88,7 @@ plugin_api (FetchContent). spdlog has no `find_package` — it's picked up from 
 `REPO_DIR` = source root (tests use it for fixtures).
 
 ```sh
-./refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
+script/cleanup/refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
 cmake --build build-debug --target <target> -- -j4
 ```
 
@@ -109,8 +109,8 @@ Key targets:
 - `PreferenceFileGenerator` — fast-iteration target, skips `PROJECT_SOURCES`.
 - `KDE` — standalone kernel density estimator executable (`test/main_kde.cpp`).
 - `check_include_guards` — runs before `DataTransformPro`; fails unless every header under `src/` uses
-  a `DTP_`-prefixed include guard (`script/check_include_guard.sh`).
-- `coverage` — only with `-DENABLE_COVERAGE=ON`; use `script/run_coverage.sh`.
+  a `DTP_`-prefixed include guard (`script/cleanup/check_include_guard.sh`).
+- `coverage` — only with `-DENABLE_COVERAGE=ON`; use `script/test_coverage/run_coverage.sh`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests

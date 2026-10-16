@@ -1,6 +1,6 @@
 #!/bin/sh
 
-cd "$(dirname "$0")" || exit 1
+cd "$(dirname "$0")/../.." || exit 1
 
 if [ "$(uname -s)" != "Linux" ]; then
     echo "Error: valgrind is only supported on Linux (detected $(uname -s))." >&2

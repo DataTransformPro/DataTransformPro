@@ -8,7 +8,7 @@
 set -e
 
 SCRIPT_DIR="${0:a:h}"
-ROOT="${SCRIPT_DIR}/.."
+ROOT="${SCRIPT_DIR}/../.."
 BUILD_DIR="${ROOT}/build-coverage"
 
 # Source files (relative to repo root) to exclude from the coverage report

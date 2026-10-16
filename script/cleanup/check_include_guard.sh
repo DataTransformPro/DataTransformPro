@@ -5,7 +5,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SRC_DIR="$REPO_DIR/src"
 OUTPUT_FILE="$REPO_DIR/BAD_INCLUDE_GUARDS.txt"
 

@@ -331,7 +331,7 @@ add_executable(PreferenceFileGenerator
 )
 
 add_custom_target(check_include_guards
-        COMMAND ${CMAKE_SOURCE_DIR}/script/check_include_guard.sh
+        COMMAND ${CMAKE_SOURCE_DIR}/script/cleanup/check_include_guard.sh
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Checking that all C++ headers under src/ use DTP_ prefixed include guards"
         VERBATIM
@@ -647,7 +647,7 @@ endforeach()
 # ---------------------------------------------------------------------------
 # Code coverage  (do NOT use CMAKE_BUILD_TYPE=Debug — inherits -fsanitize=address
 #                 which is incompatible with --coverage; use RelWithDebInfo)
-# Usage: script/run_coverage.sh   OR
+# Usage: script/test_coverage/run_coverage.sh   OR
 #        cmake -DENABLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo .. && cmake --build . --target coverage
 # ---------------------------------------------------------------------------
 option(ENABLE_COVERAGE "Instrument UnitTests with gcov/lcov coverage" OFF)
@@ -656,7 +656,7 @@ option(ENABLE_COVERAGE "Instrument UnitTests with gcov/lcov coverage" OFF)
 # coverage report, e.g. "app/DataTransformPro.cpp,worker/ReportGenerator.h". Comma (not
 # semicolon) so the value survives as a single COMMAND argument below — CMake treats ';' as a
 # list separator and splits on it when building the custom target's command line. Set by
-# script/run_coverage.sh; can also be overridden directly via -DCOVERAGE_EXCLUDE_FILES=...
+# script/test_coverage/run_coverage.sh; can also be overridden directly via -DCOVERAGE_EXCLUDE_FILES=...
 set(COVERAGE_EXCLUDE_FILES "" CACHE STRING "Source files to exclude from coverage report")
 
 if(ENABLE_COVERAGE)

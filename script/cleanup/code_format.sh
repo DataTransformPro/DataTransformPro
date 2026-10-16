@@ -7,7 +7,7 @@ if ! command -v clang-format &> /dev/null; then
     exit 1
 fi
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 find "$REPO_ROOT/src" "$REPO_ROOT/test" \
     \( -name '*.cpp' -o -name '*.h' -o -name '*.hpp' \) \

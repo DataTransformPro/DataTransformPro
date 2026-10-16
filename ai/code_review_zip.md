@@ -11,8 +11,8 @@ Rules for creating the zip file uploaded for code review.
 - `CLAUDE.md`
 - `README.md`
 - `CMakeLists.txt`
-- `run_*.sh`
-- `build_*.sh`
+- `script/*/run_*.sh`
+- `script/*/build_*.sh`
 
 ## Exclude
 

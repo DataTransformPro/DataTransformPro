@@ -4,15 +4,16 @@ Create the zip file uploaded for code review, per the rules in
 ai/code_review_zip.md.
 
 Usage:
-    python3 script/create_code_review_zip.py [--dry-run]
+    python3 script/cleanup/create_code_review_zip.py [--dry-run]
 
-Includes src/, test/ and ai/ (relative to the repo root), excluding build-*
-directories, log/, temp/, tool/, data/, design/, image/, cmake/,
-.nanocoder/, .claude/, and binary files. Also includes top-level
-CLAUDE.md, README.md, CMakeLists.txt, and run_*.sh/build_*.sh scripts.
+Includes src/, test/ and ai/ (relative to the repo root),
+
+excluding build-* directories, log/, temp/, tool/, data/, design/, image/, cmake/,
+.claude/, and binary files. Also includes top-level
+CLAUDE.md, README.md, CMakeLists.txt, and script/*/run_*.sh/build_*.sh scripts.
 
 Writes dtp_code_review_YYYY_MM_DD_HH_MM_SS.zip to the repo base directory
-(the parent of script/).
+(two levels above this script).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from pathlib import Path
 INCLUDE_DIRS = ["src", "test", "ai", "include"]
 
 INCLUDE_ROOT_FILES = ["CLAUDE.md", "README.md", "CMakeLists.txt"]
-INCLUDE_ROOT_GLOBS = ["run_*.sh", "build_*.sh"]
+INCLUDE_ROOT_GLOBS = ["script/*/run_*.sh", "script/*/build_*.sh"]
 
 EXCLUDE_DIR_NAMES = {
     "log",
@@ -85,7 +86,7 @@ def main():
                          help="list the files that would be zipped without writing the zip")
     args = parser.parse_args()
 
-    repo_root = Path(__file__).resolve().parent.parent
+    repo_root = Path(__file__).resolve().parent.parent.parent
     files = collect_files(repo_root)
 
     if not files:

@@ -5,11 +5,11 @@
 # Headers:  not #include-d by any file in src/ or test/.
 # Sources:  not listed in any CMakeLists.txt / *.cmake build file.
 #
-# Usage:  ./find_unused_cpp.sh
+# Usage:  script/cleanup/find_unused_cpp.sh
 
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC_DIR="$ROOT/src"
 TEST_DIR="$ROOT/test"
 

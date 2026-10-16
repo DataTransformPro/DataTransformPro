@@ -11,7 +11,7 @@ becomes
     #endif
 
 Usage:
-    python3 clean_endif.py
+    python3 script/cleanup/clean_endif.py
 
 Always walks the repo's src/ and test/ directories (relative to this
 script's location) recursively for *.h/*.hpp files -- no arguments needed.
@@ -22,7 +22,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 SCAN_DIRS = [REPO_ROOT / "src", REPO_ROOT / "test"]
 HEADER_SUFFIXES = {".h", ".hpp"}
 

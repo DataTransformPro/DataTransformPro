@@ -34,7 +34,7 @@ sudo apt install catch2
 ## 3. Build
 
 ```sh
-./refresh_cmake.sh        # wipes ./build and re-runs cmake
+script/cleanup/refresh_cmake.sh        # wipes ./build and re-runs cmake
 cmake --build build --target DataTransformPro -- -j4
 ```
 
@@ -72,7 +72,7 @@ cmake --build . --target UnitTests -- -j4
 
 Use `RelWithDebInfo`, not Debug (conflicts with `-fsanitize=address`):
 ```sh
-script/run_coverage.sh
+script/test_coverage/run_coverage.sh
 # or: cmake -DENABLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo .. && cmake --build . --target coverage
 ```
 
@@ -83,7 +83,7 @@ Don't profile against `build-debug` — it has `-fsanitize=address` on by defaul
 swamps a trace with sanitizer overhead instead of real app hot paths.
 
 ```sh
-script/build_profiling.sh
+script/profiling/build_profiling.sh
 # or: cmake -DCMAKE_BUILD_TYPE=RelWithDebInfo -B build-profile && cmake --build build-profile --target DataTransformPro -- -j4
 ```
 

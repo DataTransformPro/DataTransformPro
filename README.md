@@ -43,7 +43,7 @@ Requires CMake and Qt6 6.11–6.12 (Core, Gui, Widgets, Test), plus `nlohmann_js
 `plugin_api`, and `Catch2` are fetched automatically via CMake FetchContent. C++20.
 
 ```sh
-./refresh_cmake.sh
+script/cleanup/refresh_cmake.sh
 cmake --build build-debug --target DataTransformPro -- -j4
 ```
 
@@ -80,13 +80,13 @@ Tests that save/load files need a `temp/` directory in the working directory
    and rebuilt after code changes):
 
    ```sh
-   ./build_profiling.sh
+   script/profiling/build_profiling.sh
    ```
 
 2. Launch it:
 
    ```sh
-   ./run_profiling.sh
+   script/profiling/run_profiling.sh
    ```
 
 3. In CLion, attach the profiler to the running `DataTransformPro` process
@@ -110,13 +110,13 @@ non-ASan debug build (`build-debug-noasan/`).
 2. Build the app binary (rerun after code changes):
 
    ```sh
-   ./build_valgrind.sh
+   script/memory_check/build_valgrind.sh
    ```
 
 3. Run it under Valgrind's memcheck tool:
 
    ```sh
-   ./run_valgrind.sh
+   script/memory_check/run_valgrind.sh
    ```
 
    This can only run on Linux, and writes a full leak-check report to
@@ -125,7 +125,7 @@ non-ASan debug build (`build-debug-noasan/`).
 ## Code coverage
 
 ```sh
-script/run_coverage.sh
+script/test_coverage/run_coverage.sh
 ```
 
 Configures and builds a separate `RelWithDebInfo` coverage build in `build-coverage/`

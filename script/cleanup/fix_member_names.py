@@ -3,7 +3,7 @@
 Make every C++ class data member start with a single underscore (e.g. `name` -> `_name`).
 
 Usage:
-    python3 script/fix_member_names.py [paths ...] [--dry-run] [--diff] [--check]
+    python3 script/cleanup/fix_member_names.py [paths ...] [--dry-run] [--diff] [--check]
                                        [--include-structs] [--private-only]
 
 With no paths, `src/` and `test/` under the repository root are processed. Directories are
@@ -581,7 +581,7 @@ def main() -> int:
     ap.add_argument("--private-only", action="store_true", help="skip public/protected members")
     args = ap.parse_args()
 
-    root = Path(__file__).resolve().parent.parent
+    root = Path(__file__).resolve().parent.parent.parent
     paths = args.paths or [root / "src", root / "test"]
     excluded = set(args.exclude_dir)
     files = collect(paths, excluded)
