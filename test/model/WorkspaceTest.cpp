@@ -413,6 +413,7 @@ TEST_CASE("save and restore workspace scripts", "[Workspace]") {
     Workspace wk("id-script-save", "workspace-script-save");
     TextDocumentPtr first = std::make_shared<QTextDocument>();
     first->setPlainText("first script\nsecond line");
+    setScriptId(*first, "sc-1");
     setScriptDataFrameId(*first, "df-1");
     TextDocumentPtr second = std::make_shared<QTextDocument>();
     second->setPlainText("second script");
@@ -428,9 +429,38 @@ TEST_CASE("save and restore workspace scripts", "[Workspace]") {
     const std::vector<TextDocumentPtr> scripts = wk2->allScripts();
     REQUIRE(scripts.size() == 2);
     REQUIRE(scripts[0]->toPlainText() == "first script\nsecond line");
+    REQUIRE(scriptId(scripts[0]) == "sc-1");
     REQUIRE(scriptDataFrameId(scripts[0]) == "df-1");
     REQUIRE(scripts[1]->toPlainText() == "second script");
     REQUIRE(scriptDataFrameId(scripts[1]) == "df-2");
+}
+
+TEST_CASE("workspace load gives a script saved without an id a new one", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-script-noid", "workspace-script-noid");
+    wk.addScript(std::make_shared<QTextDocument>("old script"));
+    std::filesystem::path output = wk.save(tempDir);
+    const ScopedFileCleanup cleanup{output};
+
+    // scripts saved before ids existed have no "id" key
+    nlohmann::ordered_json json;
+    {
+        std::ifstream in(output);
+        json = nlohmann::ordered_json::parse(in);
+    }
+    json["scripts"][0].erase("id");
+    {
+        std::ofstream out(output);
+        out << json.dump();
+    }
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    REQUIRE(wk2->scriptCount() == 1);
+    REQUIRE_FALSE(scriptId(wk2->allScripts()[0]).empty());
 }
 
 TEST_CASE("workspace load skips a bad script and keeps the rest", "[Workspace]") {
@@ -460,6 +490,63 @@ TEST_CASE("workspace load skips a bad script and keeps the rest", "[Workspace]")
 
     REQUIRE(wk2->scriptCount() == 1);
     REQUIRE(wk2->allScripts()[0]->toPlainText() == "good script");
+}
+
+TEST_CASE("save and restore workspace open tabs", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-tabs-save", "workspace-tabs-save");
+    const std::vector<WorkspaceTab> tabs = {
+        {std::string(WorkspaceTab::DATAFRAME), "df-1"},
+        {std::string(WorkspaceTab::REPORT), "r-1"},
+        {std::string(WorkspaceTab::SCRIPT), "sc-1"},
+    };
+    wk.setOpenTabs(tabs, 1);
+
+    std::filesystem::path output = wk.save(tempDir);
+    const ScopedFileCleanup cleanup{output};
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    REQUIRE(wk2->openTabsRecorded());
+    REQUIRE(wk2->openTabs() == tabs);
+    REQUIRE(wk2->currentTab() == 1);
+}
+
+TEST_CASE("version 1 workspace does not record its open tabs", "[Workspace]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
+    auto prefs = standardPreferences();
+
+    Workspace wk("id-tabs-v1", "workspace-tabs-v1");
+    wk.setOpenTabs({}, -1);
+    std::filesystem::path output = wk.save(tempDir);
+    const ScopedFileCleanup cleanup{output};
+
+    // older files always wrote an empty "tabs" array, which must not mean "no tabs open"
+    nlohmann::ordered_json json;
+    {
+        std::ifstream in(output);
+        json = nlohmann::ordered_json::parse(in);
+    }
+    json["version"] = "1";
+    {
+        std::ofstream out(output);
+        out << json.dump();
+    }
+
+    WorkspacePtr wk2 = Workspace::load(output, prefs);
+
+    REQUIRE_FALSE(wk2->openTabsRecorded());
+    REQUIRE(wk2->openTabs().empty());
+}
+
+TEST_CASE("workspace open tabs ignore an out of range current tab", "[Workspace]") {
+    Workspace wk("id-tabs-current", "workspace-tabs-current");
+    wk.setOpenTabs({{std::string(WorkspaceTab::DATAFRAME), "df-1"}}, 5);
+    REQUIRE(wk.currentTab() == -1);
 }
 
 TEST_CASE("workspace preference overrides persist and win over later global edits", "[Workspace]") {

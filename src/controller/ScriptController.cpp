@@ -76,8 +76,7 @@ void ScriptController::generateScript(const Id& dataFrameId) const {
 }
 
 /**
- * show script in a read-only QTextBrowser tab. Scripts have no id of their own, so the tab is
- * found by the document it shows.
+ * show script in a read-only QTextBrowser tab. The browser's objectName is the script id.
  * @param dataframe
  * @param script
  */
@@ -100,6 +99,7 @@ void ScriptController::showReport(const QString& dataframe, const TextDocumentPt
 
     // the browser does not own the document - the captured pointer keeps it alive until the browser is destroyed
     browser->setDocument(script.get());
+    browser->setObjectName(QString::fromStdString(scriptId(script)));
     // set after setDocument - the browser pushes its font to the document as the default font
     browser->setProperty(TAB_KIND_PROPERTY, TAB_KIND_SCRIPT);
     applyFontPreferences(browser, _files.applicationPreferences());
@@ -125,6 +125,7 @@ bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const Da
         return false;
     }
 
+    setScriptId(doc, generateId(SCRIPT_ID_PREFIX));
     // so the tree can relink the script to its dataframe when the workspace is reloaded
     setScriptDataFrameId(doc, df->id());
     return true;

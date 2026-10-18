@@ -21,6 +21,8 @@
 #include "core/Preference.h"
 #include "model/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
+#include "model/Report.h"
+#include "model/Script.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/PluginDialog.h"
@@ -146,6 +148,7 @@ void DataTransformPro::loadWorkspace() {
             // keep unsaved changes; loadWorkspace() only replaces the current workspace once the new one loaded
             _fileController.saveWorkspace();
             _fileController.loadWorkspace(path, path.stem());
+            restoreTabs();
             // by id, not path.stem(): a file opened from elsewhere may not be named by id, but is saved as <id>.wk
             _config->setCurrentWorkspace(_fileController.workspace()->id());
         }
@@ -232,6 +235,37 @@ void DataTransformPro::closeTab(int index) const {
     page->deleteLater();
 }
 
+/**
+ * Reopens the report and script tabs that were open when the workspace was saved. Dataframe tabs
+ * are reopened by FileController as each dataframe's load completes.
+ */
+void DataTransformPro::restoreTabs() const {
+    const WorkspacePtr& wk = _fileController.workspace();
+    if (wk == nullptr) return;
+
+    const std::vector<TextDocumentPtr> scripts = wk->allScripts();
+    for (const WorkspaceTab& tab : _fileController.tabsToRestore()) {
+        if (tab.type == WorkspaceTab::REPORT) {
+            const TextDocumentPtr report = wk->getReport(tab.id);
+            const DataFramePtr df = report != nullptr ? wk->getDataFrame(reportDataFrameId(report)) : nullptr;
+            if (df == nullptr) continue;
+            _reportController.showReport(QString::fromStdString(df->name()), report);
+        } else if (tab.type == WorkspaceTab::SCRIPT) {
+            const auto it = std::ranges::find_if(scripts, [&tab](const TextDocumentPtr& s) { return scriptId(s) == tab.id; });
+            if (it == scripts.end()) continue;
+            const TextDocumentPtr& script = *it;
+            const DataFramePtr df = wk->getDataFrame(scriptDataFrameId(script));
+            if (df == nullptr) continue;
+            _scriptController.showReport(QString::fromStdString(df->name()), script);
+        } else {
+            continue;
+        }
+        // showReport() makes the tab it opens the current one
+        _fileController.placeRestoredTab(_ui->dataTab->currentWidget());
+    }
+    _fileController.selectRestoredCurrentTab();
+}
+
 void DataTransformPro::selectTab(int sel) const {
     const DataFrameTab* df = dynamic_cast<DataFrameTab*>(_ui->dataTab->widget(sel));
     if (df != nullptr) _fileController.selectDataFrame(df->name());
@@ -292,6 +326,7 @@ void DataTransformPro::loadConfig(const std::string& dir) {
     _fileController.setApplicationPreferences(_config->globalPreferences());
     logger->debug("application workspace loaded on startup from: {}", workspacePath.string());
     _fileController.loadWorkspace(workspacePath, name);
+    restoreTabs();
 
     // THEME
     const UserPreferencePtr theme = _config->globalPreferences()->preference(PREF_CAT_DISPLAY, PREF_FIELD_THEME);

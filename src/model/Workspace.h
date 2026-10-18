@@ -16,10 +16,23 @@
 
 namespace dtp {
 
+// a tab that was open when the workspace was saved
+struct WorkspaceTab {
+    static constexpr std::string_view DATAFRAME = "dataframe";
+    static constexpr std::string_view REPORT = "report";
+    static constexpr std::string_view SCRIPT = "script";
+
+    std::string type;  // DATAFRAME, REPORT or SCRIPT
+    Id id;             // dataframe, report or script id
+
+    bool operator==(const WorkspaceTab&) const = default;
+};
+
 // collect background thread results here and use pubsub to propagate to other UI elements in Qt thread
 class Workspace : public ISubscriber {
     Id _id = generateId("w");
-    std::string _version = "1";
+    // "2" added the open tabs; a version "1" file has an empty, meaningless "tabs" element
+    std::string _version = "2";
     std::string _name = "My Workspace";
     std::unordered_map<Id, DataFramePtr> _dataframes;
     std::unordered_map<Id, FileGroupPtr> _fileGroups;
@@ -32,6 +45,11 @@ class Workspace : public ISubscriber {
     std::unordered_map<size64, std::shared_ptr<DataFrameLoader>> _loaders;
 
     std::string _lastDirectory = "";
+
+    std::vector<WorkspaceTab> _openTabs;
+    int _currentTab = -1;  // index into _openTabs
+    // false when loaded from a version "1" file, which did not record its open tabs
+    bool _openTabsRecorded = false;
 
    public:
     static constexpr std::string_view FILE_EXTENSION = ".wk";
@@ -108,6 +126,15 @@ class Workspace : public ISubscriber {
     const std::string& lastDirectory() const;
 
     void updateLastDirectory(const std::string& directory);
+
+    // tabs in tab bar order; currentTab indexes tabs, -1 for none
+    void setOpenTabs(const std::vector<WorkspaceTab>& tabs, int currentTab);
+
+    const std::vector<WorkspaceTab>& openTabs() const;
+
+    int currentTab() const;
+
+    bool openTabsRecorded() const;
 
     std::filesystem::path save(const std::filesystem::path& path);
 

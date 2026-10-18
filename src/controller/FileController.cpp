@@ -27,6 +27,7 @@
 #include "qt/tab/TabUtil.h"
 
 #include <QMessageBox>
+#include <QTabBar>
 
 namespace dtp {
 
@@ -110,15 +111,16 @@ void FileController::removeWorkspace() {
     ps->publish(msg);
 
     if (_tab) {
-        // now ready to delete tabs in reverse order so indexes access does not fail
+        // now ready to delete tabs in reverse order so indexes access does not fail. Report and
+        // script tabs go too - their documents belong to the workspace being removed
         for (int i = _tab->count() - 1; i > -1; i--) {
-            DataFrameTab* dfTab = dynamic_cast<DataFrameTab*>(_tab->widget(i));
-            if (dfTab == nullptr) continue;
+            QWidget* page = _tab->widget(i);
             _tab->removeTab(i);
-            // removeTab() leaves the widget alive; the models are children of the tab so die with it
-            dfTab->deleteLater();
+            // removeTab() leaves the widget alive; dataframe models are children of the tab so die with it
+            page->deleteLater();
         }
     }
+    clearTabRestore();
     _workspace.reset();
 }
 
@@ -135,6 +137,17 @@ void FileController::loadWorkspace(const std::filesystem::path& workspacePath, c
     removeWorkspace();
     _workspace = std::move(loaded);
     if (_tree) _tree->setWorkspace(_workspace);
+
+    if (_workspace->openTabsRecorded()) {
+        _restoreTabs = _workspace->openTabs();
+        _restoreCurrentTab = _workspace->currentTab();
+        // kept in a local: ranging over *allDataFrames() would free the vector before the loop runs
+        const DataFrameVectorPtr dataFrames = _workspace->allDataFrames();
+        for (const DataFramePtr& df : *dataFrames) {
+            const WorkspaceTab tab{std::string(WorkspaceTab::DATAFRAME), df->id()};
+            if (std::ranges::find(_restoreTabs, tab) == _restoreTabs.end()) _restoreHiddenDataFrames.insert(df->id());
+        }
+    }
 
     // dataframes added to UI in message handlers, as the process is asynchronous
     logger->info("Workspace {} loaded", _workspace->name());
@@ -384,11 +397,70 @@ void FileController::showDataFrame(const std::string& name) const {
     if (frameTab != nullptr) _tab->setCurrentWidget(frameTab);
 }
 
-void FileController::addDataFrameUI(const DataFramePtr& dataframe) const {
+void FileController::addDataFrameUI(const DataFramePtr& dataframe) {
     // do not use shared_ptr as these go out of scope when this function completes
     // and nothing gets added to tree.
     if (_tree) _tree->addDataFrame(dataframe);
-    addDataFrameTab(dataframe);
+
+    // a loaded workspace only reopens the tabs that were open when it was saved
+    if (_restoreHiddenDataFrames.erase(dataframe->id()) > 0) return;
+    if (DataFrameTab* frameTab = addDataFrameTab(dataframe)) placeRestoredTab(frameTab);
+}
+
+std::optional<WorkspaceTab> FileController::workspaceTab(const QWidget* page) const {
+    if (page == nullptr) return std::nullopt;
+
+    if (const DataFrameTab* df = dynamic_cast<const DataFrameTab*>(page)) return WorkspaceTab{std::string(WorkspaceTab::DATAFRAME), df->id()};
+
+    // report and script tabs' objectName is the report/script id (see ReportController/ScriptController::showReport)
+    const QString kind = page->property(TAB_KIND_PROPERTY).toString();
+    if (kind == TAB_KIND_REPORT) return WorkspaceTab{std::string(WorkspaceTab::REPORT), page->objectName().toStdString()};
+    if (kind == TAB_KIND_SCRIPT) return WorkspaceTab{std::string(WorkspaceTab::SCRIPT), page->objectName().toStdString()};
+    return std::nullopt;
+}
+
+const std::vector<WorkspaceTab>& FileController::tabsToRestore() const {
+    return _restoreTabs;
+}
+
+void FileController::placeRestoredTab(QWidget* page) const {
+    if (_tab == nullptr) return;
+    const std::optional<WorkspaceTab> tab = workspaceTab(page);
+    if (!tab) return;
+    const auto savedPosition = [this](const WorkspaceTab& t) { return std::ranges::find(_restoreTabs, t) - _restoreTabs.begin(); };
+    const auto position = savedPosition(*tab);
+    if (position == std::ssize(_restoreTabs)) return;  // not a restored tab
+
+    // tabs arrive in any order (dataframes as their loads complete), so put this one straight
+    // after the last open tab that was saved before it
+    const int from = _tab->indexOf(page);
+    int to = 0;
+    int remaining = 0;  // index in the tab bar with this page taken out
+    for (int i = 0; i < _tab->count(); ++i) {
+        if (i == from) continue;
+        ++remaining;
+        const std::optional<WorkspaceTab> other = workspaceTab(_tab->widget(i));
+        if (other && savedPosition(*other) < position) to = remaining;
+    }
+    if (from != to) _tab->tabBar()->moveTab(from, to);
+    if (position == _restoreCurrentTab) _tab->setCurrentWidget(page);
+}
+
+void FileController::selectRestoredCurrentTab() const {
+    if (_tab == nullptr || _restoreCurrentTab < 0) return;
+    const WorkspaceTab& current = _restoreTabs[_restoreCurrentTab];
+    for (int i = 0; i < _tab->count(); ++i) {
+        if (workspaceTab(_tab->widget(i)) == current) {
+            _tab->setCurrentIndex(i);
+            return;
+        }
+    }
+}
+
+void FileController::clearTabRestore() {
+    _restoreTabs.clear();
+    _restoreCurrentTab = -1;
+    _restoreHiddenDataFrames.clear();
 }
 
 DataFrameTab* FileController::addDataFrameTab(const DataFramePtr& dataframe) const {
@@ -396,6 +468,7 @@ DataFrameTab* FileController::addDataFrameTab(const DataFramePtr& dataframe) con
     if (_tab == nullptr) return nullptr;
 
     DataFrameTab* dataFrameTab = new DataFrameTab(dataframe->name());
+    dataFrameTab->setId(dataframe->id());
     applyFontPreferences(dataFrameTab, _applicationPreferences);  // before determineColumnWidths() below, which measures with these fonts
     _tab->addTab(dataFrameTab, dataframe->name().c_str());
 
@@ -444,6 +517,17 @@ void FileController::saveWorkspace() const {
         const DataFrameTab* dataFrameTab = dynamic_cast<DataFrameTab*>(_tab->widget(i));
         if (dataFrameTab != nullptr) dataFrameTab->saveColumnWidths();
     }
+
+    // open tabs, reopened when the workspace is next loaded
+    std::vector<WorkspaceTab> openTabs;
+    int currentTab = -1;
+    for (int i = 0; i < _tab->count(); ++i) {
+        const std::optional<WorkspaceTab> tab = workspaceTab(_tab->widget(i));
+        if (!tab) continue;
+        if (i == _tab->currentIndex()) currentTab = static_cast<int>(openTabs.size());
+        openTabs.emplace_back(*tab);
+    }
+    _workspace->setOpenTabs(openTabs, currentTab);
 
     _workspace->save(workspacePath);
     logger->info("workspace saved: {} ", _workspace->id());

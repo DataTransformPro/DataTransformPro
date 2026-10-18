@@ -2,6 +2,9 @@
 #define DTP_FILECONTROLLER_H
 #include <QMainWindow>
 #include <QTabWidget>
+#include <optional>
+#include <unordered_set>
+#include <vector>
 
 #include "DelimiterAnalyzer.h"
 #include "core/ISubscriber.h"
@@ -23,6 +26,12 @@ class FileController : public QObject, public ISubscriber {
     std::shared_ptr<Workspace> _workspace;
     UserPreferenceListPtr _applicationPreferences;
     ApplicationConfigurationPtr _config;
+    // tabs of the last loaded workspace, in saved order. Dataframe tabs are only created as each
+    // dataframe's load completes, so these are kept to place (and select) the tabs as they arrive.
+    std::vector<WorkspaceTab> _restoreTabs;
+    int _restoreCurrentTab = -1;  // index into _restoreTabs
+    // workspace dataframes whose tab was closed when the workspace was saved
+    std::unordered_set<Id> _restoreHiddenDataFrames;
 
    public:
     explicit FileController(QMainWindow* window = nullptr);
@@ -52,6 +61,15 @@ class FileController : public QObject, public ISubscriber {
 
     void saveWorkspace() const;
 
+    // saved tabs of the last loaded workspace, in tab bar order
+    const std::vector<WorkspaceTab>& tabsToRestore() const;
+
+    // moves a restored tab to its saved position, and selects it if it was the current tab
+    void placeRestoredTab(QWidget* page) const;
+
+    // selects the saved current tab, if it is open
+    void selectRestoredCurrentTab() const;
+
     const std::shared_ptr<Workspace>& workspace() const;
 
     // writes the report's html to path, false (and logged) on failure
@@ -80,7 +98,12 @@ class FileController : public QObject, public ISubscriber {
     void doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
                             const std::vector<ColumnType>& columnTypes, const std::string& delim) const;
 
-    void addDataFrameUI(const DataFramePtr& dataframe) const;
+    void addDataFrameUI(const DataFramePtr& dataframe);
+
+    // workspace tab entry for a tab page, nullopt if the page is not a dataframe/report/script tab
+    std::optional<WorkspaceTab> workspaceTab(const QWidget* page) const;
+
+    void clearTabRestore();
 
     DataFrameTab* addDataFrameTab(const DataFramePtr& dataframe) const;
 

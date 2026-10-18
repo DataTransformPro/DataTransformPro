@@ -26,6 +26,10 @@ constexpr std::string_view WORKSPACE_NAME = "workspace";
 constexpr std::string_view DATAFRAMES = "dataframes";
 constexpr std::string_view GROUPS = "groups";
 constexpr std::string_view TABS = "tabs";
+constexpr std::string_view CURRENT_TAB = "currentTab";
+constexpr std::string_view TAB_TYPE = "type";
+constexpr std::string_view TAB_ID = "id";
+constexpr std::string_view FIRST_VERSION = "1";
 constexpr std::string_view REPORTS = "reports";
 constexpr std::string_view SCRIPTS = "scripts";
 constexpr std::string_view TRANSFORMS = "transforms";
@@ -377,7 +381,15 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
     }
 
     wkJson[DATAFRAMES] = dataframeArray;
-    wkJson[TABS] = nlohmann::json::array();
+    nlohmann::ordered_json tabArray = nlohmann::json::array();
+    for (const WorkspaceTab& tab : _openTabs) {
+        nlohmann::ordered_json tabObj;
+        tabObj[TAB_TYPE] = tab.type;
+        tabObj[TAB_ID] = tab.id;
+        tabArray.emplace_back(tabObj);
+    }
+    wkJson[TABS] = tabArray;
+    wkJson[CURRENT_TAB] = _currentTab;
 
     nlohmann::ordered_json groupArray = nlohmann::json::array();
 
@@ -587,12 +599,48 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
                 }
             }
         }
+
+        // open tabs - only recorded from version "2" on, older files always wrote an empty array
+        const std::string version = tbl.value(WORKSPACE_VERSION, std::string(FIRST_VERSION));
+        if (version != FIRST_VERSION && tbl.contains(TABS)) {
+            std::vector<WorkspaceTab> tabs;
+            for (const auto& item : tbl[TABS]) {
+                // one bad tab must not abort the whole load
+                try {
+                    WorkspaceTab tab;
+                    tab.type = item.at(TAB_TYPE).get<std::string>();
+                    tab.id = item.at(TAB_ID).get<std::string>();
+                    tabs.emplace_back(std::move(tab));
+                } catch (const std::exception& e) {
+                    logger->warn("Skipping invalid tab in workspace [{}]: {}", name, e.what());
+                }
+            }
+            wk->setOpenTabs(tabs, tbl.value(CURRENT_TAB, -1));
+        }
         return wk;
     } catch (const std::exception& err) {
         const std::string msg = formatString("Workspace config [{}] load failed unexpectedly: {}", path.string(), err.what());
         logger->error(msg);
         throw LoadException(msg);
     }
+}
+
+void Workspace::setOpenTabs(const std::vector<WorkspaceTab>& tabs, int currentTab) {
+    _openTabs = tabs;
+    _currentTab = currentTab >= 0 && currentTab < static_cast<int>(tabs.size()) ? currentTab : -1;
+    _openTabsRecorded = true;
+}
+
+const std::vector<WorkspaceTab>& Workspace::openTabs() const {
+    return _openTabs;
+}
+
+int Workspace::currentTab() const {
+    return _currentTab;
+}
+
+bool Workspace::openTabsRecorded() const {
+    return _openTabsRecorded;
 }
 
 DataFramePtr Workspace::getDataFrameByName(const std::string& name) const {
