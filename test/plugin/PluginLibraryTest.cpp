@@ -105,6 +105,12 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
         const PluginEntry* widget = findSamplePlugin(library, "Sample Widget");
         REQUIRE(widget != nullptr);
         REQUIRE(widget->iid == qobject_interface_iid<WidgetPluginInterface*>());
+
+        const PluginEntry* script = findSamplePlugin(library, "Sample Script");
+        REQUIRE(script != nullptr);
+        REQUIRE(script->version == PluginVersion(1, 1, 0));
+        REQUIRE(script->iid == qobject_interface_iid<ScriptPluginInterface*>());
+        REQUIRE(script->implementedInterfaces.size() == 2);
     }
 
     SECTION("handle holds the plugin's most-derived interface") {
@@ -119,6 +125,10 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
         const PluginEntry* widget = findSamplePlugin(library, "Sample Widget");
         REQUIRE(widget != nullptr);
         REQUIRE(std::get_if<WidgetPluginInterface*>(&widget->handle) != nullptr);
+
+        const PluginEntry* script = findSamplePlugin(library, "Sample Script");
+        REQUIRE(script != nullptr);
+        REQUIRE(std::get_if<ScriptPluginInterface*>(&script->handle) != nullptr);
     }
 
     SECTION("license states come from each plugin") {
@@ -127,6 +137,7 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
         REQUIRE(licenseOf(findSamplePlugin(library, "Sample Report Gamma")) == LicenseStatus::Unlicensed);
         REQUIRE(licenseOf(findSamplePlugin(library, "Sample Kernel Density")) == LicenseStatus::Invalid);
         REQUIRE(licenseOf(findSamplePlugin(library, "Sample Widget")) == LicenseStatus::Valid);
+        REQUIRE(licenseOf(findSamplePlugin(library, "Sample Script")) == LicenseStatus::Valid);
     }
 
     SECTION("addPlugin appends an entry not loaded from disk") {
@@ -169,6 +180,12 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns plugins imple
         REQUIRE(reports[2]->pluginName() == "Sample Report Gamma");
         // first match agrees with plugin<T>()
         REQUIRE(reports.front() == library.plugin<ReportPluginInterface>());
+    }
+
+    SECTION("script plugins") {
+        const auto scripts = library.pluginsMatching<ScriptPluginInterface>();
+        REQUIRE(scripts.size() == 1);
+        REQUIRE(scripts[0]->pluginName() == "Sample Script");
     }
 
     SECTION("secondary interfaces match too") {

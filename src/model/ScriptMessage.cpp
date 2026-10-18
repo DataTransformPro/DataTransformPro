@@ -20,4 +20,17 @@ const TextDocumentPtr& DeleteScriptMessage::script() const {
     return _script;
 }
 
+ScriptCreatedMessage::ScriptCreatedMessage(const DataFramePtr& dataFrame, const TextDocumentPtr& script)
+    : Message(SCRIPT_CREATED_MESSAGE), _dataFrame(dataFrame), _script(script) {
+    if (_script == nullptr) throw std::invalid_argument("ScriptCreatedMessage requires a script document");
+}
+
+const TextDocumentPtr& ScriptCreatedMessage::script() const {
+    return _script;
+}
+
+const DataFramePtr& ScriptCreatedMessage::dataFrame() const {
+    return _dataFrame;
+}
+
 }  // namespace dtp

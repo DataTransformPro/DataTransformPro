@@ -59,7 +59,7 @@ FetchContent_MakeAvailable(cpptrace)
 FetchContent_Declare(
         plugin_api
         GIT_REPOSITORY git@github.com:DataTransformPro/plugin-api.git
-        GIT_TAG 0.27
+        GIT_TAG 0.31
 )
 FetchContent_MakeAvailable(plugin_api)
 
@@ -311,6 +311,8 @@ set(PROJECT_SOURCES
         src/model/convert/NAColumnConverter.h
         src/model/Report.h
         src/model/Report.cpp
+        src/controller/ScriptController.cpp
+        src/controller/ScriptController.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -529,6 +531,7 @@ add_executable(UnitTests
         test/controller/FileControllerTest.cpp
         test/controller/GroupControllerTest.cpp
         test/controller/ReportControllerTest.cpp
+        test/controller/ScriptControllerTest.cpp
         test/model/FileGroupTest.cpp
         test/model/convert/DateColumnConverterTest.cpp
         test/model/convert/InputMappingTest.cpp

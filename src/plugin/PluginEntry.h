@@ -1,10 +1,11 @@
 #ifndef DTP_PLUGINENTRY_H
 #define DTP_PLUGINENTRY_H
-#include "dtp/PluginVersion.h"
+#include "dtp/model/PluginVersion.h"
 #include "dtp/PluginInterface.h"
 #include "dtp/WidgetPluginInterface.h"
 #include "dtp/KernelDensityPluginInterface.h"
 #include "dtp/ReportPluginInterface.h"
+#include "dtp/ScriptPluginInterface.h"
 
 #include <QString>
 #include <QStringList>
@@ -19,7 +20,7 @@ struct PluginEntry {
     // so callers can std::get<T*> the concrete interface (e.g. KernelDensityPluginInterface*)
     // instead of only ever seeing the common PluginInterface* base.
     using PluginHandle = std::variant<api::PluginInterface*, api::WidgetPluginInterface*, api::KernelDensityPluginInterface*,
-                                     api::ReportPluginInterface*>;
+                                     api::ReportPluginInterface*, api::ScriptPluginInterface*>;
 
     QString iid;                        // most-derived interface implemented
     QStringList implementedInterfaces;  // every interface implemented, most-derived first

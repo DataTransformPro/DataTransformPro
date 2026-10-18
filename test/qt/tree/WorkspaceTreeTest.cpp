@@ -796,7 +796,7 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "
     QApplication::processEvents();
 
     // separators are actions with empty text
-    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Save To File", "", "Delete"});
+    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Generate R script", "Save To File", "", "Delete"});
     tree.hide();
 }
 

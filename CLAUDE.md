@@ -207,12 +207,12 @@ cmake --build . --target UnitTests -- -j4
   fails to load rather than falling back to the base interface (predictable > clever).
 - **Sample plugins** (`test/samplePlugins/`, macOS only): dummy plugins for testing
   `PluginLibrary` and the plugin dialogs without the real plugin repo. Sources/CMake live in
-  `test/samplePlugins/src/`; one source per interface (`SampleReportPlugin`, `SampleWidgetPlugin`,
+  `test/samplePlugins/src/`; one source per interface (`SampleReportPlugin`, `SampleScriptPlugin`, `SampleWidgetPlugin`,
   `SampleKernelDensityPlugin`) is built several times by `add_sample_plugin()`, which injects
   name/description/version/`api::LicenseStatus` as compile definitions and generates each
   plugin's metadata json from `DTP_PLUGIN_VERSION`. The built dylibs (git-ignored) land directly
   in `test/samplePlugins/` (keep only dylibs there — `load()` logs every other file as "Not a
-  plugin"). Current set: 3 report (Valid/Expired/Unlicensed), 1 widget, 1 KDE+widget, and
+  plugin"). Current set: 3 report (Valid/Expired/Unlicensed), 1 script, 1 widget, 1 KDE+widget, and
   `sample_unknown_interface` whose `KeyInterface` is unknown so `load()` must skip it — tests
   assert exact counts, so update `PluginLibraryTest.cpp` when adding one. Dylibs inherit the
   building dir's flags: ones from `build-debug` (ASan) only load into ASan hosts — rebuild

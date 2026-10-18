@@ -33,6 +33,7 @@ enum MessageTypeID : unsigned {
 
     SAVE_SCRIPT_MESSAGE,
     DELETE_SCRIPT_MESSAGE,
+    SCRIPT_CREATED_MESSAGE,
 };
 
 }  // namespace dtp

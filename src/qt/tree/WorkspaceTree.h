@@ -111,6 +111,8 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void generateReportRequested(const Id& dataFrameId);
 
+    void generateScriptRequested(const Id& dataFrameId);
+
     void createGroupRequested();
 
     void deleteGroupRequested(const Id& groupId);

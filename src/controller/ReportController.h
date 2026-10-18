@@ -22,7 +22,8 @@ class ReportController : public QObject {
     const FileController& _files;
     WorkspaceTree* _tree = nullptr;
     QTabWidget* _tab = nullptr;
-    PluginLibraryPtr _pluginLibrary;
+    // not owned (DataTransformPro owns it) - only used while handling a request, never on destruction
+    const PluginLibrary* _pluginLibrary = nullptr;
 
    public:
     explicit ReportController(const FileController& files);
@@ -41,7 +42,8 @@ class ReportController : public QObject {
 
     ReportController& operator=(ReportController&&) = delete;
 
-    void setPluginLibrary(PluginLibraryPtr pluginLibrary);
+    // pluginLibrary must stay alive while this controller handles requests; throws std::invalid_argument if null
+    void setPluginLibrary(const PluginLibrary* pluginLibrary);
 
    public slots:
     void generateReport(const Id& dataFrameId) const;

@@ -114,9 +114,9 @@ void ReportController::createReport(api::ReportPluginInterface* plugin, const Da
     setReportDataFrameId(doc, df->id());
 }
 
-void ReportController::setPluginLibrary(PluginLibraryPtr pluginLibrary) {
+void ReportController::setPluginLibrary(const PluginLibrary* pluginLibrary) {
     if (pluginLibrary)
-        _pluginLibrary = std::move(pluginLibrary);
+        _pluginLibrary = pluginLibrary;
     else {
         logger->error("Plugin library is null for ReportController. This should never happen.");
         throw std::invalid_argument("Plugin library is null for ReportController. This should never happen.");

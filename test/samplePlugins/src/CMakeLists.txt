@@ -12,10 +12,11 @@ set(SAMPLE_IID_PLUGIN "\"org.epistatic.PluginInterface/${DTP_PLUGIN_VERSION}\"")
 set(SAMPLE_IID_WIDGET "\"org.epistatic.WidgetPluginInterface/${DTP_PLUGIN_VERSION}\"")
 set(SAMPLE_IID_KDE "\"org.epistatic.KernelDensityPluginInterface/${DTP_PLUGIN_VERSION}\"")
 set(SAMPLE_IID_REPORT "\"org.epistatic.ReportPluginInterface/${DTP_PLUGIN_VERSION}\"")
+set(SAMPLE_IID_SCRIPT "\"org.epistatic.ScriptPluginInterface/${DTP_PLUGIN_VERSION}\"")
 
 set(SAMPLE_PLUGIN_TARGETS "")
 
-# kind: REPORT | WIDGET | KDE. KEY_INTERFACE overrides the metadata KeyInterface (to build a
+# kind: REPORT | SCRIPT | WIDGET | KDE. KEY_INTERFACE overrides the metadata KeyInterface (to build a
 # plugin PluginLibrary must reject). LICENSE is an api::LicenseStatus enumerator name.
 function(add_sample_plugin target)
     cmake_parse_arguments(ARG "" "KIND;NAME;DESCRIPTION;VERSION;LICENSE;KEY_INTERFACE" "" ${ARGN})
@@ -24,6 +25,10 @@ function(add_sample_plugin target)
         set(sources SampleReportPlugin.cpp SampleReportPlugin.h)
         set(key ${SAMPLE_IID_REPORT})
         set(implemented "${SAMPLE_IID_REPORT},\n    ${SAMPLE_IID_PLUGIN}")
+    elseif(ARG_KIND STREQUAL "SCRIPT")
+        set(sources SampleScriptPlugin.cpp SampleScriptPlugin.h)
+        set(key ${SAMPLE_IID_SCRIPT})
+        set(implemented "${SAMPLE_IID_SCRIPT},\n    ${SAMPLE_IID_PLUGIN}")
     elseif(ARG_KIND STREQUAL "WIDGET")
         set(sources SampleWidgetPlugin.cpp SampleWidgetPlugin.h)
         set(key ${SAMPLE_IID_WIDGET})
@@ -77,6 +82,8 @@ add_sample_plugin(sample_report_beta KIND REPORT VERSION 2.3.1 LICENSE Expired
         NAME "Sample Report Beta" DESCRIPTION "Sample report plugin with an expired license")
 add_sample_plugin(sample_report_gamma KIND REPORT VERSION 0.9.12 LICENSE Unlicensed
         NAME "Sample Report Gamma" DESCRIPTION "Sample report plugin with no license activated")
+add_sample_plugin(sample_script KIND SCRIPT VERSION 1.1.0 LICENSE Valid
+        NAME "Sample Script" DESCRIPTION "Sample script plugin that lists the dataframe's columns")
 add_sample_plugin(sample_widget KIND WIDGET VERSION 1.2.0 LICENSE Valid
         NAME "Sample Widget" DESCRIPTION "Sample widget plugin that creates a QLabel")
 add_sample_plugin(sample_kernel_density KIND KDE VERSION 3.0.0 LICENSE Invalid

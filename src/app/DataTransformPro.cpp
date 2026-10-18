@@ -39,7 +39,7 @@ namespace dtp {
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
-    : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _groupController(_fileController), _reportController(_fileController), _app(application), _kdePlugin(nullptr) {
+    : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _groupController(_fileController), _reportController(_fileController), _scriptController(_fileController), _app(application), _kdePlugin(nullptr) {
     _ui->setupUi(this);
     // macOS style defaults to no scroll buttons and no eliding, so overflowing tabs are clipped off-screen
     _ui->dataTab->setUsesScrollButtons(true);
@@ -49,6 +49,7 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     _groupController.initializeUI(_ui->workspaceTree);
     _reportController.initializeUI(_ui->workspaceTree, _ui->dataTab);
+    _scriptController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     // same flow as File -> Load, including its error dialogs
     connect(_ui->workspaceTree, &WorkspaceTree::loadDataFrameRequested, this, &DataTransformPro::loadFile);
     PubSub::instance()->subscribe(NumericStatisticsMessage::typeID, this);
@@ -71,7 +72,8 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _ui->propertyTable->horizontalHeader()->setStretchLastSection(true);
     _ui->propertyTable->verticalHeader()->hide();
     loadPlugins();
-    _reportController.setPluginLibrary(_pluginLibrary);
+    _reportController.setPluginLibrary(_pluginLibrary.get());
+    _scriptController.setPluginLibrary(_pluginLibrary.get());
 }
 
 DataTransformPro::~DataTransformPro() {
@@ -203,6 +205,10 @@ void DataTransformPro::selectTreeItem() const {
         if (nodeId == NODE_REPORT) {
             const QString dfName = item->text(0);
             _reportController.showReport(dfName, item->document());
+        }
+        if (nodeId == NODE_SCRIPT) {
+            const QString dfName = item->text(0);
+            _scriptController.showReport(dfName, item->document());
         }
     }
 }

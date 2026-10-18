@@ -34,6 +34,7 @@ WorkspaceTree::WorkspaceTree(QWidget* parent) : QTreeWidget(parent) {
 
     PubSub::instance()->subscribe(WorkspaceDeletedMessage::typeID, this);
     PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
+    PubSub::instance()->subscribe(ScriptCreatedMessage::typeID, this);
 }
 
 WorkspaceTree::~WorkspaceTree() {
@@ -135,6 +136,11 @@ void WorkspaceTree::handleMessage(Message& msg) {
             addReport(dm.dataFrame(), dm.report());
             break;
         }
+        case ScriptCreatedMessage::typeID: {
+            const ScriptCreatedMessage& sm = dynamic_cast<const ScriptCreatedMessage&>(msg);
+            addScript(sm.dataFrame(), sm.script());
+            break;
+        }
     }
 }
 
@@ -165,8 +171,7 @@ void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
         const Id dataFrameId = reportDataFrameId(report);
         const DataFramePtr df = w->getDataFrame(dataFrameId);
         if (df == nullptr) {
-            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", reportId(report), dataFrameId,
-                         w->name());
+            logger->warn("Report {} not added to tree: dataframe [{}] not in workspace {}", reportId(report), dataFrameId, w->name());
             continue;
         }
         addReportItem(df, report);
@@ -527,6 +532,11 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
             break;
         }
         case NODE_REPORT: {
+            const Id dataframeId = item->dataFrameId();
+            connect(menu->addAction("Generate R script"), &QAction::triggered, this, [dataframeId, this] {
+                emit generateScriptRequested(dataframeId);
+            });
+
             const TextDocumentPtr document = item->document();
             connect(menu->addAction("Save To File"), &QAction::triggered, this, [document] {
                 SaveReportMessage msg(document);

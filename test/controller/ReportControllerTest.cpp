@@ -57,15 +57,16 @@ struct ReportFixture {
     FileController files;
     WorkspaceTree tree;
     QTabWidget tabs;
+    // declared before the controller so it outlives it - the controller doesn't own it
+    std::shared_ptr<PluginLibrary> library = std::make_shared<PluginLibrary>(samplePluginPath());
     ReportController reports{files};
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
 
     ReportFixture() {
         reports.initializeUI(&tree, &tabs);
         // generateReport() requires a plugin library; the sample report plugins stand in for the real ones
-        auto library = std::make_shared<PluginLibrary>(samplePluginPath());
         REQUIRE(library->load());
-        reports.setPluginLibrary(library);
+        reports.setPluginLibrary(library.get());
         files.workspace()->addDataFrame(df);
     }
 };

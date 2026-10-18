@@ -1,4 +1,5 @@
 #include "FileController.h"
+#include <QDir>
 #include <QFileDialog>
 #include "spdlog/spdlog.h"
 #include "spdlog/sinks/basic_file_sink.h"
@@ -134,8 +135,7 @@ void FileController::loadWorkspace(const std::filesystem::path& workspacePath, c
 
 // Load new data frame into workspace
 void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) const {
-    if (!_workspace)
-        throw std::runtime_error("No workspace loaded");
+    if (!_workspace) throw std::runtime_error("No workspace loaded");
 
     std::string lastDir = _workspace->lastDirectory();
     if (lastDir.empty()) lastDir = homeDirectory();
@@ -149,8 +149,7 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
 
     if (analyzer->isEmptyFile()) {
         QMessageBox::warning(_parent, "Empty File", QString("Data file %1 was empty. File load aborted.").arg(QString::fromStdU16String(path.u16string())));
-    }
-    else {
+    } else {
         FieldAnalyzerDialog dialog(analyzer);
         if (dialog.exec() == QDialog::Accepted) {
             InputConversionPtr conv = dialog.results();
@@ -165,8 +164,7 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
 void FileController::doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
                                         const std::vector<ColumnType>& columnTypes, const std::string& delim) const {
     // we have conversions from end-user here
-    if (!_workspace)
-        throw std::runtime_error("No workspace loaded");
+    if (!_workspace) throw std::runtime_error("No workspace loaded");
 
     _workspace->loadNewDataFrame(path, columnTypes, conversion, delim, globalPrefs);
 }
@@ -311,10 +309,12 @@ void FileController::saveScript(const TextDocumentPtr& script) const {
 
     std::string lastDir = _workspace == nullptr ? "" : _workspace->lastDirectory();
     if (lastDir.empty()) lastDir = homeDirectory();
-    const QString fileName = QFileDialog::getSaveFileName(_parent, "Save Script", QString::fromStdString(lastDir), "All Files (*)");
-    if (fileName.isEmpty()) return;
+    QString fileName = script->metaInformation(QTextDocument::DocumentTitle);
+    if (fileName.isEmpty()) fileName = "MyScript.txt";
+    const QString fileNameChosen = QFileDialog::getSaveFileName(_parent, "Save Script", fileName, "All Files (*)");
+    if (fileNameChosen.isEmpty()) return;
 
-    const std::filesystem::path path(fileName.toStdU16String());
+    const std::filesystem::path path(fileNameChosen.toStdU16String());
     if (!writeScript(script, path)) {
         showWarningDialog("Save Script", "Script could not be saved to " + path.string(), logger);
     }

@@ -3,6 +3,7 @@
 #include "Report.h"
 #include "core/Message.h"
 #include "core/MessageTypes.h"
+#include "model/dataframe/DataFrame.h"
 
 namespace dtp {
 
@@ -55,6 +56,35 @@ class DeleteScriptMessage : public Message {
     DeleteScriptMessage& operator=(const DeleteScriptMessage&) = delete;
 
     DeleteScriptMessage& operator=(DeleteScriptMessage&&) = delete;
+};
+
+/**
+ * Published when a script plugin has generated a script for a dataframe. Subscribers add it to the tree
+ * and the workspace. The document is shared and must have no QObject parent.
+ */
+class ScriptCreatedMessage : public Message {
+    DataFramePtr _dataFrame;
+    TextDocumentPtr _script;
+
+   public:
+    // throws std::invalid_argument if script is null
+    ScriptCreatedMessage(const DataFramePtr& dataFrame, const TextDocumentPtr& script);
+
+    ~ScriptCreatedMessage() override = default;
+
+    const TextDocumentPtr& script() const;
+
+    const DataFramePtr& dataFrame() const;
+
+    static constexpr unsigned typeID = SCRIPT_CREATED_MESSAGE;
+
+    ScriptCreatedMessage(const ScriptCreatedMessage&) = delete;
+
+    ScriptCreatedMessage(ScriptCreatedMessage&&) = delete;
+
+    ScriptCreatedMessage& operator=(const ScriptCreatedMessage&) = delete;
+
+    ScriptCreatedMessage& operator=(ScriptCreatedMessage&&) = delete;
 };
 
 }  // namespace dtp

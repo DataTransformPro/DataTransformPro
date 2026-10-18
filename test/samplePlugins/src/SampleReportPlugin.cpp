@@ -27,7 +27,7 @@ QDate SampleReportPlugin::licenseExpiryDate() const {
     return sample::licenseExpiryDate();
 }
 
-void SampleReportPlugin::createReport(const api::FileReport& fileReport, QTextDocument& document) {
+api::PluginResult SampleReportPlugin::createReport(const api::FileReport& fileReport, QTextDocument& document) {
     QString html = QStringLiteral("<h1>%1</h1><p>%2</p><p>%3 rows, %4 columns</p><ul>")
                        .arg(pluginName().toHtmlEscaped(), fileReport.path.toHtmlEscaped())
                        .arg(fileReport.rows)
@@ -42,6 +42,7 @@ void SampleReportPlugin::createReport(const api::FileReport& fileReport, QTextDo
     }
     html += QStringLiteral("</ul>");
     document.setHtml(html);
+    return {.success = true, .plugin = pluginName(), .version = version()};
 }
 
 }  // namespace dtp::sample

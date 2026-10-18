@@ -72,6 +72,7 @@ void Workspace::initSubscribers() {
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
     PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
+    PubSub::instance()->subscribe(ScriptCreatedMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
 }
 
@@ -220,6 +221,11 @@ void Workspace::handleMessage(Message& msg) {
         case DeleteReportMessage::typeID: {
             const DeleteReportMessage& drm = dynamic_cast<const DeleteReportMessage&>(msg);
             deleteReport(drm.report());
+            break;
+        }
+        case ScriptCreatedMessage::typeID: {
+            const ScriptCreatedMessage& scm = dynamic_cast<const ScriptCreatedMessage&>(msg);
+            addScript(scm.script());
             break;
         }
         case DeleteScriptMessage::typeID: {
