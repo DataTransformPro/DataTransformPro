@@ -23,6 +23,8 @@ inline bool isUndefined(double value) {
 // LIMITS
 constexpr double DTP_DOUBLE_MAX = std::numeric_limits<double>::max();
 
+constexpr double DTP_DOUBLE_MIN = std::numeric_limits<double>::min();
+
 constexpr double DTP_DOUBLE_NEG_INFINITY = -std::numeric_limits<double>::infinity();
 
 constexpr double DTP_DOUBLE_POS_INFINITY = std::numeric_limits<double>::infinity();
