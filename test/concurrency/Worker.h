@@ -18,9 +18,9 @@ namespace dtp {
 class Worker : public QObject {
     Q_OBJECT
     std::string _result;
-    mutable std::mutex _resultMutex;  // guards _result: written by process() on the worker
-                                      // thread, but setResult()/getResult() are plain calls
-                                      // (not queued slots) reachable from any thread
+    mutable std::mutex _resultMutex;                 // guards _result: written by process() on the worker
+                                                     // thread, but setResult()/getResult() are plain calls
+                                                     // (not queued slots) reachable from any thread
     std::chrono::milliseconds _duration{45 * 1000};  // simulated task runs for 45 seconds
    public:
     void setResult(const std::string& data);

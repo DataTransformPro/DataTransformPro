@@ -52,23 +52,19 @@ void StringAlgorithm::calculate() {
     }
 }
 
-size32 StringAlgorithm::shortest() const
-{
+size32 StringAlgorithm::shortest() const {
     return _shortest;
 }
 
-size32 StringAlgorithm::longest() const
-{
+size32 StringAlgorithm::longest() const {
     return _longest;
 }
 
-size32 StringAlgorithm::emptyCount() const
-{
+size32 StringAlgorithm::emptyCount() const {
     return _emptyCount;
 }
 
-const std::vector<CountedItem<std::string>>& StringAlgorithm::commonValues() const
-{
+const std::vector<CountedItem<std::string>>& StringAlgorithm::commonValues() const {
     return _commonValues;
 }
 

@@ -15,6 +15,7 @@ class DataframeStatsCache : public QObject {
 
     std::map<Id, StatisticsThreadPtr> _runningThreads;  // erased when the thread completes or is stopped
     std::map<Id, ColumnStatisticsPtr> _cachedStats;
+
    public:
     DataframeStatsCache();
 

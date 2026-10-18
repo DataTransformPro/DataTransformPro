@@ -6,13 +6,12 @@
 
 namespace dtp {
 
-CategoryAlgorithm::CategoryAlgorithm(const std::string& columnName)  {
+CategoryAlgorithm::CategoryAlgorithm(const std::string& columnName) {
     _category = std::make_shared<Category>(columnName);
 }
 
 void CategoryAlgorithm::process(std::string_view cell) {
-    if (cell.length() == 0)
-        return; //don't count as  a row of data
+    if (cell.length() == 0) return;  // don't count as  a row of data
     // key on the Category-owned label (node-stable), not the caller's buffer
     const std::string_view label = _category->getLabel(_category->addLabel(cell));
     _labelCounts[label]++;

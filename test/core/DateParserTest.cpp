@@ -135,7 +135,6 @@ TEST_CASE("leading token > 12 is a day whatever the locale", "[DateParser]") {
     REQUIRE(std::string("dd/MM/yyyy") == parser.dateFormat());
 }
 
-
 TEST_CASE("just year", "[DateParser]") {
     DateParser parser;
 

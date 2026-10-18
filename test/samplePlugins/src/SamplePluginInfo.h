@@ -6,8 +6,8 @@
 
 // Identity of a sample plugin, injected per target by test/samplePlugins/CMakeLists.txt
 // (add_sample_plugin), so one source file builds several distinct dummy plugins.
-#if !defined(SAMPLE_PLUGIN_NAME) || !defined(SAMPLE_PLUGIN_DESCRIPTION) || !defined(SAMPLE_PLUGIN_VERSION_MAJOR) || \
-    !defined(SAMPLE_PLUGIN_VERSION_MINOR) || !defined(SAMPLE_PLUGIN_VERSION_PATCH) || !defined(SAMPLE_PLUGIN_LICENSE)
+#if !defined(SAMPLE_PLUGIN_NAME) || !defined(SAMPLE_PLUGIN_DESCRIPTION) || !defined(SAMPLE_PLUGIN_VERSION_MAJOR) || !defined(SAMPLE_PLUGIN_VERSION_MINOR) || \
+    !defined(SAMPLE_PLUGIN_VERSION_PATCH) || !defined(SAMPLE_PLUGIN_LICENSE)
 #error "sample plugins must be built via add_sample_plugin() in test/samplePlugins/CMakeLists.txt"
 #endif
 

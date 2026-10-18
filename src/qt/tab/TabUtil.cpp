@@ -13,8 +13,7 @@ namespace dtp {
  * @return null if not found
  */
 DataFrameTab* findTabByName(const QTabWidget* tab, const std::string& name) {
-    if (!tab)
-        return nullptr;
+    if (!tab) return nullptr;
     for (int i = 0; i < tab->count(); i++) {
         DataFrameTab* df = dynamic_cast<DataFrameTab*>(tab->widget(i));
         if (df && df->name() == name) {
@@ -30,8 +29,7 @@ DataFrameTab* findTabByName(const QTabWidget* tab, const std::string& name) {
  * @return null if not found
  */
 DataFrameTab* findTabById(const QTabWidget* tab, const Id& id) {
-    if (!tab)
-        return nullptr;
+    if (!tab) return nullptr;
     for (int i = 0; i < tab->count(); i++) {
         DataFrameTab* df = dynamic_cast<DataFrameTab*>(tab->widget(i));
         if (df && df->id() == id) {

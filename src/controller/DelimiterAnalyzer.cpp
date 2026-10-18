@@ -50,7 +50,7 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
     if (_lines.empty()) return;
 
     if (hasHeader && _lines.size() == 1) {
-        //empty file
+        // empty file
         logger->warn("Empty file with header - column names only, so nothing to analyze");
         return;
     }
@@ -109,8 +109,7 @@ void DelimiterAnalyzer::analyzeColumns() {
 }
 
 bool DelimiterAnalyzer::isEmptyFile() const {
-    if (_hasHeader)
-        return _lines.size() <= 1;
+    if (_hasHeader) return _lines.size() <= 1;
     return _lines.empty();
 }
 
@@ -165,9 +164,8 @@ void DelimiterAnalyzer::findCandidates(size32 expectedFreqDelim) {
             _delimiters.clear();
             _delimiters.push_back(DELIM_TAB);
         }
-    }
-    else if (_delimiters.empty()) {
-        //single column file with no field delimiters - assume CSV
+    } else if (_delimiters.empty()) {
+        // single column file with no field delimiters - assume CSV
         _delimiters.push_back(DELIM_COMMA);
     }
 }

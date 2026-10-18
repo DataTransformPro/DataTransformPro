@@ -27,13 +27,21 @@ class InputMapping {
 
     ~InputMapping() = default;
 
-    [[nodiscard]] size32 column() const { return _column; }
+    [[nodiscard]] size32 column() const {
+        return _column;
+    }
 
-    [[nodiscard]] ColumnType input() const { return _input; }
+    [[nodiscard]] ColumnType input() const {
+        return _input;
+    }
 
-    [[nodiscard]] ColumnType output() const { return _output; }
+    [[nodiscard]] ColumnType output() const {
+        return _output;
+    }
 
-    [[nodiscard]] const QString& dateFormat() const { return _dateFormat; }
+    [[nodiscard]] const QString& dateFormat() const {
+        return _dateFormat;
+    }
 
     ColumnConverterPtr converter() const;
 

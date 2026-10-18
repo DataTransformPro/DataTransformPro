@@ -123,7 +123,7 @@ bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const Da
 
     const api::PluginResult result = plugin->createScript(spec, gen.fileReport(), doc);
     if (!result.success) {
-        showWarningDialog("Script Not Created", "Script could not be created: " +  result.message.toStdString(), logger);
+        showWarningDialog("Script Not Created", "Script could not be created: " + result.message.toStdString(), logger);
         return false;
     }
 

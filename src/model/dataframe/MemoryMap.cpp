@@ -404,7 +404,7 @@ size64 MemoryMap::columnCount() const {
     // if we have data rows _maxColumns is non-zero
     if (_maxColumns > 0) return _maxColumns;
 
-    //empty file with no data
+    // empty file with no data
     return _columns.size();
 }
 

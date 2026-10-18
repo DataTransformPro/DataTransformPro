@@ -119,8 +119,7 @@ bool PluginLibrary::load() {
 
                 logger->info("Loaded plugin {} version {}", pe.name.toStdString(), pe.version.toString().toStdString());
             } else {
-                logger->error("Failed to load plugin {} with interface {}: {}", fileName.toStdString(), key.toStdString(),
-                               loader.errorString().toStdString());
+                logger->error("Failed to load plugin {} with interface {}: {}", fileName.toStdString(), key.toStdString(), loader.errorString().toStdString());
             }
         }
 

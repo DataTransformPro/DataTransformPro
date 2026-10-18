@@ -104,7 +104,7 @@ void StatisticsThread::runWithStats(const char* kind, Signal signal, Calculate&&
         const auto stats = calculate();
         if (stats == nullptr) return;
 
-        emit (this->*signal)(stats);
+        emit(this->*signal)(stats);
         logger->info("StatisticsThread {} completed for {} column {} - {}", _id, kind, _dataframe->name(), _column);
     } catch (const std::exception& e) {
         logger->error("Failed to process {} dataframe {} column: {} - {}", kind, _dataframe->name(), _column, e.what());
@@ -116,7 +116,8 @@ void StatisticsThread::runWithStats(const char* kind, Signal signal, Calculate&&
 // run() only dispatches here for integerColumn or realColumn
 void StatisticsThread::runNumeric(ColumnType type) {
     logger->info("runNumeric started");
-    runWithStats("numeric", &StatisticsThread::numericComplete, [this, type] { return calculateNumericStatistics(*_dataframe, _column, type, &_terminateRequested); });
+    runWithStats("numeric", &StatisticsThread::numericComplete,
+                 [this, type] { return calculateNumericStatistics(*_dataframe, _column, type, &_terminateRequested); });
 }
 
 void StatisticsThread::runString() {

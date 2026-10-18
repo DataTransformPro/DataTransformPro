@@ -36,7 +36,7 @@ class PreferenceDialog : public QDialog {
         QString value;
         bool isCustom = false;
 
-        DisplayValue()  = default;
+        DisplayValue() = default;
 
         DisplayValue(const QString& descriptor, const QString& value, bool custom = false);
         ~DisplayValue() = default;

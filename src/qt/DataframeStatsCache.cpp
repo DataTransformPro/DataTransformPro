@@ -108,14 +108,10 @@ void DataframeStatsCache::requestStatistics(const DataFramePtr& df, size32 colum
     // spawn a thread
     StatisticsThreadPtr thread = std::make_shared<StatisticsThread>(df, column);
 
-    connect(thread.get(), &StatisticsThread::numericComplete, this,
-            &DataframeStatsCache::processNewNumericStatistics);
-    connect(thread.get(), &StatisticsThread::stringComplete, this,
-            &DataframeStatsCache::processNewStringStatistics);
-    connect(thread.get(), &StatisticsThread::categoryComplete, this,
-            &DataframeStatsCache::processNewCategoryStatistics);
-    connect(thread.get(), &StatisticsThread::dateComplete, this,
-            &DataframeStatsCache::processNewDateStatistics);
+    connect(thread.get(), &StatisticsThread::numericComplete, this, &DataframeStatsCache::processNewNumericStatistics);
+    connect(thread.get(), &StatisticsThread::stringComplete, this, &DataframeStatsCache::processNewStringStatistics);
+    connect(thread.get(), &StatisticsThread::categoryComplete, this, &DataframeStatsCache::processNewCategoryStatistics);
+    connect(thread.get(), &StatisticsThread::dateComplete, this, &DataframeStatsCache::processNewDateStatistics);
 
     // a thread can end without emitting a *Complete signal (no stats for the type, cancellation, exception),
     // so also reap it on finished(); otherwise it stays in _runningThreads forever. Queued to the

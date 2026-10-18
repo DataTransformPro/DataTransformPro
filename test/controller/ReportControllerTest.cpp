@@ -99,7 +99,6 @@ TEST_CASE("ReportController - setPluginLibrary throws when the library is null",
 }
 
 TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController]") {
-
     // choosing a plugin publishes ReportCreatedMessage, which the tree (a subscriber) shows under Reports
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
@@ -117,7 +116,6 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested hand
 }
 
 TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog publishes no report", "[ReportController]") {
-
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateReportRequested(df->id()));
@@ -126,7 +124,6 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog
 }
 
 TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one dataframe get different ids", "[ReportController]") {
-
     // both reports appear in the tree with the same name (the dataframe's), but are separate documents
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);

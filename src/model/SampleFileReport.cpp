@@ -4,8 +4,8 @@ namespace dtp {
 
 namespace {
 
-api::ColumnReport numericColumn(const QString& name, unsigned position, const QString& type, const QString& min, const QString& max,
-                                const QString& mean, const QString& median) {
+api::ColumnReport numericColumn(const QString& name, unsigned position, const QString& type, const QString& min, const QString& max, const QString& mean,
+                                const QString& median) {
     api::ColumnReport column{name, position, type, {}};
     column.data.insert(QStringLiteral("min"), min);
     column.data.insert(QStringLiteral("max"), max);
@@ -14,8 +14,7 @@ api::ColumnReport numericColumn(const QString& name, unsigned position, const QS
     return column;
 }
 
-api::ColumnReport categoryColumn(const QString& name, unsigned position, const QString& type, const QString& categories,
-                                 const QString& mostCommon) {
+api::ColumnReport categoryColumn(const QString& name, unsigned position, const QString& type, const QString& categories, const QString& mostCommon) {
     api::ColumnReport column{name, position, type, {}};
     column.data.insert(QStringLiteral("categories"), categories);
     column.data.insert(QStringLiteral("most common"), mostCommon);

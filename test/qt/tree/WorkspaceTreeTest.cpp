@@ -774,12 +774,8 @@ TEST_CASE("WorkspaceTree context menu actions emit their request signals with ob
     triggerMenuAction(tree, tree.dataFramesItem()->child(0), "Delete");
     triggerMenuAction(tree, tree.groupsItem()->child(0)->child(0), "Remove From Group");
 
-    const std::vector<std::string> expected{"load",
-                                            "createGroup",
-                                            "deleteGroup:" + group->id(),
-                                            "report:" + df->id(),
-                                            "deleteDf:" + df->id(),
-                                            "removeFromGroup:" + df->id() + ":" + group->id()};
+    const std::vector<std::string> expected{
+        "load", "createGroup", "deleteGroup:" + group->id(), "report:" + df->id(), "deleteDf:" + df->id(), "removeFromGroup:" + df->id() + ":" + group->id()};
     REQUIRE(calls == expected);
     // the tree only asks - it never changes the model or its own nodes
     REQUIRE(ws->groupCount() == 1);
@@ -797,7 +793,8 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "
     QApplication::processEvents();
 
     // separators are actions with empty text
-    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Generate R script", "Generate Python script", "Save To File", "Rename", "", "Delete"});
+    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) ==
+            QStringList{"Generate R script", "Generate Python script", "Save To File", "Rename", "", "Delete"});
     tree.hide();
 }
 

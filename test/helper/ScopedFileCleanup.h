@@ -10,7 +10,8 @@ namespace dtp {
 // non-copyable/non-movable: a copy would remove the file as soon as either object died.
 class ScopedFileCleanup {
    public:
-    explicit ScopedFileCleanup(std::filesystem::path filepath) : _filepath(std::move(filepath)) {}
+    explicit ScopedFileCleanup(std::filesystem::path filepath) : _filepath(std::move(filepath)) {
+    }
 
     ~ScopedFileCleanup() {
         std::error_code ec;

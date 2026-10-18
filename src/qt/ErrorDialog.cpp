@@ -17,7 +17,7 @@ void logAndShow(const std::string& logMessage, const std::string& titleDetail, c
 }
 }  // namespace
 
- void showWarningDialog(const std::string& title, const std::string& message, const std::shared_ptr<spdlog::logger>& logger) {
+void showWarningDialog(const std::string& title, const std::string& message, const std::shared_ptr<spdlog::logger>& logger) {
     if (logger) {
         logger->warn("{}", message);
     }
@@ -25,8 +25,7 @@ void logAndShow(const std::string& logMessage, const std::string& titleDetail, c
 }
 
 void showErrorDialog(const std::exception& ex, const std::string& title, const std::string& message, const std::shared_ptr<spdlog::logger>& logger) {
-    logAndShow("Exception caught " + title + ": " + ex.what() + ", Further details: " + message, title,
-               std::string(ex.what()) + " " + message, logger);
+    logAndShow("Exception caught " + title + ": " + ex.what() + ", Further details: " + message, title, std::string(ex.what()) + " " + message, logger);
 }
 
 void showUnexpectedErrorDialog(const std::string& title, const std::string& message, const std::shared_ptr<spdlog::logger>& logger) {

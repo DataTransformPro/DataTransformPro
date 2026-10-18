@@ -51,8 +51,7 @@ TEST_CASE("StatisticsThread numeric column", "[StatisticsThread]") {
     QObject context;
     NumericStatisticsPtr result;
     QObject::connect(
-        &thread, &StatisticsThread::numericComplete, &context,
-        [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+        &thread, &StatisticsThread::numericComplete, &context, [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
     thread.wait();
@@ -74,8 +73,7 @@ TEST_CASE("StatisticsThread killed before start reports nothing", "[StatisticsTh
     QObject context;
     NumericStatisticsPtr result;
     QObject::connect(
-        &thread, &StatisticsThread::numericComplete, &context,
-        [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+        &thread, &StatisticsThread::numericComplete, &context, [&result](const NumericStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.kill();
     thread.start();
@@ -92,8 +90,7 @@ TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
     QObject context;
     StringStatisticsPtr result;
     QObject::connect(
-        &thread, &StatisticsThread::stringComplete, &context,
-        [&result](const StringStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+        &thread, &StatisticsThread::stringComplete, &context, [&result](const StringStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
     thread.wait();
@@ -108,12 +105,11 @@ TEST_CASE("StatisticsThread string column", "[StatisticsThread]") {
 TEST_CASE("StatisticsThread - single category column", "[StatisticsThread]") {
     DataFramePtr df = loadTestCsv("category_only.csv", categoryFileMetadata());
 
-    StatisticsThread thread(df, 0);  //flavour
+    StatisticsThread thread(df, 0);  // flavour
     QObject context;
     CategoryStatisticsPtr result;
     QObject::connect(
-        &thread, &StatisticsThread::categoryComplete, &context,
-        [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+        &thread, &StatisticsThread::categoryComplete, &context, [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
     thread.wait();
@@ -134,8 +130,7 @@ TEST_CASE("StatisticsThread - category column with NA cells", "[StatisticsThread
     QObject context;
     CategoryStatisticsPtr result;
     QObject::connect(
-        &thread, &StatisticsThread::categoryComplete, &context,
-        [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+        &thread, &StatisticsThread::categoryComplete, &context, [&result](const CategoryStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
     thread.wait();
@@ -153,9 +148,7 @@ static DateStatisticsPtr runDateStatistics(const DataFramePtr& df, size64 column
     StatisticsThread thread(df, column);
     QObject context;
     DateStatisticsPtr result;
-    QObject::connect(
-        &thread, &StatisticsThread::dateComplete, &context,
-        [&result](const DateStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
+    QObject::connect(&thread, &StatisticsThread::dateComplete, &context, [&result](const DateStatisticsPtr& stats) { result = stats; }, Qt::DirectConnection);
 
     thread.start();
     thread.wait();

@@ -28,11 +28,8 @@ enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts };
 
 // The one place the tree labels (from PreferenceDialog.ui) are tied to pages.
 static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
-    {"Delimiter", PreferencePage::Delimiter},
-    {"Dates", PreferencePage::Dates},
-    {"Quotes", PreferencePage::Quotes},
-    {"Show", PreferencePage::Show},
-    {"Fonts", PreferencePage::Fonts},
+    {"Delimiter", PreferencePage::Delimiter}, {"Dates", PreferencePage::Dates}, {"Quotes", PreferencePage::Quotes},
+    {"Show", PreferencePage::Show},           {"Fonts", PreferencePage::Fonts},
 };
 
 // One row on the Fonts page: family and size preferences edited together.
@@ -429,13 +426,11 @@ QString PreferenceDialog::DisplayValue::toString() const {
     return descriptor + " (" + value + ")";
 }
 
-UserPreferenceListPtr PreferenceDialog::preferences() const
-{
+UserPreferenceListPtr PreferenceDialog::preferences() const {
     return _preferenceList;
 }
 
-const std::vector<UserPreferencePtr>& PreferenceDialog::updatedPreferences() const
-{
+const std::vector<UserPreferencePtr>& PreferenceDialog::updatedPreferences() const {
     return _updatedPreferences;
 }
 

@@ -34,7 +34,7 @@ class CategoryAlgorithm : public ColumnAlgorithm {
 
     void calculate() override;
 
-    size32 rows() const ;
+    size32 rows() const;
 
     CategoryPtr category() const;
 

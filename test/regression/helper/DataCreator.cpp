@@ -12,13 +12,14 @@ static dtp::UserPreferenceListPtr stripQuotesPref() {
     dtp::UserPreferenceListPtr prefList = std::make_shared<dtp::UserPreferenceList>();
 
     // strip quotes option
-    dtp::UserPreferencePtr pref =
-        std::make_shared<dtp::UserPreference>(dtp::PREF_FIELD_STRIP_QUOTES, dtp::PREF_CAT_DATA_PROCESS, "strip quotes from data", dtp::UserPreferenceType::Boolean);
+    dtp::UserPreferencePtr pref = std::make_shared<dtp::UserPreference>(dtp::PREF_FIELD_STRIP_QUOTES, dtp::PREF_CAT_DATA_PROCESS, "strip quotes from data",
+                                                                        dtp::UserPreferenceType::Boolean);
     pref->setValue(true);
     prefList->addPreference(pref);
 
     // field delim
-    dtp::UserPreferencePtr pref2 = std::make_shared<dtp::UserPreference>(dtp::PREF_FIELD_DELIM, dtp::PREF_CAT_DATA_PROCESS, "field delimiter", dtp::UserPreferenceType::String);
+    dtp::UserPreferencePtr pref2 =
+        std::make_shared<dtp::UserPreference>(dtp::PREF_FIELD_DELIM, dtp::PREF_CAT_DATA_PROCESS, "field delimiter", dtp::UserPreferenceType::String);
     pref2->setValue(",");
     prefList->addPreference(pref2);
     return prefList;

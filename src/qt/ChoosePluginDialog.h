@@ -37,6 +37,7 @@ class ChoosePluginDialog : public QDialog {
             _reportPlugins.assign(plugins.begin(), plugins.end());
         }
     }
+
     ~ChoosePluginDialog() override;
 
     // Index into the plugins passed to the constructor, or std::nullopt if nothing is selected.

@@ -173,7 +173,6 @@ TEST_CASE("ScriptController - showReport opens one fixed-width tab per script, t
 
 #ifdef DTP_OSX
 TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested handles known and unknown dataframes", "[ScriptController][SamplePlugins]") {
-
     // choosing a plugin publishes ScriptCreatedMessage, which the tree and workspace (subscribers) pick up
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
@@ -198,7 +197,6 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested hand
 }
 
 TEST_CASE_METHOD(ScriptFixture, "ScriptController - Python script request keeps its language", "[ScriptController][SamplePlugins]") {
-
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
     emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::Python);
@@ -210,7 +208,6 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - Python script request keeps 
 }
 
 TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling the plugin dialog publishes no script", "[ScriptController][SamplePlugins]") {
-
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R));
@@ -220,7 +217,6 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling the plugin dialog
 }
 
 TEST_CASE_METHOD(ScriptFixture, "ScriptController - two scripts for one dataframe are separate documents", "[ScriptController][SamplePlugins]") {
-
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
     emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R);

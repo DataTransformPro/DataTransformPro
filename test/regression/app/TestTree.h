@@ -7,9 +7,9 @@
 class TestTree : public FullApplicationTest {
    Q_OBJECT  // need this in every test class
 
-   public :
+       public :
 
-    TestTree();
+       TestTree();
 
     TestTree(const TestTree&) = delete;
 

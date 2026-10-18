@@ -2,7 +2,7 @@
 
 namespace dtp {
 
-NAColumnConverter::NAColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex){
+NAColumnConverter::NAColumnConverter(const std::string& columnName, unsigned columnIndex) : ColumnConverter(columnName, columnIndex) {
 }
 
 void NAColumnConverter::save(nlohmann::ordered_json& json) const {

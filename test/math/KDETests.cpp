@@ -14,7 +14,7 @@
 using namespace dtp;
 
 constexpr std::array MIXED_SAMPLE = {1.0,  1.0, 1.0,  1.0,  1.0,  1.0,  1.0,  1.0,  1.0, 1.0,  2.0,  2.4,  3.1,  1.02, 2.02, 2.44,
-                                 3.12, 2.7, 1.64, 2.61, 1.76, 2.13, 2.32, 2.49, 4.1, 4.11, 4.02, 4.02, 4.02, 4.02, 4.03, 4.109};
+                                     3.12, 2.7, 1.64, 2.61, 1.76, 2.13, 2.32, 2.49, 4.1, 4.11, 4.02, 4.02, 4.02, 4.02, 4.03, 4.109};
 
 constexpr std::array WOUND_HEALING = {
     0.1500,  -0.1660, 0.0200,  -0.0170, 0.1380,  0.2675,  0.0860, 0.0245, 0.3735,  0.4635,  0.2345,  0.2595,  0.2240, 0.2085,  0.2690,  0.2445,  0.1060,
@@ -148,12 +148,14 @@ TEST_CASE("result is replaced, not appended to", "[KernelDensityEstimator2]") {
 }
 
 TEST_CASE("Scott first 5 points match R: five", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::Scott, SAMPLE_FRACTION, {-0.271999950036946, -0.270739676259893, -0.26947940248284, -0.268219128705788, -0.266958854928735},
+    checkFirstFive(BandwidthSelector::Scott, SAMPLE_FRACTION,
+                   {-0.271999950036946, -0.270739676259893, -0.26947940248284, -0.268219128705788, -0.266958854928735},
                    {0.0154970885362098, 0.0165418936810534, 0.017670071577821, 0.0188301425609246, 0.0201026137671331}, 3.39400740220404);
 }
 
 TEST_CASE("Sheather-Jones first 5 points match R: five", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::SheatherJones, SAMPLE_FRACTION, {-0.17189569983195, -0.171027223511669, -0.170158747191387, -0.169290270871105, -0.168421794550824},
+    checkFirstFive(BandwidthSelector::SheatherJones, SAMPLE_FRACTION,
+                   {-0.17189569983195, -0.171027223511669, -0.170158747191387, -0.169290270871105, -0.168421794550824},
                    {0.0370563177005213, 0.0413233930354623, 0.0460126673671673, 0.0510720227457996, 0.056651081291382}, 6.65587603837292);
 }
 
@@ -173,7 +175,8 @@ TEST_CASE("Scott first 5 points match R: small", "[KernelDensityEstimator2][R]")
 }
 
 TEST_CASE("Sheather-Jones first 5 points match R: small", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::SheatherJones, SAMPLE_SMALL, {-2.16607996282055, -2.14546908233985, -2.12485820185914, -2.10424732137843, -2.08363644089773},
+    checkFirstFive(BandwidthSelector::SheatherJones, SAMPLE_SMALL,
+                   {-2.16607996282055, -2.14546908233985, -2.12485820185914, -2.10424732137843, -2.08363644089773},
                    {0.000627967102578846, 0.000666200367854768, 0.000706528753843377, 0.000749366479083877, 0.000793685488964616}, 0.189057086051272);
 }
 
@@ -183,17 +186,20 @@ TEST_CASE("Scott first 5 points match R: mixed", "[KernelDensityEstimator2][R]")
 }
 
 TEST_CASE("Sheather-Jones first 5 points match R: mixed", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::SheatherJones, MIXED_SAMPLE, {0.467331266689594, 0.475502181497071, 0.483673096304548, 0.491844011112025, 0.500014925919502},
+    checkFirstFive(BandwidthSelector::SheatherJones, MIXED_SAMPLE,
+                   {0.467331266689594, 0.475502181497071, 0.483673096304548, 0.491844011112025, 0.500014925919502},
                    {0.00839975145234263, 0.00965133693015677, 0.0110449704764449, 0.0125900937788951, 0.0143574781617178}, 0.771301828259212);
 }
 
 TEST_CASE("Scott first 5 points match R: wound", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::Scott, WOUND_HEALING, {-0.657639888665198, -0.654659889100951, -0.651679889536704, -0.648699889972456, -0.645719890408209},
+    checkFirstFive(BandwidthSelector::Scott, WOUND_HEALING,
+                   {-0.657639888665198, -0.654659889100951, -0.651679889536704, -0.648699889972456, -0.645719890408209},
                    {0.000452231517760939, 0.000501672399695445, 0.000557530126286807, 0.000618450631467485, 0.000683932078282758}, 1.77877639981878);
 }
 
 TEST_CASE("Sheather-Jones first 5 points match R: wound", "[KernelDensityEstimator2][R]") {
-    checkFirstFive(BandwidthSelector::SheatherJones, WOUND_HEALING, {-0.680419605071242, -0.677350448104231, -0.67428129113722, -0.671212134170209, -0.668142977203199},
+    checkFirstFive(BandwidthSelector::SheatherJones, WOUND_HEALING,
+                   {-0.680419605071242, -0.677350448104231, -0.67428129113722, -0.671212134170209, -0.668142977203199},
                    {0.00041591881451667, 0.000459110221288027, 0.000506643096911188, 0.000559215842898981, 0.000615440098126098}, 1.75372030275704);
 }
 
@@ -225,6 +231,7 @@ TEST_CASE("Sheather-Jones binned path matches R bw.SJ", "[KernelDensityEstimator
         std::size_t n;
         double bandwidth;
     };
+
     for (const auto& [n, expectedBandwidth] : {Case{1001, 0.234997728738306}, Case{5000, 0.159072734818741}, Case{50000, 0.0942636868895495}}) {
         CAPTURE(n);
         const std::vector<double> data = makeBimodalSample(n);

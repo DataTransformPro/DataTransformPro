@@ -251,8 +251,8 @@ TEST_CASE("Workspace can reopen a file after a failed load", "[Workspace]") {
     InputConversionPtr conversion = std::make_shared<InputConversion>();
     auto prefs = standardPreferences();
     // gene_cancer_sig_neg.csv - same layout as createMetadataGeneCancerSig()
-    const std::vector<ColumnType> columnTypes = {characterColumn, characterColumn, categoryColumn, realColumn, realColumn, realColumn,
-                                                 realColumn,      realColumn,      realColumn,     realColumn, realColumn, realColumn,
+    const std::vector<ColumnType> columnTypes = {characterColumn, characterColumn, categoryColumn, realColumn,    realColumn, realColumn,
+                                                 realColumn,      realColumn,      realColumn,     realColumn,    realColumn, realColumn,
                                                  realColumn,      integerColumn,   realColumn,     categoryColumn};
 
     Workspace wk("id-reopen-test", "workspace-reopen-test");
@@ -559,14 +559,14 @@ TEST_CASE("workspace preference overrides persist and win over later global edit
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
     UserPreferenceListPtr global = std::make_shared<UserPreferenceList>();
-    global->addPreference(
-        std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ",", std::vector<std::string>{"data"}, UserPreferenceType::String));
+    global->addPreference(std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ",", std::vector<std::string>{"data"},
+                                                           UserPreferenceType::String));
     global->addPreference(std::make_shared<UserPreference>(PREF_FIELD_DATE_FORMAT, PREF_CAT_DATA_PROCESS, "Date Format", "dd-MM-yyyy",
                                                            std::vector<std::string>{"date"}, UserPreferenceType::String));
 
     Workspace wk("id-pref-save", "workspace-pref-save");
-    wk.preferences()->addPreference(
-        std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ";", std::vector<std::string>{"data"}, UserPreferenceType::String));
+    wk.preferences()->addPreference(std::make_shared<UserPreference>(PREF_FIELD_DELIM, PREF_CAT_DATA_PROCESS, "Field Delimiter", ";",
+                                                                     std::vector<std::string>{"data"}, UserPreferenceType::String));
 
     std::filesystem::path output = wk.save(tempDir);
     const ScopedFileCleanup cleanup{output};

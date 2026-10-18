@@ -16,7 +16,7 @@ class FilterTable {
     std::vector<QString> _header;
     std::vector<QString> _data;
 
-public:
+   public:
     explicit FilterTable(const std::vector<std::string>& columnNames);
     ~FilterTable() = default;
 
@@ -45,5 +45,5 @@ public:
 };
 
 using FilterTablePtr = std::shared_ptr<FilterTable>;
-}
+}  // namespace dtp
 #endif

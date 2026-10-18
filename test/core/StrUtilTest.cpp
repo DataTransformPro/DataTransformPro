@@ -74,7 +74,7 @@ TEST_CASE("isNumber whitespace", "[Str Util]") {
 TEST_CASE("levenshteinDistance - basic", "[Str Util]") {
     const std::string left = "serge";
     const std::string right = "123";
-    const std::string left2  = "45634347";
+    const std::string left2 = "45634347";
     int dist = strutil::levenshteinDistance(left, right);
     REQUIRE(dist == 5);
     dist = strutil::levenshteinDistance(left2, right);

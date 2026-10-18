@@ -16,8 +16,7 @@ namespace dtp {
  */
 
 // type must be integerColumn or realColumn - it picks how cells are parsed
-NumericStatisticsPtr calculateNumericStatistics(const DataFrame& df, size64 column, ColumnType type,
-                                                const std::atomic<bool>* cancelRequested = nullptr);
+NumericStatisticsPtr calculateNumericStatistics(const DataFrame& df, size64 column, ColumnType type, const std::atomic<bool>* cancelRequested = nullptr);
 
 StringStatisticsPtr calculateStringStatistics(const DataFrame& df, size64 column, const std::atomic<bool>* cancelRequested = nullptr);
 

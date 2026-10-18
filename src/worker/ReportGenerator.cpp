@@ -136,8 +136,7 @@ void ReportGenerator::appendColumnReport(size64 column, ColumnType type, const P
     columnReport.position = static_cast<unsigned>(column);
     columnReport.type = columnTypeToQString(type);
     // QMap - a later property with the same name (e.g. a category label "NA") replaces the earlier one
-    for (const auto& [property, value] : properties)
-        columnReport.data.insert(QString::fromStdString(property), QString::fromStdString(value));
+    for (const auto& [property, value] : properties) columnReport.data.insert(QString::fromStdString(property), QString::fromStdString(value));
     _fileReport.data.push_back(columnReport);
 }
 

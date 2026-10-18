@@ -164,6 +164,6 @@ std::string toLower(const std::string& s) {
     return lower;
 }
 
-}
+}  // namespace strutil
 
 }  // namespace dtp

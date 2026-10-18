@@ -30,8 +30,8 @@ int main(int argc, char* argv[]) {
 
     // --samples shows the dummy plugins from test/samplePlugins instead of the real ones
     const bool samples = app.arguments().contains("--samples");
-    const PluginLibraryPtr library = samples ? std::make_shared<PluginLibrary>(QStringLiteral(REPO_DIR "/test/samplePlugins"))
-                                       : std::make_shared<PluginLibrary>();
+    const PluginLibraryPtr library =
+        samples ? std::make_shared<PluginLibrary>(QStringLiteral(REPO_DIR "/test/samplePlugins")) : std::make_shared<PluginLibrary>();
     library->load();
     if (!samples) {
         library->addPlugin(createEntry());

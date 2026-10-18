@@ -109,7 +109,6 @@ DataFrameTab::~DataFrameTab() {
     delete _ui;
 }
 
-
 bool DataFrameTab::eventFilter(QObject* obj, QEvent* event) {
     if (event == nullptr) return false;
 
@@ -175,7 +174,6 @@ void DataFrameTab::resizeSingleFilterColumn(int column, int oldSize, int newSize
     int frameColWidth = _ui->dataFrameTable->columnWidth(column);
     filter->setColumnWidth(column, frameColWidth);
 }
-
 
 void DataFrameTab::setId(const Id& newId) {
     _id = newId;

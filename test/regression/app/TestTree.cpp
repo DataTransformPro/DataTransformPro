@@ -11,7 +11,6 @@
 #include "qt/DataFrameTab.h"
 #include "qt/tree/WorkspaceNode.h"
 
-
 TestTree::TestTree() {
 }
 

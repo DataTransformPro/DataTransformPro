@@ -79,5 +79,4 @@ TEST_CASE("save and load", "[DataFrameMetaData]") {
     REQUIRE(meta.columnConverter(1)->cellType() == meta2.columnConverter(1)->cellType());
     REQUIRE(meta.columnConverter(1)->columnIndex() == meta2.columnConverter(1)->columnIndex());
     REQUIRE(meta.columnConverter(1)->columnName() == meta2.columnConverter(1)->columnName());
-
 }

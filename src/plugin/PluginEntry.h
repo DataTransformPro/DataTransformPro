@@ -19,8 +19,8 @@ struct PluginEntry {
     // Holds the pointer at whichever interface level meta_cast actually matched,
     // so callers can std::get<T*> the concrete interface (e.g. KernelDensityPluginInterface*)
     // instead of only ever seeing the common PluginInterface* base.
-    using PluginHandle = std::variant<api::PluginInterface*, api::WidgetPluginInterface*, api::KernelDensityPluginInterface*,
-                                     api::ReportPluginInterface*, api::ScriptPluginInterface*>;
+    using PluginHandle = std::variant<api::PluginInterface*, api::WidgetPluginInterface*, api::KernelDensityPluginInterface*, api::ReportPluginInterface*,
+                                      api::ScriptPluginInterface*>;
 
     QString iid;                        // most-derived interface implemented
     QStringList implementedInterfaces;  // every interface implemented, most-derived first

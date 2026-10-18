@@ -16,7 +16,6 @@ TestDataFrameTab::TestDataFrameTab(QApplication* app) : _df(nullptr), _app(app),
 }
 
 void TestDataFrameTab::initTestCase() {
-
     _df = createDataFrame1("df1");
     _tab = createDataFrameTab("tab1", _df);
 

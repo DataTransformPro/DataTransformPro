@@ -319,6 +319,7 @@ TEST_CASE("analyzeSimply - one line without header is not empty", "[DelimiterAna
 
     REQUIRE_FALSE(da.isEmptyFile());
 }
+
 TEST_CASE("setDelimiter re-parses the sample with the new delimiter", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("name;born,place"));

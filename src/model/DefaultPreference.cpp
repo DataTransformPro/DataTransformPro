@@ -92,32 +92,32 @@ UserPreferenceListPtr defaultPreferences() {
                                                                           fontDomains, UserPreferenceType::String);
     list->addPreference(fontColumn);
 
-    const UserPreferencePtr fontColumnSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_SIZE, PREF_CAT_DISPLAY, "Column font size", "13",
-                                                                              fontDomains, UserPreferenceType::Integer);
+    const UserPreferencePtr fontColumnSize =
+        std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_SIZE, PREF_CAT_DISPLAY, "Column font size", "13", fontDomains, UserPreferenceType::Integer);
     list->addPreference(fontColumnSize);
 
     const UserPreferencePtr fontColumnHeader = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_HEADER, PREF_CAT_DISPLAY, "Column header font",
                                                                                 DEFAULT_FONT_FAMILY, fontDomains, UserPreferenceType::String);
     list->addPreference(fontColumnHeader);
 
-    const UserPreferencePtr fontColumnHeaderSize = std::make_shared<UserPreference>(
-        PREF_FIELD_FONT_COLUMN_HEADER_SIZE, PREF_CAT_DISPLAY, "Column header font size", "13", fontDomains, UserPreferenceType::Integer);
+    const UserPreferencePtr fontColumnHeaderSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_HEADER_SIZE, PREF_CAT_DISPLAY,
+                                                                                    "Column header font size", "13", fontDomains, UserPreferenceType::Integer);
     list->addPreference(fontColumnHeaderSize);
 
     const UserPreferencePtr fontScript = std::make_shared<UserPreference>(PREF_FIELD_FONT_SCRIPT, PREF_CAT_DISPLAY, "Script font (fixed width)",
                                                                           DEFAULT_FIXED_FONT_FAMILY, fontDomains, UserPreferenceType::String);
     list->addPreference(fontScript);
 
-    const UserPreferencePtr fontScriptSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_SCRIPT_SIZE, PREF_CAT_DISPLAY, "Script font size", "12",
-                                                                              fontDomains, UserPreferenceType::Integer);
+    const UserPreferencePtr fontScriptSize =
+        std::make_shared<UserPreference>(PREF_FIELD_FONT_SCRIPT_SIZE, PREF_CAT_DISPLAY, "Script font size", "12", fontDomains, UserPreferenceType::Integer);
     list->addPreference(fontScriptSize);
 
-    const UserPreferencePtr fontReport = std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT, PREF_CAT_DISPLAY, "Report font", DEFAULT_FONT_FAMILY,
-                                                                          fontDomains, UserPreferenceType::String);
+    const UserPreferencePtr fontReport =
+        std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT, PREF_CAT_DISPLAY, "Report font", DEFAULT_FONT_FAMILY, fontDomains, UserPreferenceType::String);
     list->addPreference(fontReport);
 
-    const UserPreferencePtr fontReportSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT_SIZE, PREF_CAT_DISPLAY, "Report font size", "13",
-                                                                              fontDomains, UserPreferenceType::Integer);
+    const UserPreferencePtr fontReportSize =
+        std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT_SIZE, PREF_CAT_DISPLAY, "Report font size", "13", fontDomains, UserPreferenceType::Integer);
     list->addPreference(fontReportSize);
 
     return list;

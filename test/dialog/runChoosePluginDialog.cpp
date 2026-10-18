@@ -17,8 +17,8 @@ int main(int argc, char* argv[]) {
 
     // offers the report plugins from test/samplePlugins; --installed uses the real plugins/ dir instead
     const bool installed = app.arguments().contains("--installed");
-    const PluginLibraryPtr library = installed ? std::make_shared<PluginLibrary>()
-                                               : std::make_shared<PluginLibrary>(QStringLiteral(REPO_DIR "/test/samplePlugins"));
+    const PluginLibraryPtr library =
+        installed ? std::make_shared<PluginLibrary>() : std::make_shared<PluginLibrary>(QStringLiteral(REPO_DIR "/test/samplePlugins"));
     library->load();
 
     const std::vector<ReportPluginInterface*> reports = library->pluginsMatching<ReportPluginInterface>();

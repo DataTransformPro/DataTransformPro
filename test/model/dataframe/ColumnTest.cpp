@@ -25,8 +25,7 @@ TEST_CASE("columnTypeToQString matches columnTypeToString", "[Column]") {
 }
 
 TEST_CASE("QStringToColumnType round-trips every label produced by columnTypeToString", "[Column]") {
-    const ColumnType types[] = {booleanColumn, integerColumn, realColumn,   numericColumn, categoryColumn,
-                                characterColumn, dateColumn,  mixedColumn, NAColumn};
+    const ColumnType types[] = {booleanColumn, integerColumn, realColumn, numericColumn, categoryColumn, characterColumn, dateColumn, mixedColumn, NAColumn};
     for (ColumnType type : types) {
         REQUIRE(QStringToColumnType(columnTypeToQString(type)) == type);
     }

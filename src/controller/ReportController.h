@@ -48,7 +48,7 @@ class ReportController : public QObject {
    public slots:
     void generateReport(const Id& dataFrameId) const;
 
-private:
+   private:
     static void createReport(api::ReportPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc);
 };
 

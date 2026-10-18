@@ -83,13 +83,11 @@ ColumnConverterPtr ColumnConverter::load(const nlohmann::json& json) {
     return nullptr;
 }
 
-const std::string& ColumnConverter::columnName() const
-{
+const std::string& ColumnConverter::columnName() const {
     return _columnName;
 }
 
-unsigned ColumnConverter::columnIndex() const
-{
+unsigned ColumnConverter::columnIndex() const {
     return _columnIndex;
 }
 

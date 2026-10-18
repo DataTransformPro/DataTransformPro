@@ -24,8 +24,7 @@ FieldDelimiterDialog::~FieldDelimiterDialog() {
 }
 
 void FieldDelimiterDialog::delimiterUpdated(int index) {
-    if (index < 0)
-        return;
+    if (index < 0) return;
     _delimiter = _ui->comboBox->itemData(index).toString().toStdString();
     logger->debug("delimiter updated to: [{}]", _delimiter);
 }

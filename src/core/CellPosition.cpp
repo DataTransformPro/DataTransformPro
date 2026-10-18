@@ -51,18 +51,15 @@ size64 CellPosition::generateHash(size32 x, size32 y) {
 
 namespace dtp {
 
-size64 CellPosition::hash() const
-{
+size64 CellPosition::hash() const {
     return _hash;
 }
 
-size32 CellPosition::x() const
-{
+size32 CellPosition::x() const {
     return _x;
 }
 
-size32 CellPosition::y() const
-{
+size32 CellPosition::y() const {
     return _y;
 }
 

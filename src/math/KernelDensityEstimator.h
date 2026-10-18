@@ -12,7 +12,6 @@ enum class BandwidthSelector { Scott, SheatherJones };
 
 class KernelDensityEstimator {
    public:
-
     static constexpr size32 GRID_POINTS = 512;
 
     // Returns GRID_POINTS points, or an empty vector for fewer than two finite values.

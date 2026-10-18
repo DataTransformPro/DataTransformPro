@@ -13,7 +13,9 @@ class NumberMessage : public Message {
 
     ~NumberMessage() override = default;
 
-    int data() const { return _data; }
+    int data() const {
+        return _data;
+    }
 
     static constexpr MessageId typeId = NUMBER_ID;
 

@@ -82,12 +82,11 @@ TEST_CASE("CategoryColumnConverter - transformCell from char* returns NA on empt
     REQUIRE(result.data == 0);
 }
 
-TEST_CASE(
-    "CategoryColumnConverter - transformCell from char* - buffer", "[CategoryColumnConverter]") {
+TEST_CASE("CategoryColumnConverter - transformCell from char* - buffer", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
     constexpr std::string buffer = "catdog";
 
-    //just read 3 chars to get "cat"
+    // just read 3 chars to get "cat"
     ConvertValue<size32> result = converter.transformCell(buffer.c_str(), 3);
     REQUIRE(result.isNA == false);
     REQUIRE(result.data == 1);

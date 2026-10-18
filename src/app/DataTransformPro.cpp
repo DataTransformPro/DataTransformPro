@@ -41,7 +41,14 @@ namespace dtp {
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
-    : QMainWindow(parent), _ui(std::make_unique<Ui::DataTransformPro>()), _fileController(this), _groupController(_fileController), _reportController(_fileController), _scriptController(_fileController), _app(application), _kdePlugin(nullptr) {
+    : QMainWindow(parent),
+      _ui(std::make_unique<Ui::DataTransformPro>()),
+      _fileController(this),
+      _groupController(_fileController),
+      _reportController(_fileController),
+      _scriptController(_fileController),
+      _app(application),
+      _kdePlugin(nullptr) {
     _ui->setupUi(this);
     // macOS style defaults to no scroll buttons and no eliding, so overflowing tabs are clipped off-screen
     _ui->dataTab->setUsesScrollButtons(true);
@@ -100,7 +107,8 @@ void DataTransformPro::loadPlugins() {
         throw std::runtime_error(std::string("Loading plugins failed: ") + e.what());
     } catch (...) {
         logger->error("Unknown exception caught loading plugins");
-        throw std::runtime_error("Loading plugins failed with an unexpected error. Confirm the plugin API version in CMakeLists.txt matches the plugin binary versions.");
+        throw std::runtime_error(
+            "Loading plugins failed with an unexpected error. Confirm the plugin API version in CMakeLists.txt matches the plugin binary versions.");
     }
 }
 
@@ -205,8 +213,7 @@ void DataTransformPro::selectTreeItem() const {
     QList<QTreeWidgetItem*> sel = _ui->workspaceTree->selectedItems();
     if (sel.size() > 0) {
         WorkspaceTreeItem* item = dynamic_cast<WorkspaceTreeItem*>(sel.first());
-        if (!item)
-            return;
+        if (!item) return;
         const size32 nodeId = item->nodeID();
         if (nodeId == NODE_DATAFRAME || nodeId == NODE_GROUP_DATAFRAME) {
             const QString name = item->text(0);
