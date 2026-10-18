@@ -7,6 +7,7 @@
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
 #include "model/FileGroup.h"
+#include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
 #include "model/Script.h"
@@ -796,7 +797,7 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "
     QApplication::processEvents();
 
     // separators are actions with empty text
-    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Generate R script", "Generate Python script", "Save To File", "", "Delete"});
+    REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) == QStringList{"Generate R script", "Generate Python script", "Save To File", "Rename", "", "Delete"});
     tree.hide();
 }
 
@@ -857,7 +858,7 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for script nodes", "
     QApplication::processEvents();
 
     // separators are actions with empty text
-    REQUIRE(menuActionTexts(tree, tree.scriptsItem()->child(0)) == QStringList{"Save To File", "", "Delete"});
+    REQUIRE(menuActionTexts(tree, tree.scriptsItem()->child(0)) == QStringList{"Save To File", "Rename", "", "Delete"});
     REQUIRE(tree.buildContextMenu(tree.visualItemRect(tree.scriptsItem()).center()) == nullptr);
     tree.hide();
 }
@@ -938,4 +939,74 @@ TEST_CASE("WorkspaceTree context menu Rename Group opens the inline editor", "[W
 
     REQUIRE((tree.groupsItem()->child(0)->flags() & Qt::ItemIsEditable) != 0);
     tree.hide();
+}
+
+TEST_CASE("WorkspaceTree Rename on report and script nodes emits renameDocumentRequested with the document and its label", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
+    tree.addReport(makeDataFrame("orders"), report);
+    tree.addScript(makeDataFrame("products"), script);
+    tree.show();
+    QApplication::processEvents();
+
+    std::vector<std::pair<TextDocumentPtr, std::string>> calls;
+    QObject::connect(&tree, &WorkspaceTree::renameDocumentRequested,
+                     [&](const TextDocumentPtr& doc, const std::string& name) { calls.emplace_back(doc, name); });
+
+    triggerMenuAction(tree, tree.reportsItem()->child(0), "Rename");
+    triggerMenuAction(tree, tree.scriptsItem()->child(0), "Rename");
+
+    REQUIRE(calls.size() == 2);
+    REQUIRE(calls[0].first == report);
+    REQUIRE(calls[0].second == "orders");
+    REQUIRE(calls[1].first == script);
+    REQUIRE(calls[1].second == "products");
+    // the tree only asks - FileController renames the document
+    REQUIRE(tree.reportsItem()->child(0)->text(0) == "orders");
+    tree.hide();
+}
+
+TEST_CASE("WorkspaceTree labels report and script nodes with the document title when set", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report");
+    report->setMetaInformation(QTextDocument::DocumentTitle, "Orders summary");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
+    script->setMetaInformation(QTextDocument::DocumentTitle, "orders.R");
+    tree.addReport(makeDataFrame("orders"), report);
+    tree.addScript(makeDataFrame("orders"), script);
+
+    REQUIRE(tree.reportsItem()->child(0)->text(0) == "Orders summary");
+    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders.R");
+}
+
+TEST_CASE("WorkspaceTree RenameMessage relabels and re-sorts only the node holding the document", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    DataFramePtr df = makeDataFrame("orders");
+    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
+    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
+    tree.addReport(df, first);
+    tree.addReport(makeDataFrame("products"), second);
+    tree.addScript(df, script);
+
+    RenameMessage msg(first, "", "zebra");
+    PubSub::instance()->publish(msg);
+
+    // sorted: products, zebra
+    REQUIRE(tree.reportsItem()->child(0)->text(0) == "products");
+    REQUIRE(tree.reportsItem()->child(1)->text(0) == "zebra");
+    REQUIRE(dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(1))->document() == first);
+    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders");
+
+    RenameMessage scriptMsg(script, "", "orders.py");
+    PubSub::instance()->publish(scriptMsg);
+    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders.py");
+    REQUIRE(tree.reportsItem()->child(1)->text(0) == "zebra");
 }

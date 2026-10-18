@@ -14,6 +14,7 @@
 #include "helper/PreferenceHelper.h"
 #include "io/Directory.h"
 #include "model/FileGroup.h"
+#include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
 #include "model/Script.h"
@@ -467,4 +468,49 @@ TEST_CASE("FileController - renaming the workspace to the same name publishes no
     controller.renameWorkspace("Same");
 
     REQUIRE(renamed.received == 0);
+}
+
+TEST_CASE("FileController - renameDocument sets the title and retitles the document's tab and tree node", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    FileController controller;
+    WorkspaceTree tree;
+    QTabWidget tab;
+    controller.initializeUI(&tree, &tab);
+    CountingSubscriber renamed(RenameMessage::typeID);
+
+    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report");
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
+    tree.addReport(df, report);
+    tree.addScript(df, script);
+    // report/script tabs are QTextBrowsers sharing the document (ReportController/ScriptController::showReport)
+    QTextBrowser* reportTab = new QTextBrowser();
+    reportTab->setDocument(report.get());
+    tab.addTab(reportTab, "Report: orders");
+    QTextBrowser* scriptTab = new QTextBrowser();
+    scriptTab->setDocument(script.get());
+    tab.addTab(scriptTab, "orders.txt");
+
+    REQUIRE(FileController::renameDocument(report, "  Orders summary "));
+
+    REQUIRE(renamed.received == 1);
+    REQUIRE(report->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
+    REQUIRE(tab.tabText(0) == "Orders summary");
+    REQUIRE(tab.tabText(1) == "orders.txt");
+    REQUIRE(tree.reportsItem()->child(0)->text(0) == "Orders summary");
+    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders");
+}
+
+TEST_CASE("FileController - renameDocument ignores an empty or unchanged name", "[FileController]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    CountingSubscriber renamed(RenameMessage::typeID);
+    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
+    script->setMetaInformation(QTextDocument::DocumentTitle, "orders.R");
+
+    REQUIRE_FALSE(FileController::renameDocument(script, "   "));
+    REQUIRE_FALSE(FileController::renameDocument(script, "orders.R"));
+    REQUIRE_FALSE(FileController::renameDocument(nullptr, "orders.py"));
+
+    REQUIRE(renamed.received == 0);
+    REQUIRE(script->metaInformation(QTextDocument::DocumentTitle) == "orders.R");
 }

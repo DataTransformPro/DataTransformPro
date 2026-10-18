@@ -90,7 +90,9 @@ void ReportController::showReport(const QString& dataframe, const TextDocumentPt
     }
 
     // create new tab for new report
-    const std::string title = "Report: " + dataframe.toStdString();
+    // renamed reports keep their title
+    QString title = report->metaInformation(QTextDocument::DocumentTitle);
+    if (title.isEmpty()) title = "Report: " + dataframe;
     QTextBrowser* browser = new QTextBrowser();
 
     browser->setObjectName(tabId);
@@ -100,7 +102,7 @@ void ReportController::showReport(const QString& dataframe, const TextDocumentPt
     browser->setProperty(TAB_KIND_PROPERTY, TAB_KIND_REPORT);
     applyFontPreferences(browser, _files.applicationPreferences());
     connect(browser, &QObject::destroyed, [report] {});
-    _tab->addTab(browser, QString::fromStdString(title));
+    _tab->addTab(browser, title);
     _tab->setCurrentWidget(browser);
 }
 

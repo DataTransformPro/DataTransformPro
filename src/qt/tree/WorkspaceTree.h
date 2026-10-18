@@ -77,6 +77,9 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     // removes the Scripts node holding this document
     void removeScript(const TextDocumentPtr& script) const;
 
+    // relabels the Reports/Scripts node holding this document
+    void setDocumentName(const TextDocumentPtr& document, const std::string& name) const;
+
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
 
     void addDataFrameToGroup(const DataFramePtr& dataFrame, const Id& groupId) const;
@@ -113,6 +116,9 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     void generateReportRequested(const Id& dataFrameId);
 
     void generateScriptRequested(const Id& dataFrameId, api::ScriptLanguage language);
+
+    // report or script document; currentName is its tree label
+    void renameDocumentRequested(const TextDocumentPtr& document, const std::string& currentName);
 
     void createGroupRequested();
 

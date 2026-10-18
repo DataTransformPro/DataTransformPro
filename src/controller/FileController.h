@@ -78,6 +78,10 @@ class FileController : public QObject, public ISubscriber {
     // writes the script's plain text to path, false (and logged) on failure
     static bool writeScript(const TextDocumentPtr& script, const std::filesystem::path& path);
 
+    // sets the report/script DocumentTitle to the trimmed name and publishes a RenameMessage.
+    // false (nothing changed) if the name is empty or the same as the current title
+    static bool renameDocument(const TextDocumentPtr& document, const std::string& newName);
+
     void setConfiguration(const ApplicationConfigurationPtr& config);
 
     FileController(const FileController&) = delete;
@@ -93,6 +97,9 @@ class FileController : public QObject, public ISubscriber {
     void deleteDataFrame(const Id& id) const;
 
     void renameWorkspace(const std::string& newName) const;
+
+    // asks for a new name for a report or script, then renames it
+    void showRenameDialog(const TextDocumentPtr& document, const std::string& currentName) const;
 
    private:
     void doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
@@ -120,6 +127,9 @@ class FileController : public QObject, public ISubscriber {
 
     // closes the script tab; the workspace removes its own copy on DeleteScriptMessage
     void deleteScript(const TextDocumentPtr& script) const;
+
+    // retitles the report/script tabs showing the document
+    void renameDocumentTabs(const TextDocumentPtr& document, const std::string& name) const;
 };
 
 }  // namespace dtp

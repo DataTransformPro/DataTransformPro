@@ -303,6 +303,11 @@ set(PROJECT_SOURCES
         src/model/ReportMessage.h
         src/model/ScriptMessage.cpp
         src/model/ScriptMessage.h
+        src/model/RenameMessage.cpp
+        src/model/RenameMessage.h
+        src/qt/RenameDialog.cpp
+        src/qt/RenameDialog.h
+        src/qt/RenameDialog.ui
         src/model/Script.cpp
         src/model/Script.h
         src/qt/algorithm/QtHash.h
@@ -384,6 +389,12 @@ add_executable(RunChoosePluginDialog
         ${PROJECT_SOURCES}
 )
 
+add_executable(RunRenameDialog
+        test/dialog/runRenameDialog.cpp
+        test/dialog/DialogRunnerHelper.h
+        ${PROJECT_SOURCES}
+)
+
 add_executable(Regression
         ${PROJECT_SOURCES}
         test/regression/helper/TestResultCollector.h
@@ -461,6 +472,14 @@ target_link_libraries(RunChoosePluginDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunRenameDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 # Add the resource to your target (replace <your_target> with your actual executable/library name)
 target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -473,6 +492,8 @@ target_sources(RunPreferenceDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunPluginDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunChoosePluginDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunRenameDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 # TESTING
 FetchContent_Declare(
@@ -496,6 +517,8 @@ add_executable(UnitTests
         test/model/WorkspaceTest.cpp
         test/model/ScriptMessageTest.cpp
         test/model/ReportMessageTest.cpp
+        test/model/RenameMessageTest.cpp
+        test/qt/RenameDialogTest.cpp
         test/model/ScriptTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h

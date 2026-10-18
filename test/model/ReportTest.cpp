@@ -187,3 +187,18 @@ TEST_CASE("Report - load with wrong value type throws", "[Report]") {
 
     REQUIRE_THROWS_AS(loadReport(reportData), LoadException);
 }
+
+TEST_CASE("Report - renamed title round trips through save and load", "[Report]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    auto doc = std::make_shared<QTextDocument>();
+    doc->setPlainText("report body");
+    setReportId(*doc, "r-1");
+    doc->setMetaInformation(QTextDocument::DocumentTitle, "Orders summary");
+    nlohmann::ordered_json reportArray = nlohmann::json::array();
+
+    saveReport(doc, reportArray);
+    const TextDocumentPtr loaded = loadReport(reportArray[0]);
+
+    // kept in the html <title>
+    REQUIRE(loaded->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
+}

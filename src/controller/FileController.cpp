@@ -11,6 +11,7 @@
 #include "io/Directory.h"
 #include "model/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
+#include "model/RenameMessage.h"
 #include "model/ReportMessage.h"
 #include "model/Script.h"
 #include "model/ScriptMessage.h"
@@ -21,6 +22,7 @@
 #include "qt/ErrorDialog.h"
 #include "qt/FieldAnalyzerDialog.h"
 #include "qt/FilterTable.h"
+#include "qt/RenameDialog.h"
 #include "qt/model/DataFrameQtSortModel.h"
 #include "qt/model/DataFrameQtModel.h"
 #include "qt/model/FilterQtModel.h"
@@ -28,6 +30,7 @@
 #include "qt/tab/TabUtil.h"
 
 #include <QMessageBox>
+#include <QTextBrowser>
 #include <QTabBar>
 
 namespace dtp {
@@ -45,6 +48,7 @@ FileController::FileController(QMainWindow* window) : _parent(window), _tree(nul
     PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
     PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
+    PubSub::instance()->subscribe(RenameMessage::typeID, this);
     PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
 }
 
@@ -57,6 +61,7 @@ FileController::~FileController() {
     PubSub::instance()->unsubscribe(DeleteReportMessage::typeID, this);
     PubSub::instance()->unsubscribe(SaveScriptMessage::typeID, this);
     PubSub::instance()->unsubscribe(DeleteScriptMessage::typeID, this);
+    PubSub::instance()->unsubscribe(RenameMessage::typeID, this);
     PubSub::instance()->unsubscribe(PreferenceUpdatedMessage::typeID, this);
 }
 
@@ -72,6 +77,7 @@ void FileController::initializeUI(WorkspaceTree* t, QTabWidget* tabContainer) {
 
     connect(_tree, &WorkspaceTree::deleteDataFrameRequested, this, &FileController::deleteDataFrame);
     connect(_tree, &WorkspaceTree::workspaceRenameCommitted, this, &FileController::renameWorkspace);
+    connect(_tree, &WorkspaceTree::renameDocumentRequested, this, &FileController::showRenameDialog);
 }
 
 void FileController::setApplicationPreferences(const UserPreferenceListPtr& prefs) {
@@ -228,6 +234,11 @@ void FileController::handleMessage(Message& msg) {
             deleteScript(dm.script());
             break;
         }
+        case RenameMessage::typeID: {
+            const RenameMessage& rm = dynamic_cast<const RenameMessage&>(msg);
+            renameDocumentTabs(rm.document(), rm.newName());
+            break;
+        }
         case PreferenceUpdatedMessage::typeID: {
             // the dialog edits _applicationPreferences in place, so re-read fonts for every open tab
             applyFontPreferences(_tab, _applicationPreferences);
@@ -359,6 +370,36 @@ void FileController::deleteScript(const TextDocumentPtr& script) const {
     // the script tab's objectName is the script id (see ScriptController::showReport)
     closeTabsWithId(_tab, scriptId(script));
     if (_tree) _tree->removeScript(script);
+}
+
+bool FileController::renameDocument(const TextDocumentPtr& document, const std::string& newName) {
+    if (document == nullptr) return false;
+    const QString name = QString::fromStdString(newName).trimmed();
+    const QString oldName = document->metaInformation(QTextDocument::DocumentTitle);
+    if (name.isEmpty() || name == oldName) return false;
+
+    // the title is the tab title and save file name, and is persisted with the workspace
+    document->setMetaInformation(QTextDocument::DocumentTitle, name);
+    RenameMessage msg(document, oldName.toStdString(), name.toStdString());
+    PubSub::instance()->publish(msg);
+    return true;
+}
+
+void FileController::showRenameDialog(const TextDocumentPtr& document, const std::string& currentName) const {
+    if (document == nullptr) return;
+    RenameDialog dialog("Rename", currentName, _parent);
+    if (dialog.exec() != QDialog::Accepted) return;
+    renameDocument(document, dialog.name());
+}
+
+// report and script tabs are QTextBrowsers showing the shared document
+void FileController::renameDocumentTabs(const TextDocumentPtr& document, const std::string& name) const {
+    if (_tab == nullptr || document == nullptr) return;
+    for (int i = 0; i < _tab->count(); ++i) {
+        const auto* browser = qobject_cast<QTextBrowser*>(_tab->widget(i));
+        if (browser == nullptr || browser->document() != document.get()) continue;
+        _tab->setTabText(i, QString::fromStdString(name));
+    }
 }
 
 void FileController::renameWorkspace(const std::string& newName) const {
