@@ -19,8 +19,8 @@ class SampleDouble {
    public:
     std::vector<double> data;
     int n = 4;
-    double min = DTP_DOUBLE_MAX;
-    double max = DTP_DOUBLE_MIN;
+    double min = dtp::DTP_DOUBLE_MAX;
+    double max = dtp::DTP_DOUBLE_MIN;
     double sum = 0;
     double mean = 0;
     double median = 0;

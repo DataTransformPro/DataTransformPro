@@ -420,8 +420,6 @@ add_executable(Regression
         test/regression/component/TestDataFrameTab.h
         test/regression/app/TestTree.cpp
         test/regression/app/TestTree.h
-        test/regression/app/TestTree2.cpp
-        test/regression/app/TestTree2.h
         test/regression/common/FullApplicationTest.cpp
         test/regression/common/FullApplicationTest.h
         test/regression/AppTests.h

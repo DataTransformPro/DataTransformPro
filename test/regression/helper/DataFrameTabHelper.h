@@ -3,8 +3,8 @@
 #include "model/dataframe/DataFrame.h"
 #include "qt/DataFrameTab.h"
 
-DataFrameTab* createDataFrameTab(const char* tabTitle, const DataFramePtr& df);
+dtp::DataFrameTab* createDataFrameTab(const char* tabTitle, const dtp::DataFramePtr& df);
 
-DataFrameTab* createDataFrameTab(const std::string& tabTitle, const DataFramePtr& df);
+dtp::DataFrameTab* createDataFrameTab(const std::string& tabTitle, const dtp::DataFramePtr& df);
 
 #endif

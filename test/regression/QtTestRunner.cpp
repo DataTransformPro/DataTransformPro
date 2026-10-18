@@ -1,7 +1,6 @@
 #include <QCoreApplication>
 #include <iostream>
 
-#include "component/TestRowFilter.h"
 #include "../src/system/CrashHelper.h"
 #include "helper/TestResultCollector.h"
 #include "AppTests.h"
@@ -12,10 +11,10 @@ int TestResultCollector::totalFailed = 0;
 
 int main(int argc, char* argv[]) {
     // Install crash handler
-    installCrashHandler();
+    dtp::installCrashHandler();
     int status = 0;
 
-    // status = runComponentTests(status, argc, argv);
+    status = runComponentTests(status, argc, argv);
     status = runAppTests(status, argc, argv);
 
     std::cout << "\n========= FINAL TEST SUMMARY =========" << std::endl;

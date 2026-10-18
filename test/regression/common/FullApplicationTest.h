@@ -9,7 +9,7 @@ class FullApplicationTest : public QObject {
     std::shared_ptr<QApplication> _app;
 
    protected:
-    DataTransformPro* _pro;
+    dtp::DataTransformPro* _pro;
     Ui::DataTransformPro* _ui;
 
    public:

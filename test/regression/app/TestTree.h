@@ -7,7 +7,17 @@
 class TestTree : public FullApplicationTest {
    Q_OBJECT  // need this in every test class
 
-       public : TestTree();
+   public :
+
+    TestTree();
+
+    TestTree(const TestTree&) = delete;
+
+    TestTree(const TestTree&&) = delete;
+
+    TestTree& operator=(const TestTree&) = delete;
+
+    TestTree& operator=(const TestTree&&) = delete;
 
    private slots:
 
@@ -24,15 +34,6 @@ class TestTree : public FullApplicationTest {
     void addDataFrameToGroup() const;
 
     void removeDataFrameFromGroup() const;
-
-   private:
-    TestTree(const TestTree&) = delete;
-
-    TestTree(const TestTree&&) = delete;
-
-    TestTree& operator=(const TestTree&) = delete;
-
-    TestTree& operator=(const TestTree&&) = delete;
 };
 
 #endif

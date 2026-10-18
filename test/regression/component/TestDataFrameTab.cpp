@@ -16,8 +16,6 @@ TestDataFrameTab::TestDataFrameTab(QApplication* app) : _df(nullptr), _app(app),
 }
 
 void TestDataFrameTab::initTestCase() {
-    // this is needed to create widgets even though it is not referenced - static state somewhere???
-    _app = createTestApplication();
 
     _df = createDataFrame1("df1");
     _tab = createDataFrameTab("tab1", _df);
@@ -26,7 +24,7 @@ void TestDataFrameTab::initTestCase() {
 
     bool showing = QTest::qWaitForWindowExposed(_tab);
     // dummy code to silence warning in qWaitForWindowExposed about nodiscard - seems to return false but tests work...
-    if (!showing) cout << endl;
+    if (!showing) std::cout << std::endl;
 }
 
 void TestDataFrameTab::cleanupTestCase() const {
@@ -117,8 +115,9 @@ void TestDataFrameTab::checkQuickFilterRowData() const {
     // check that only serge, kathy row is visible
     checkRowCount(_tab->tableView()->model(), 2);
 
-    std::vector<QVariant> kathy = rowData(_tab->tableView(), 0);
-    std::vector<QVariant> serge = rowData(_tab->tableView(), 1);
+    // rows stay in file order: serge (row 0) before kathy (row 2)
+    std::vector<QVariant> serge = rowData(_tab->tableView(), 0);
+    std::vector<QVariant> kathy = rowData(_tab->tableView(), 1);
 
     // kathy (index 0 is the row-number column)
     QCOMPARE(sampleName4[2], kathy[1].toString());
@@ -137,14 +136,19 @@ void TestDataFrameTab::checkQuickFilterRowData() const {
 // 2    kathy   5.9     57
 // 3    adam    6.5     23
 void TestDataFrameTab::checkRowFilterSingle() const {
+    // remove the "57" quick filter left by checkQuickFilterRowData
+    _tab->clearQuickFilter();
+    _tab->applyQuickFilter();
+
     QTableView* filter = _tab->filterView();
 
-    // BSL column (filter column 2 - filter column 0 is the row-number placeholder)
-    filter->model()->setData(filter->model()->index(0, 2), "kathy");
+    // name column (filter column 1 - filter column 0 is the row-number placeholder)
+    filter->model()->setData(filter->model()->index(0, 1), "kathy");
     QApplication::processEvents();
 
-    // check that only serge, kathy row is visible
-    checkRowCount(_tab->tableView()->model(), 2);
+    // check that only kathy row is visible
+    checkRowCount(_tab->tableView()->model(), 1);
+    _tab->clearRowFilter();
 
     //
     // QAbstractItemModel *model = _tab->tableView()->model();

@@ -1,4 +1,4 @@
-#include "../full/helper/TabHelper.h"
+#include "TabHelper.h"
 
 std::string selectedTabText(const QTabWidget* tab) {
     int currentIndex = tab->currentIndex();

@@ -58,6 +58,8 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     Ui::DataTransformPro* getUi() const;
 
+    const FileController& fileController() const;
+
    public slots:
     void loadWorkspace();
 

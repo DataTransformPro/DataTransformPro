@@ -2,11 +2,10 @@
 #include <QStandardItemModel>
 #include <QItemSelectionModel>
 #include <QTest>
-#include <catch2/catch_test_macros.hpp>
 
 void checkRowCount(const QAbstractItemModel* model, int expectedRows) {
     int actualRows = model->rowCount();
-    REQUIRE(actualRows == expectedRows);
+    QVERIFY(actualRows == expectedRows);
 }
 
 // set model data at single x,y location

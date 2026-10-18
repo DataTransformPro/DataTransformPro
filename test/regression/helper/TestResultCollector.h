@@ -10,7 +10,7 @@ class TestResultCollector {
     static int totalFailed;
 
     static int runTest(QObject* testObject, int argc, char* argv[], const char* testName) {
-        cout << "\n";
+        std::cout << "\n";
         int result = QTest::qExec(testObject, argc, argv);
 
         if (result == 0) {

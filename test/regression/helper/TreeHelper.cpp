@@ -58,7 +58,7 @@ QTreeWidgetItem* selectTreeItem(QTreeWidget* workspaceTree, QTreeWidgetItem* par
     return genItem;
 }
 
-std::vector<std::string> sortedDataFrames(DataFrameVectorPtr all) {
+std::vector<std::string> sortedDataFrames(dtp::DataFrameVectorPtr all) {
     // Convert to sorted list of dataframe names
     std::vector<std::string> sortedNames;
     for (const auto& frame : *all) {
@@ -68,7 +68,7 @@ std::vector<std::string> sortedDataFrames(DataFrameVectorPtr all) {
     return sortedNames;
 }
 
-std::vector<std::string> sortedGroups(const FileGroupVector& all) {
+std::vector<std::string> sortedGroups(const dtp::FileGroupVector& all) {
     // Convert to sorted list of dataframe names
     std::vector<std::string> sortedNames;
     for (const auto& group : all) {
@@ -78,16 +78,24 @@ std::vector<std::string> sortedGroups(const FileGroupVector& all) {
     return sortedNames;
 }
 
+namespace {
+// exposes the protected WorkspaceTree::dropEvent so it can be called through a member pointer on the real tree
+struct DropAccess : dtp::WorkspaceTree {
+    using dtp::WorkspaceTree::dropEvent;
+};
+}  // namespace
+
 /**
  *
- * @param tree Simulate drag and drop, by just dropping at event on destination tree item
+ * @param tree Simulate drag and drop, by just dropping at event on destination tree item.
+ * QApplication discards a QDropEvent sent outside a real QDrag, so the event goes straight to dropEvent().
  * @param dragged
  * @param target
  */
-void dragDrop(WorkspaceTree* tree, QTreeWidgetItem* dragged, QTreeWidgetItem* target) {
+void dragDrop(dtp::WorkspaceTree* tree, QTreeWidgetItem* dragged, QTreeWidgetItem* target) {
     QPoint targetPt = tree->visualItemRect(target).center();
     tree->setCurrentItem(dragged);
     QDropEvent event(targetPt, Qt::LinkAction, nullptr, Qt::LeftButton, Qt::NoModifier);
-    tree->dropEvent(&event);
+    (tree->*(&DropAccess::dropEvent))(&event);
     QApplication::processEvents(QEventLoop::AllEvents);
 }

@@ -14,7 +14,6 @@ TestRowFilter::TestRowFilter(QApplication* app) : _app(app) {
 }
 
 void TestRowFilter::initTestCase() {
-    _app = createTestApplication();
     _df = createDataFrame1("df1");
     _tab = createDataFrameTab("TestRowFilter", _df);
     QApplication::processEvents();
@@ -22,7 +21,7 @@ void TestRowFilter::initTestCase() {
 
     bool showing = QTest::qWaitForWindowExposed(_tab);
     // dummy code to silence warning in qWaitForWindowExposed about nodiscard - seems to return false but tests work...
-    if (!showing) cout << endl;
+    if (!showing) std::cout << std::endl;
 }
 
 void TestRowFilter::cleanupTestCase() const {
@@ -66,8 +65,9 @@ void TestRowFilter::checkRowFilterMultiple() const {
     // check that only serge, kathy row is visible
     checkRowCount(_tab->tableView()->model(), 2);
 
-    std::vector<QVariant> kathy = rowData(_tab->tableView(), 0);
-    std::vector<QVariant> serge = rowData(_tab->tableView(), 1);
+    // rows stay in file order: serge (row 0) before kathy (row 2)
+    std::vector<QVariant> serge = rowData(_tab->tableView(), 0);
+    std::vector<QVariant> kathy = rowData(_tab->tableView(), 1);
 
     // kathy (index 0 is the row-number column)
     QCOMPARE(sampleName4[2], kathy[1].toString());

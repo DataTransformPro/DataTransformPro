@@ -7,9 +7,9 @@
 class TestRowFilter : public QObject {
     Q_OBJECT
 
-    DataFramePtr _df;
+    dtp::DataFramePtr _df;
     QApplication* _app;
-    DataFrameTab* _tab;
+    dtp::DataFrameTab* _tab;
 
    public:
     TestRowFilter(QApplication* app);

@@ -21,10 +21,10 @@ QTreeWidgetItem* treeItem(QTreeWidgetItem* parent, const std::string& childItem)
 
 QTreeWidgetItem* selectTreeItem(QTreeWidget* workspaceTree, QTreeWidgetItem* parent, const std::string& name);
 
-std::vector<std::string> sortedDataFrames(DataFrameVectorPtr all);
+std::vector<std::string> sortedDataFrames(dtp::DataFrameVectorPtr all);
 
-std::vector<std::string> sortedGroups(const FileGroupVector& all);
+std::vector<std::string> sortedGroups(const dtp::FileGroupVector& all);
 
-void dragDrop(WorkspaceTree* tree, QTreeWidgetItem* dragged, QTreeWidgetItem* target);
+void dragDrop(dtp::WorkspaceTree* tree, QTreeWidgetItem* dragged, QTreeWidgetItem* target);
 
 #endif

@@ -108,6 +108,10 @@ Ui::DataTransformPro* DataTransformPro::getUi() const {
     return _ui.get();
 }
 
+const FileController& DataTransformPro::fileController() const {
+    return _fileController;
+}
+
 void DataTransformPro::initializeDensityPlot() {
     _kdePlugin = _pluginLibrary->plugin<KernelDensityPluginInterface>();
     // the chart widget comes from the same plugin's WidgetPluginInterface, not the KDE interface

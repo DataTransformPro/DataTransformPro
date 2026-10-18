@@ -1,4 +1,4 @@
-#include "../full/helper/VectorHelper.h"
+#include "VectorHelper.h"
 
 std::string toStringList(const std::vector<std::string>& items) {
     std::string list;
