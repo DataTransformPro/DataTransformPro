@@ -26,6 +26,19 @@ constexpr const char* PREF_FIELD_COLOUR_BOOL = "boolColour";
 constexpr const char* PREF_FIELD_COLOUR_CATEGORY = "categoryColour";
 constexpr const char* PREF_FIELD_COLOUR_DATE = "dateColour";
 
+// fonts
+constexpr const char* PREF_FIELD_FONT_GLOBAL = "fontGlobal";
+constexpr const char* PREF_FIELD_FONT_COLUMN = "fontColumn";
+constexpr const char* PREF_FIELD_FONT_COLUMN_HEADER = "fontColumnHeader";
+constexpr const char* PREF_FIELD_FONT_SCRIPT = "fontScript";
+constexpr const char* PREF_FIELD_FONT_REPORT = "fontReport";
+
+constexpr const char* PREF_FIELD_FONT_GLOBAL_SIZE = "fontGlobalSize";
+constexpr const char* PREF_FIELD_FONT_COLUMN_SIZE = "fontColumnSize";
+constexpr const char* PREF_FIELD_FONT_COLUMN_HEADER_SIZE = "fontColumnHeaderSize";
+constexpr const char* PREF_FIELD_FONT_SCRIPT_SIZE = "fontScriptSize";
+constexpr const char* PREF_FIELD_FONT_REPORT_SIZE = "fontReportSize";
+
 }  // namespace dtp
 
 #endif

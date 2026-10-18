@@ -36,7 +36,7 @@
             "subCategory": "",
             "version": 1,
             "description": "Date Format",
-            "type": "boolean",
+            "type": "string",
             "value": "d MMMM yyyy",
             "domains": [
                 "date",
@@ -177,6 +177,156 @@
                 "UI",
                 "colour",
                 "display"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontGlobal",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Application font",
+            "type": "string",
+            "value": "Helvetica Neue",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontGlobalSize",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Application font size",
+            "type": "integer",
+            "value": "13",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontColumn",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Column font",
+            "type": "string",
+            "value": "Helvetica Neue",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontColumnSize",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Column font size",
+            "type": "integer",
+            "value": "13",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontColumnHeader",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Column header font",
+            "type": "string",
+            "value": "Helvetica Neue",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontColumnHeaderSize",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Column header font size",
+            "type": "integer",
+            "value": "13",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontScript",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Script font (fixed width)",
+            "type": "string",
+            "value": "Menlo",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontScriptSize",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Script font size",
+            "type": "integer",
+            "value": "12",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontReport",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Report font",
+            "type": "string",
+            "value": "Helvetica Neue",
+            "domains": [
+                "UI",
+                "display",
+                "font"
+            ],
+            "customValues": []
+        },
+        {
+            "name": "fontReportSize",
+            "category": "display",
+            "subCategory": "",
+            "version": 1,
+            "description": "Report font size",
+            "type": "integer",
+            "value": "13",
+            "domains": [
+                "UI",
+                "display",
+                "font"
             ],
             "customValues": []
         }

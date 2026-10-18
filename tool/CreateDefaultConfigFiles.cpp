@@ -37,13 +37,13 @@ void generateThemes() {
 
     lightTheme->setChartPen(QColor(50, 50, 50));
 
-    lightTheme->setColour(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
-    lightTheme->setColour(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
+    lightTheme->setColor(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
 
     std::string file = "light" + std::string(THEME_FILE_EXT);
     std::filesystem::path lightPath(homeDirectory());
@@ -65,13 +65,13 @@ void generateThemes() {
 
     darkTheme->setChartPen(QColor(200, 200, 200));
 
-    darkTheme->setColour(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
-    darkTheme->setColour(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
+    darkTheme->setColor(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
 
     file = "dark" + std::string(THEME_FILE_EXT);
     std::filesystem::path darkPath(homeDirectory());

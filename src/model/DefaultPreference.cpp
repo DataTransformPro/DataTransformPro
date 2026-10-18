@@ -6,6 +6,18 @@
 
 namespace dtp {
 
+// hardcoded rather than QFontDatabase: defaultPreferences() may run without a QGuiApplication
+#ifdef DTP_OSX
+constexpr const char* DEFAULT_FONT_FAMILY = "Helvetica Neue";
+constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "Menlo";
+#elif defined(DTP_WINDOWS)
+constexpr const char* DEFAULT_FONT_FAMILY = "Segoe UI";
+constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "Consolas";
+#else
+constexpr const char* DEFAULT_FONT_FAMILY = "DejaVu Sans";
+constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "DejaVu Sans Mono";
+#endif
+
 UserPreferenceListPtr defaultPreferences() {
     UserPreferenceListPtr list = std::make_shared<UserPreferenceList>();
 
@@ -64,6 +76,49 @@ UserPreferenceListPtr defaultPreferences() {
     const UserPreferencePtr theme =
         std::make_shared<UserPreference>(PREF_FIELD_THEME, PREF_CAT_DISPLAY, "Theme", DARK_THEME_ID, uiDomains, UserPreferenceType::String);
     list->addPreference(theme);
+
+    // fonts
+    std::vector<std::string> fontDomains = {"font", "UI", "display"};
+
+    const UserPreferencePtr fontGlobal = std::make_shared<UserPreference>(PREF_FIELD_FONT_GLOBAL, PREF_CAT_DISPLAY, "Application font", DEFAULT_FONT_FAMILY,
+                                                                          fontDomains, UserPreferenceType::String);
+    list->addPreference(fontGlobal);
+
+    const UserPreferencePtr fontGlobalSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_GLOBAL_SIZE, PREF_CAT_DISPLAY, "Application font size", "13",
+                                                                              fontDomains, UserPreferenceType::Integer);
+    list->addPreference(fontGlobalSize);
+
+    const UserPreferencePtr fontColumn = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN, PREF_CAT_DISPLAY, "Column font", DEFAULT_FONT_FAMILY,
+                                                                          fontDomains, UserPreferenceType::String);
+    list->addPreference(fontColumn);
+
+    const UserPreferencePtr fontColumnSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_SIZE, PREF_CAT_DISPLAY, "Column font size", "13",
+                                                                              fontDomains, UserPreferenceType::Integer);
+    list->addPreference(fontColumnSize);
+
+    const UserPreferencePtr fontColumnHeader = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN_HEADER, PREF_CAT_DISPLAY, "Column header font",
+                                                                                DEFAULT_FONT_FAMILY, fontDomains, UserPreferenceType::String);
+    list->addPreference(fontColumnHeader);
+
+    const UserPreferencePtr fontColumnHeaderSize = std::make_shared<UserPreference>(
+        PREF_FIELD_FONT_COLUMN_HEADER_SIZE, PREF_CAT_DISPLAY, "Column header font size", "13", fontDomains, UserPreferenceType::Integer);
+    list->addPreference(fontColumnHeaderSize);
+
+    const UserPreferencePtr fontScript = std::make_shared<UserPreference>(PREF_FIELD_FONT_SCRIPT, PREF_CAT_DISPLAY, "Script font (fixed width)",
+                                                                          DEFAULT_FIXED_FONT_FAMILY, fontDomains, UserPreferenceType::String);
+    list->addPreference(fontScript);
+
+    const UserPreferencePtr fontScriptSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_SCRIPT_SIZE, PREF_CAT_DISPLAY, "Script font size", "12",
+                                                                              fontDomains, UserPreferenceType::Integer);
+    list->addPreference(fontScriptSize);
+
+    const UserPreferencePtr fontReport = std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT, PREF_CAT_DISPLAY, "Report font", DEFAULT_FONT_FAMILY,
+                                                                          fontDomains, UserPreferenceType::String);
+    list->addPreference(fontReport);
+
+    const UserPreferencePtr fontReportSize = std::make_shared<UserPreference>(PREF_FIELD_FONT_REPORT_SIZE, PREF_CAT_DISPLAY, "Report font size", "13",
+                                                                              fontDomains, UserPreferenceType::Integer);
+    list->addPreference(fontReportSize);
 
     return list;
 }
