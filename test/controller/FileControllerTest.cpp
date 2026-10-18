@@ -16,6 +16,7 @@
 #include "model/FileGroup.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
+#include "model/Script.h"
 #include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -250,7 +251,7 @@ TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from 
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
 }
 
-TEST_CASE("FileController - DeleteScriptMessage removes the script from the Scripts node and the workspace", "[FileController]") {
+TEST_CASE("FileController - DeleteScriptMessage closes the script tab and removes it from the Scripts node and the workspace", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -260,11 +261,20 @@ TEST_CASE("FileController - DeleteScriptMessage removes the script from the Scri
     const WorkspacePtr& ws = controller.workspace();
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     TextDocumentPtr kept = std::make_shared<QTextDocument>("kept");
+    setScriptId(*kept, "sc-kept");
     TextDocumentPtr deleted = std::make_shared<QTextDocument>("deleted");
+    setScriptId(*deleted, "sc-deleted");
     ws->addScript(kept);
     ws->addScript(deleted);
     tree.addScript(df, kept);
     tree.addScript(df, deleted);
+    // script tabs are QTextBrowsers named by script id (ScriptController::showReport)
+    QTextBrowser* keptTab = new QTextBrowser();
+    keptTab->setObjectName("sc-kept");
+    tab.addTab(keptTab, "orders.R");
+    QTextBrowser* deletedTab = new QTextBrowser();
+    deletedTab->setObjectName("sc-deleted");
+    tab.addTab(deletedTab, "orders.py");
 
     DeleteScriptMessage msg(deleted);
     PubSub::instance()->publish(msg);
@@ -274,6 +284,8 @@ TEST_CASE("FileController - DeleteScriptMessage removes the script from the Scri
     const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
     REQUIRE(remaining != nullptr);
     REQUIRE(remaining->document() == kept);
+    REQUIRE(tab.count() == 1);
+    REQUIRE(tab.widget(0) == keptTab);
 }
 
 TEST_CASE("FileController - DeleteReportMessage closes the report tab and removes it from the Reports node and the workspace", "[FileController]") {

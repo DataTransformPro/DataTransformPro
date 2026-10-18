@@ -12,6 +12,7 @@
 #include "model/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/ReportMessage.h"
+#include "model/Script.h"
 #include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrameLoader.h"
@@ -312,20 +313,23 @@ bool FileController::writeReport(const TextDocumentPtr& report, const std::files
     return writeTextFile(report->toHtml().toStdString(), path);
 }
 
+// closes and deletes the tabs whose objectName is id - report and script tabs are named by their document id
+static void closeTabsWithId(QTabWidget* tab, const Id& id) {
+    // an empty id would match every tab without an objectName
+    if (tab == nullptr || id.empty()) return;
+    const QString tabId = QString::fromStdString(id);
+    for (int i = tab->count() - 1; i >= 0; --i) {
+        QWidget* widget = tab->widget(i);
+        if (widget->objectName() != tabId) continue;
+        tab->removeTab(i);
+        widget->deleteLater();
+    }
+}
+
 void FileController::deleteReport(const TextDocumentPtr& report) const {
     if (report == nullptr) return;
-    const Id id = reportId(report);
-    // an empty id would match every tab without an objectName
-    if (_tab && !id.empty()) {
-        // the report tab's objectName is the report id (see ReportController::showReport)
-        const QString tabId = QString::fromStdString(id);
-        for (int i = _tab->count() - 1; i >= 0; --i) {
-            QWidget* widget = _tab->widget(i);
-            if (widget->objectName() != tabId) continue;
-            _tab->removeTab(i);
-            widget->deleteLater();
-        }
-    }
+    // the report tab's objectName is the report id (see ReportController::showReport)
+    closeTabsWithId(_tab, reportId(report));
     if (_tree) _tree->removeReport(report);
 }
 
@@ -352,6 +356,8 @@ bool FileController::writeScript(const TextDocumentPtr& script, const std::files
 
 void FileController::deleteScript(const TextDocumentPtr& script) const {
     if (script == nullptr) return;
+    // the script tab's objectName is the script id (see ScriptController::showReport)
+    closeTabsWithId(_tab, scriptId(script));
     if (_tree) _tree->removeScript(script);
 }
 

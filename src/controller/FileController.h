@@ -118,7 +118,7 @@ class FileController : public QObject, public ISubscriber {
     // asks for a file name, then writes the script to it
     void saveScript(const TextDocumentPtr& script) const;
 
-    // the workspace removes its own copy on DeleteScriptMessage
+    // closes the script tab; the workspace removes its own copy on DeleteScriptMessage
     void deleteScript(const TextDocumentPtr& script) const;
 };
 
