@@ -44,6 +44,9 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     // macOS style defaults to no scroll buttons and no eliding, so overflowing tabs are clipped off-screen
     _ui->dataTab->setUsesScrollButtons(true);
     _ui->dataTab->setElideMode(Qt::ElideRight);
+    // closing a tab only closes its view - selecting the tree item shows it again
+    _ui->dataTab->setTabsClosable(true);
+    connect(_ui->dataTab, &QTabWidget::tabCloseRequested, this, &DataTransformPro::closeTab);
     assert(_app != nullptr);
     _statsCache = std::make_shared<DataframeStatsCache>();
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
@@ -200,7 +203,7 @@ void DataTransformPro::selectTreeItem() const {
         const size32 nodeId = item->nodeID();
         if (nodeId == NODE_DATAFRAME || nodeId == NODE_GROUP_DATAFRAME) {
             const QString name = item->text(0);
-            selectTabByName(_ui->dataTab, name.toStdString());
+            _fileController.showDataFrame(name.toStdString());
         }
         if (nodeId == NODE_REPORT) {
             const QString dfName = item->text(0);
@@ -211,6 +214,22 @@ void DataTransformPro::selectTreeItem() const {
             _scriptController.showReport(dfName, item->document());
         }
     }
+}
+
+/**
+ * Closes the tab only - the dataframe, report or script stays in the workspace and tree,
+ * and selecting its tree item recreates the tab.
+ * @param index
+ */
+void DataTransformPro::closeTab(int index) const {
+    QWidget* page = _ui->dataTab->widget(index);
+    if (page == nullptr) return;
+
+    // widths are otherwise only saved with the workspace, and the tab is about to go
+    if (const DataFrameTab* df = dynamic_cast<DataFrameTab*>(page)) df->saveColumnWidths();
+    _ui->dataTab->removeTab(index);
+    // report/script documents are owned by the workspace, dataframe models by the tab
+    page->deleteLater();
 }
 
 void DataTransformPro::selectTab(int sel) const {

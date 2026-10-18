@@ -13,6 +13,8 @@
 
 namespace dtp {
 
+class DataFrameTab;
+
 class FileController : public QObject, public ISubscriber {
     Q_OBJECT
     QMainWindow* _parent;
@@ -45,6 +47,9 @@ class FileController : public QObject, public ISubscriber {
 
     void selectDataFrame(const std::string& df) const;
 
+    // selects the dataframe's tab, recreating it if the user closed it
+    void showDataFrame(const std::string& name) const;
+
     void saveWorkspace() const;
 
     const std::shared_ptr<Workspace>& workspace() const;
@@ -76,6 +81,8 @@ class FileController : public QObject, public ISubscriber {
                             const std::vector<ColumnType>& columnTypes, const std::string& delim) const;
 
     void addDataFrameUI(const DataFramePtr& dataframe) const;
+
+    DataFrameTab* addDataFrameTab(const DataFramePtr& dataframe) const;
 
     void deleteDataFrameUI(const Id& id) const;
 

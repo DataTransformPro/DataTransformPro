@@ -237,7 +237,7 @@ void FileController::deleteDataFrameUI(const Id& id) const {
             // the models are children of the tab so are destroyed with it
             frameTab->deleteLater();
         } else {
-            logger->error("DataFrame {} not found in tab container", id);
+            logger->debug("DataFrame {} has no tab (closed by user)", id);
         }
     } else
         logger->error("DataFrame {} not found in workspace", id);
@@ -368,13 +368,32 @@ void FileController::selectDataFrame(const std::string& df) const {
     _tree->selectTreeItem(df);
 }
 
+void FileController::showDataFrame(const std::string& name) const {
+    if (_tab == nullptr || _workspace == nullptr) return;
+
+    DataFrameTab* frameTab = findTabByName(_tab, name);
+    if (frameTab == nullptr) {
+        // tab was closed by the user - the dataframe is still loaded, so just rebuild its view
+        const DataFramePtr df = _workspace->getDataFrameByName(name);
+        if (df == nullptr) {
+            logger->warn("DataFrame {} not found in workspace, no tab to show", name);
+            return;
+        }
+        frameTab = addDataFrameTab(df);
+    }
+    if (frameTab != nullptr) _tab->setCurrentWidget(frameTab);
+}
+
 void FileController::addDataFrameUI(const DataFramePtr& dataframe) const {
     // do not use shared_ptr as these go out of scope when this function completes
     // and nothing gets added to tree.
     if (_tree) _tree->addDataFrame(dataframe);
+    addDataFrameTab(dataframe);
+}
 
+DataFrameTab* FileController::addDataFrameTab(const DataFramePtr& dataframe) const {
     // nothing to show the frame in - bail before allocating an unparented tab that would leak
-    if (_tab == nullptr) return;
+    if (_tab == nullptr) return nullptr;
 
     DataFrameTab* dataFrameTab = new DataFrameTab(dataframe->name());
     applyFontPreferences(dataFrameTab, _applicationPreferences);  // before determineColumnWidths() below, which measures with these fonts
@@ -408,6 +427,7 @@ void FileController::addDataFrameUI(const DataFramePtr& dataframe) const {
 
     // hookup model events and other things
     dataFrameTab->processModelAdded();
+    return dataFrameTab;
 }
 
 void FileController::saveWorkspace() const {
@@ -419,13 +439,10 @@ void FileController::saveWorkspace() const {
     workspacePath /= _workspace->id();
     workspacePath += Workspace::FILE_EXTENSION;
 
-    // save column widths set by user
+    // save column widths set by user - report and script tabs have no columns, so are skipped
     for (int i = 0; i < _tab->count(); ++i) {
         const DataFrameTab* dataFrameTab = dynamic_cast<DataFrameTab*>(_tab->widget(i));
-        if (dataFrameTab != nullptr)
-            dataFrameTab->saveColumnWidths();
-        else
-            logger->error("DataFrameTab* cast failed for some reason (widget was not of this class). Tab index was {}. Column widths not saved.", i);
+        if (dataFrameTab != nullptr) dataFrameTab->saveColumnWidths();
     }
 
     _workspace->save(workspacePath);

@@ -71,6 +71,8 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     void selectTab(int sel) const;
 
+    void closeTab(int index) const;
+
     void loadConfig(const std::string& dir);
 
     void showPreferences() const;
