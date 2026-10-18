@@ -2,6 +2,7 @@
 #define DTP_SCRIPT_H
 #include "Report.h"
 #include "core/Id.h"
+#include "dtp/model/ScriptLanguage.h"
 
 #include <QTextDocument>
 #include <nlohmann/json_fwd.hpp>
@@ -20,7 +21,12 @@ Id scriptDataFrameId(const TextDocumentPtr& doc);
 
 void setScriptDataFrameId(QTextDocument& doc, const Id& dataFrameId);
 
-// appends the script as plain text with its id and dataframe id
+// language the script was generated in; ScriptLanguage::None for scripts saved before languages existed
+api::ScriptLanguage scriptLanguage(const TextDocumentPtr& doc);
+
+void setScriptLanguage(QTextDocument& doc, api::ScriptLanguage language);
+
+// appends the script as plain text with its id, dataframe id, language and title
 void saveScript(const TextDocumentPtr& doc, nlohmann::ordered_json& scriptArray);
 
 // throws LoadException if the entry has no text

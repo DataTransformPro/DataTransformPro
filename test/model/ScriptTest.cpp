@@ -56,6 +56,30 @@ TEST_CASE("Script - save then load round trips text and dataframe id", "[Script]
     REQUIRE(scriptDataFrameId(loaded) == "df-2");
 }
 
+TEST_CASE("Script - save then load round trips language and title", "[Script]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    auto doc = std::make_shared<QTextDocument>("import pandas as pd");
+    setScriptLanguage(*doc, api::ScriptLanguage::Python);
+    doc->setMetaInformation(QTextDocument::DocumentTitle, "orders.py");
+    nlohmann::ordered_json scriptArray = nlohmann::json::array();
+    saveScript(doc, scriptArray);
+
+    const TextDocumentPtr loaded = loadScript(scriptArray[0]);
+
+    REQUIRE(scriptLanguage(loaded) == api::ScriptLanguage::Python);
+    REQUIRE(loaded->metaInformation(QTextDocument::DocumentTitle) == "orders.py");
+}
+
+TEST_CASE("Script - load without language or title defaults to None and no title", "[Script]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const nlohmann::ordered_json scriptData = {{"text", "script body"}};
+
+    const TextDocumentPtr loaded = loadScript(scriptData);
+
+    REQUIRE(scriptLanguage(loaded) == api::ScriptLanguage::None);
+    REQUIRE(loaded->metaInformation(QTextDocument::DocumentTitle).isEmpty());
+}
+
 TEST_CASE("Script - load without dataframe id leaves it empty", "[Script]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const nlohmann::ordered_json scriptData = {{"text", "script body"}};

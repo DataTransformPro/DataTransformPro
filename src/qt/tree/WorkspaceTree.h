@@ -9,6 +9,7 @@
 
 #include "WorkspaceTreeItem.h"
 #include "core/ISubscriber.h"
+#include "dtp/model/ScriptLanguage.h"
 #include "model/FileGroup.h"
 #include "model/ReportCreatedMessage.h"
 #include "model/Workspace.h"
@@ -111,7 +112,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void generateReportRequested(const Id& dataFrameId);
 
-    void generateScriptRequested(const Id& dataFrameId);
+    void generateScriptRequested(const Id& dataFrameId, api::ScriptLanguage language);
 
     void createGroupRequested();
 

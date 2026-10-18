@@ -35,8 +35,9 @@ void ScriptController::initializeUI(WorkspaceTree* tree, QTabWidget* tabContaine
 /**
  * Lets the user choose a script plugin, then publishes the generated script.
  * @param dataFrameId
+ * @param language passed to the plugin in the ScriptSpec and kept on the script
  */
-void ScriptController::generateScript(const Id& dataFrameId) const {
+void ScriptController::generateScript(const Id& dataFrameId, api::ScriptLanguage language) const {
     assert(_pluginLibrary != nullptr && "Compile time error not setting plugin library");
 
     const std::vector<api::ScriptPluginInterface*> scripts = _pluginLibrary->pluginsMatching<api::ScriptPluginInterface>();
@@ -62,7 +63,7 @@ void ScriptController::generateScript(const Id& dataFrameId) const {
         if (index) {
             api::ScriptPluginInterface* plugin = scripts[*index];
             TextDocumentPtr doc = std::make_shared<QTextDocument>();
-            if (!createScript(plugin, df, *doc)) {
+            if (!createScript(plugin, df, language, *doc)) {
                 return;
             }
 
@@ -108,7 +109,7 @@ void ScriptController::showReport(const QString& dataframe, const TextDocumentPt
     _tab->setCurrentWidget(browser);
 }
 
-bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc) {
+bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const DataFramePtr& df, api::ScriptLanguage language, QTextDocument& doc) {
     if (!plugin) return false;
 
     ReportGenerator gen(df);
@@ -117,6 +118,7 @@ bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const Da
     api::ScriptSpec spec;
     spec.dataframe = QString::fromStdString(df->name());
     spec.filePath = QString::fromStdU16String(df->filePath().u16string());
+    spec.language = language;
     if (const DataFrameMetadataPtr meta = df->metadata()) spec.delimiter = QString::fromStdString(meta->delimiter());
 
     const api::PluginResult result = plugin->createScript(spec, gen.fileReport(), doc);
@@ -128,6 +130,7 @@ bool ScriptController::createScript(api::ScriptPluginInterface* plugin, const Da
     setScriptId(doc, generateId(SCRIPT_ID_PREFIX));
     // so the tree can relink the script to its dataframe when the workspace is reloaded
     setScriptDataFrameId(doc, df->id());
+    setScriptLanguage(doc, language);
     return true;
 }
 

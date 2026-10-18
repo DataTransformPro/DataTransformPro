@@ -46,11 +46,11 @@ class ScriptController : public QObject {
     void setPluginLibrary(const PluginLibrary* pluginLibrary);
 
    public slots:
-    void generateScript(const dtp::Id& dataFrameId) const;
+    void generateScript(const dtp::Id& dataFrameId, api::ScriptLanguage language) const;
 
    private:
     // false (and logged) if the plugin failed to create the script
-    static bool createScript(api::ScriptPluginInterface* plugin, const DataFramePtr& df, QTextDocument& doc);
+    static bool createScript(api::ScriptPluginInterface* plugin, const DataFramePtr& df, api::ScriptLanguage language, QTextDocument& doc);
 };
 
 }  // namespace dtp

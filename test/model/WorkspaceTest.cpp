@@ -415,9 +415,12 @@ TEST_CASE("save and restore workspace scripts", "[Workspace]") {
     first->setPlainText("first script\nsecond line");
     setScriptId(*first, "sc-1");
     setScriptDataFrameId(*first, "df-1");
+    setScriptLanguage(*first, api::ScriptLanguage::Python);
+    first->setMetaInformation(QTextDocument::DocumentTitle, "orders.py");
     TextDocumentPtr second = std::make_shared<QTextDocument>();
     second->setPlainText("second script");
     setScriptDataFrameId(*second, "df-2");
+    setScriptLanguage(*second, api::ScriptLanguage::R);
     wk.addScript(first);
     wk.addScript(second);
 
@@ -431,8 +434,11 @@ TEST_CASE("save and restore workspace scripts", "[Workspace]") {
     REQUIRE(scripts[0]->toPlainText() == "first script\nsecond line");
     REQUIRE(scriptId(scripts[0]) == "sc-1");
     REQUIRE(scriptDataFrameId(scripts[0]) == "df-1");
+    REQUIRE(scriptLanguage(scripts[0]) == api::ScriptLanguage::Python);
+    REQUIRE(scripts[0]->metaInformation(QTextDocument::DocumentTitle) == "orders.py");
     REQUIRE(scripts[1]->toPlainText() == "second script");
     REQUIRE(scriptDataFrameId(scripts[1]) == "df-2");
+    REQUIRE(scriptLanguage(scripts[1]) == api::ScriptLanguage::R);
 }
 
 TEST_CASE("workspace load gives a script saved without an id a new one", "[Workspace]") {

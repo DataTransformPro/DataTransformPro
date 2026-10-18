@@ -534,7 +534,10 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
         case NODE_REPORT: {
             const Id dataframeId = item->dataFrameId();
             connect(menu->addAction("Generate R script"), &QAction::triggered, this, [dataframeId, this] {
-                emit generateScriptRequested(dataframeId);
+                emit generateScriptRequested(dataframeId, api::ScriptLanguage::R);
+            });
+            connect(menu->addAction("Generate Python script"), &QAction::triggered, this, [dataframeId, this] {
+                emit generateScriptRequested(dataframeId, api::ScriptLanguage::Python);
             });
 
             const TextDocumentPtr document = item->document();

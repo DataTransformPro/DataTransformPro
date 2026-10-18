@@ -177,7 +177,7 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested hand
     // choosing a plugin publishes ScriptCreatedMessage, which the tree and workspace (subscribers) pick up
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
-    REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id()));
+    REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R));
     REQUIRE(okEnabled);
     REQUIRE(tree.scriptsItem()->childCount() == 1);
     const auto* scriptNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
@@ -189,18 +189,31 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested hand
     // the sample plugin writes the spec it was given into the script
     REQUIRE(doc->toPlainText().contains("# Sample Script"));
     REQUIRE(doc->toPlainText().contains("# dataframe: orders"));
+    REQUIRE(scriptLanguage(doc) == api::ScriptLanguage::R);
     REQUIRE(files.workspace()->scriptCount() == 1);
 
     // unknown dataframes return before the dialog is shown
-    REQUIRE_NOTHROW(emit tree.generateScriptRequested("no-such-dataframe"));
+    REQUIRE_NOTHROW(emit tree.generateScriptRequested("no-such-dataframe", api::ScriptLanguage::R));
     REQUIRE(tree.scriptsItem()->childCount() == 1);
+}
+
+TEST_CASE_METHOD(ScriptFixture, "ScriptController - Python script request keeps its language", "[ScriptController][SamplePlugins]") {
+
+    bool okEnabled = false;
+    answerChoosePluginDialog(true, okEnabled);
+    emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::Python);
+    REQUIRE(okEnabled);
+    REQUIRE(tree.scriptsItem()->childCount() == 1);
+    const auto* scriptNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
+    REQUIRE(scriptNode != nullptr);
+    REQUIRE(scriptLanguage(scriptNode->document()) == api::ScriptLanguage::Python);
 }
 
 TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling the plugin dialog publishes no script", "[ScriptController][SamplePlugins]") {
 
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
-    REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id()));
+    REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R));
 
     REQUIRE(tree.scriptsItem()->childCount() == 0);
     REQUIRE(files.workspace()->scriptCount() == 0);
@@ -210,9 +223,9 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - two scripts for one datafram
 
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
-    emit tree.generateScriptRequested(df->id());
+    emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R);
     answerChoosePluginDialog(true, okEnabled);
-    emit tree.generateScriptRequested(df->id());
+    emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R);
     REQUIRE(okEnabled);
     REQUIRE(tree.scriptsItem()->childCount() == 2);
     const auto* n0 = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
