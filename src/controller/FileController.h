@@ -31,6 +31,8 @@ class FileController : public QObject, public ISubscriber {
 
     void setApplicationPreferences(const UserPreferenceListPtr& prefs);
 
+    const UserPreferenceListPtr& applicationPreferences() const;
+
     void newWorkspace();
 
     void removeWorkspace();

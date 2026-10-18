@@ -88,6 +88,9 @@ class DataFrameTab : public QFrame {
 
     void processModelAdded();
 
+    // cell and column header fonts; recomputes column widths once a model is set
+    void applyFonts(const QFont& cellFont, const QFont& headerFont) const;
+
    public slots:
     void navigateToStart() const;
 

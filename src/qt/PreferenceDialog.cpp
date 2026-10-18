@@ -11,15 +11,20 @@
 #include "tree/TreeHelper.h"
 #include "widget/ComboHelper.h"
 #include <QCheckBox>
+#include <QFontComboBox>
+#include <QGridLayout>
+#include <QSpinBox>
 
 namespace dtp {
 
 static constexpr int COMBO_MIN_HEIGHT = 26;
 static const QString TAB_DESCRIPTION = "TAB";
+static constexpr int FONT_SIZE_MIN = 6;
+static constexpr int FONT_SIZE_MAX = 72;
 
 // Which preference page a tree item shows. Stored on each item (Qt::UserRole) so that
 // preferenceSelected() dispatches on this, not on the item's user-visible text.
-enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show };
+enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts };
 
 // The one place the tree labels (from PreferenceDialog.ui) are tied to pages.
 static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
@@ -27,6 +32,23 @@ static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
     {"Dates", PreferencePage::Dates},
     {"Quotes", PreferencePage::Quotes},
     {"Show", PreferencePage::Show},
+    {"Fonts", PreferencePage::Fonts},
+};
+
+// One row on the Fonts page: family and size preferences edited together.
+struct FontRow {
+    const char* label;
+    const char* familyField;
+    const char* sizeField;
+    bool fixedWidth;
+};
+
+static const FontRow FONT_ROWS[] = {
+    {"Application", PREF_FIELD_FONT_GLOBAL, PREF_FIELD_FONT_GLOBAL_SIZE, false},
+    {"Column", PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE, false},
+    {"Column Header", PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE, false},
+    {"Script", PREF_FIELD_FONT_SCRIPT, PREF_FIELD_FONT_SCRIPT_SIZE, true},
+    {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE, false},
 };
 
 // Wraps valueWidget in a labelled row (label + value + trailing stretch), tags it with
@@ -84,6 +106,9 @@ void PreferenceDialog::accept() {
     commitComboPreference(_delimiterFieldsWidget, PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM);
     commitCheckboxPreference(_quoteFieldsWidget, PREF_CAT_DATA_PROCESS, PREF_FIELD_STRIP_QUOTES);
     commitCheckboxPreference(_displayFieldsWidget, PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
+    for (const FontRow& row : FONT_ROWS) {
+        commitFontPreference(_fontFieldsWidget, row.familyField, row.sizeField);
+    }
     QDialog::accept();
 }
 
@@ -148,6 +173,37 @@ void PreferenceDialog::commitCheckboxPreference(const QWidget* fieldsWidget, con
     }
 }
 
+/**
+ *  Save font family and size to preference list. Widgets are found by objectName,
+ *  which showFontFields() sets to the preference field name.
+ * @param fieldsWidget
+ * @param familyField
+ * @param sizeField
+ */
+void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, const std::string& familyField, const std::string& sizeField) {
+    if (fieldsWidget == nullptr) return;
+
+    const QFontComboBox* combo = fieldsWidget->findChild<QFontComboBox*>(QString::fromStdString(familyField));
+    UserPreferencePtr familyPref = _preferenceList->preference(PREF_CAT_DISPLAY, familyField);
+    if (combo != nullptr && familyPref != nullptr) {
+        const std::string newVal = combo->currentFont().family().toStdString();
+        if (familyPref->value() != newVal) {
+            familyPref->setValue(newVal);
+            _updatedPreferences.emplace_back(familyPref);
+        }
+    }
+
+    const QSpinBox* spin = fieldsWidget->findChild<QSpinBox*>(QString::fromStdString(sizeField));
+    UserPreferencePtr sizePref = _preferenceList->preference(PREF_CAT_DISPLAY, sizeField);
+    if (spin != nullptr && sizePref != nullptr) {
+        const int newVal = spin->value();
+        if (sizePref->valueAsInt() != newVal) {
+            sizePref->setValue(newVal);
+            _updatedPreferences.emplace_back(sizePref);
+        }
+    }
+}
+
 void PreferenceDialog::preferenceSelected() {
     QTreeWidgetItem* item = _ui->preferenceTree->currentItem();
     if (item) {
@@ -163,6 +219,9 @@ void PreferenceDialog::preferenceSelected() {
                 break;
             case PreferencePage::Show:
                 showDisplayFields();
+                break;
+            case PreferencePage::Fonts:
+                showFontFields();
                 break;
             case PreferencePage::None:
                 break;  // group node such as "Data Processing" - nothing to show
@@ -305,6 +364,47 @@ void PreferenceDialog::showQuoteFields() {
 // all display fields
 void PreferenceDialog::showDisplayFields() {
     buildOrShowCheckboxRow(_displayFieldsWidget, "Show quotes in strings", PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
+}
+
+// one panel holding a family combo + size spinner per font preference
+void PreferenceDialog::showFontFields() {
+    if (_fontFieldsWidget == nullptr) {
+        QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(_ui->propertyFrame->layout());
+        if (layout == nullptr) return;
+
+        QGridLayout* grid = new QGridLayout();
+        grid->setContentsMargins(0, 0, 0, 4);
+        grid->setColumnStretch(3, 1);  // keep widgets next to labels instead of expanding across the row
+
+        int gridRow = 0;
+        for (const FontRow& row : FONT_ROWS) {
+            const UserPreferencePtr familyPref = _preferenceList->preference(PREF_CAT_DISPLAY, row.familyField);
+            const UserPreferencePtr sizePref = _preferenceList->preference(PREF_CAT_DISPLAY, row.sizeField);
+            if (familyPref == nullptr || sizePref == nullptr) continue;
+
+            QFontComboBox* combo = new QFontComboBox();
+            combo->setObjectName(row.familyField);
+            combo->setMinimumHeight(COMBO_MIN_HEIGHT);
+            if (row.fixedWidth) combo->setFontFilters(QFontComboBox::MonospacedFonts);
+            combo->setCurrentFont(QFont(QString::fromStdString(familyPref->value())));
+
+            QSpinBox* spin = new QSpinBox();
+            spin->setObjectName(row.sizeField);
+            spin->setRange(FONT_SIZE_MIN, FONT_SIZE_MAX);
+            spin->setValue(sizePref->valueAsInt());
+
+            grid->addWidget(new QLabel(row.label), gridRow, 0);
+            grid->addWidget(combo, gridRow, 1);
+            grid->addWidget(spin, gridRow, 2);
+            gridRow++;
+        }
+
+        _fontFieldsWidget = new QWidget();
+        _fontFieldsWidget->setAccessibleIdentifier("fonts");
+        _fontFieldsWidget->setLayout(grid);
+        layout->insertWidget(layout->count() - 1, _fontFieldsWidget);  // before the trailing stretch
+    }
+    showPreferenceWidget(_fontFieldsWidget);
 }
 
 void PreferenceDialog::showPreferenceWidget(QWidget* widget) {

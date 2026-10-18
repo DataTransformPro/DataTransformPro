@@ -88,7 +88,7 @@ UserPreferenceListPtr defaultPreferences() {
                                                                               fontDomains, UserPreferenceType::Integer);
     list->addPreference(fontGlobalSize);
 
-    const UserPreferencePtr fontColumn = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN, PREF_CAT_DISPLAY, "Column font", DEFAULT_FONT_FAMILY,
+    const UserPreferencePtr fontColumn = std::make_shared<UserPreference>(PREF_FIELD_FONT_COLUMN, PREF_CAT_DISPLAY, "Column font", DEFAULT_FIXED_FONT_FAMILY,
                                                                           fontDomains, UserPreferenceType::String);
     list->addPreference(fontColumn);
 

@@ -220,6 +220,19 @@ void DataFrameTab::setColumns(size32 cols) {
     _ui->columnText->setText(thousandsSeparatorInt(cols));
 }
 
+void DataFrameTab::applyFonts(const QFont& cellFont, const QFont& headerFont) const {
+    constexpr int rowPadding = 6;
+
+    QTableView* table = _ui->dataFrameTable;
+    table->setFont(cellFont);
+    table->horizontalHeader()->setFont(headerFont);
+    table->verticalHeader()->setDefaultSectionSize(QFontMetrics(cellFont).height() + rowPadding);
+
+    if (table->model() == nullptr) return;
+    determineColumnWidths();
+    restoreUserModifiedColumnWidths();
+}
+
 void DataFrameTab::determineColumnWidths() const {
     constexpr int padding = 26;
     constexpr int rowNumberPadding = 26;

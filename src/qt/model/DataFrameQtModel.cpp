@@ -1,7 +1,6 @@
 #include "DataFrameQtModel.h"
 
 #include <QtGui/qcolor.h>
-#include <QtGui/qfontdatabase.h>
 #include <algorithm>
 #include <memory>
 #include <spdlog/sinks/basic_file_sink.h>
@@ -86,17 +85,6 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
 
         const QColor& color = _cachedColumnColors[_dataframe->metadata()->columnType(index.column() - 1)];
         return color.isValid() ? QVariant(color) : QVariant();
-    }
-
-    if (role == Qt::FontRole) {
-        // Same fixed system font for every cell - build it once rather than on every call.
-        // TODO configure
-        static const QFont fixedFont = [] {
-            QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-            f.setPointSize(12);
-            return f;
-        }();
-        return fixedFont;
     }
 
     // first Row number column center aligned

@@ -10,6 +10,7 @@
 #include "core/Preference.h"
 #include "io/Directory.h"
 #include "model/DefaultTheme.h"
+#include "model/PreferenceUpdatedMessage.h"
 #include "model/ReportMessage.h"
 #include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
@@ -42,6 +43,7 @@ FileController::FileController(QMainWindow* window) : _parent(window), _tree(nul
     PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
     PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
+    PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
 }
 
 FileController::~FileController() {
@@ -53,6 +55,7 @@ FileController::~FileController() {
     PubSub::instance()->unsubscribe(DeleteReportMessage::typeID, this);
     PubSub::instance()->unsubscribe(SaveScriptMessage::typeID, this);
     PubSub::instance()->unsubscribe(DeleteScriptMessage::typeID, this);
+    PubSub::instance()->unsubscribe(PreferenceUpdatedMessage::typeID, this);
 }
 
 /**
@@ -71,6 +74,10 @@ void FileController::initializeUI(WorkspaceTree* t, QTabWidget* tabContainer) {
 
 void FileController::setApplicationPreferences(const UserPreferenceListPtr& prefs) {
     _applicationPreferences = prefs;
+}
+
+const UserPreferenceListPtr& FileController::applicationPreferences() const {
+    return _applicationPreferences;
 }
 
 const std::shared_ptr<Workspace>& FileController::workspace() const {
@@ -205,6 +212,11 @@ void FileController::handleMessage(Message& msg) {
         case DeleteScriptMessage::typeID: {
             const DeleteScriptMessage& dm = dynamic_cast<const DeleteScriptMessage&>(msg);
             deleteScript(dm.script());
+            break;
+        }
+        case PreferenceUpdatedMessage::typeID: {
+            // the dialog edits _applicationPreferences in place, so re-read fonts for every open tab
+            applyFontPreferences(_tab, _applicationPreferences);
             break;
         }
     }
@@ -365,6 +377,7 @@ void FileController::addDataFrameUI(const DataFramePtr& dataframe) const {
     if (_tab == nullptr) return;
 
     DataFrameTab* dataFrameTab = new DataFrameTab(dataframe->name());
+    applyFontPreferences(dataFrameTab, _applicationPreferences);  // before determineColumnWidths() below, which measures with these fonts
     _tab->addTab(dataFrameTab, dataframe->name().c_str());
 
     UserPreferencePtr themePtr = _applicationPreferences ? _applicationPreferences->preference(PREF_CAT_DISPLAY, PREF_FIELD_THEME) : nullptr;

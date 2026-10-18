@@ -10,10 +10,10 @@
 #include "model/ScriptMessage.h"
 #include "qt/ChoosePluginDialog.h"
 #include "qt/ErrorDialog.h"
+#include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceTree.h"
 #include "worker/ReportGenerator.h"
 
-#include <QFontDatabase>
 #include <QTextBrowser>
 
 namespace dtp {
@@ -101,7 +101,8 @@ void ScriptController::showReport(const QString& dataframe, const TextDocumentPt
     // the browser does not own the document - the captured pointer keeps it alive until the browser is destroyed
     browser->setDocument(script.get());
     // set after setDocument - the browser pushes its font to the document as the default font
-    browser->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    browser->setProperty(TAB_KIND_PROPERTY, TAB_KIND_SCRIPT);
+    applyFontPreferences(browser, _files.applicationPreferences());
     connect(browser, &QObject::destroyed, [script] {});
     _tab->addTab(browser, title);
     _tab->setCurrentWidget(browser);

@@ -150,6 +150,8 @@ UserPreferenceListPtr ApplicationConfiguration::loadPreferences(const std::files
     try {
         UserPreferenceListPtr prefs = std::make_shared<UserPreferenceList>();
         prefs->load(prefPath);
+        // a file saved by an older version lacks newer preferences - add their defaults, keep saved values
+        prefs->merge(*defaultPreferences(), Merge::LOCAL_OVERRIDES);
         logger->info("Loaded preferences from [{}]", fullPath.string());
         return prefs;
     } catch (const std::exception& err) {

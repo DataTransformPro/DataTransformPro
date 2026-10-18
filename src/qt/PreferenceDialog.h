@@ -22,11 +22,12 @@ class PreferenceDialog : public QDialog {
     Q_OBJECT
     UserPreferenceListPtr _preferenceList;
     Ui::PreferenceDialog* _ui;
-    // the four field panels are each built once, then shown/hidden on tree selection
+    // the field panels are each built once, then shown/hidden on tree selection
     QWidget* _delimiterFieldsWidget = nullptr;
     QWidget* _dateFieldsWidget = nullptr;
     QWidget* _quoteFieldsWidget = nullptr;
     QWidget* _displayFieldsWidget = nullptr;
+    QWidget* _fontFieldsWidget = nullptr;
     std::vector<UserPreferencePtr> _updatedPreferences;
 
    public:
@@ -59,6 +60,7 @@ class PreferenceDialog : public QDialog {
     void showDateFields();
     void showQuoteFields();
     void showDisplayFields();
+    void showFontFields();
 
     // shared row builders: each show*Fields() method just supplies its own option
     // data, so any structural change (row layout, custom-value handling, etc) is
@@ -71,6 +73,7 @@ class PreferenceDialog : public QDialog {
 
     void commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
     void commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
+    void commitFontPreference(const QWidget* fieldsWidget, const std::string& familyField, const std::string& sizeField);
 };
 
 // Enable serialize to QVariant

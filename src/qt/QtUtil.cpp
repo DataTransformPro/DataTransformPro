@@ -1,4 +1,5 @@
 #include "QtUtil.h"
+#include "core/Preference.h"
 #include "math/Math.h"
 #include <QLocale>
 #include <QRegularExpression>
@@ -24,6 +25,19 @@ QString thousandsSeparator(double s) {
     fixed.remove(trailingZero);
     fixed.remove(trailingPoint);
     return fixed;
+}
+
+QFont preferenceFont(const UserPreferenceListPtr& prefs, const std::string& familyField, const std::string& sizeField, const QFont& fallback) {
+    QFont font = fallback;
+    if (prefs == nullptr) return font;
+
+    const UserPreferencePtr family = prefs->preference(PREF_CAT_DISPLAY, familyField);
+    if (family != nullptr && !family->value().empty()) font.setFamily(QString::fromStdString(family->value()));
+
+    const UserPreferencePtr size = prefs->preference(PREF_CAT_DISPLAY, sizeField);
+    const int pointSize = size != nullptr ? size->valueAsInt() : 0;
+    if (pointSize > 0) font.setPointSize(pointSize);
+    return font;
 }
 
 }  // namespace dtp
