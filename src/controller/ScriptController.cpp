@@ -95,6 +95,7 @@ void ScriptController::showReport(const QString& dataframe, const TextDocumentPt
 
     // create new tab for new script
     QString title = script->metaInformation(QTextDocument::DocumentTitle);
+    if (title.isEmpty()) title = dataframe + ".txt";
     QTextBrowser* browser = new QTextBrowser();
 
     // the browser does not own the document - the captured pointer keeps it alive until the browser is destroyed
