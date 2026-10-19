@@ -701,6 +701,103 @@ if(ENABLE_COVERAGE)
     )
 endif()
 
+# ---------------------------------------------------------------------------
+# Load performance  (do NOT use CMAKE_BUILD_TYPE=Debug — ASan distorts time and memory;
+#                    use build-profile, RelWithDebInfo — see perf_combined.md)
+# Usage: cmake -DENABLE_PERF_TESTS=ON -B build-profile && cmake --build build-profile --target perf_report
+#        -> performance/load_perf_report.html
+# ---------------------------------------------------------------------------
+option(ENABLE_PERF_TESTS "Build the load benchmark and the perf_report target" OFF)
+option(DTP_PERF_LARGE "Also generate and benchmark the 2/5/10 GB files (needs ~18 GB disk)" ON)
+option(DTP_PERF_CLEANUP "Delete generated files >= 1 GB after perf_report finishes (regenerated next run)" ON)
+option(DTP_PERF_PURGE "Run 'sudo -n purge' before each file so first runs are cold (macOS, passwordless sudo)" OFF)
+set(DTP_PERF_DATA_DIR "${CMAKE_BINARY_DIR}/perf-data" CACHE PATH "Generated perf CSVs - point outside the build dir to survive clean builds")
+# committed to git - compare its git history to track performance over time
+set(DTP_PERF_REPORT_DIR "${CMAKE_SOURCE_DIR}/performance" CACHE PATH "Where perf_report writes load_perf_report.html")
+
+if(ENABLE_PERF_TESTS)
+    if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+        message(WARNING "ENABLE_PERF_TESTS with a Debug/sanitizer build: timings and memory will not be representative. Use build-profile (RelWithDebInfo).")
+    endif()
+
+    add_executable(LoadBenchmark
+            ${PROJECT_SOURCES}
+            test/perf/LoadBenchmark.cpp
+            test/perf/MemoryProbe.cpp
+            test/perf/MemoryProbe.h
+            test/perf/PerfCommon.h
+            test/helper/PreferenceHelper.cpp
+            test/helper/PreferenceHelper.h
+    )
+    target_sources(LoadBenchmark PRIVATE ${IMAGE_QRC_SRCS})
+    target_include_directories(LoadBenchmark PRIVATE ${CMAKE_SOURCE_DIR}/test)
+    target_compile_definitions(LoadBenchmark PRIVATE DTP_PERF_BUILD_TYPE="${CMAKE_BUILD_TYPE}")
+    target_link_libraries(LoadBenchmark
+            cpptrace::cpptrace
+            plugin_api
+            Qt::Core
+            Qt::Gui
+            Qt::Widgets
+            nlohmann_json::nlohmann_json)
+    if(WIN32)
+        target_link_libraries(LoadBenchmark psapi)
+    endif()
+
+    # Qt::Core only for the ColumnType header's includes - the generator itself is plain C++
+    add_executable(PerfDataGenerator
+            test/perf/PerfDataGenerator.cpp
+            test/perf/PerfCommon.h
+    )
+    target_link_libraries(PerfDataGenerator Qt::Core nlohmann_json::nlohmann_json)
+
+    add_executable(PerfReport
+            test/perf/PerfReport.cpp
+            test/perf/PerfCommon.h
+    )
+    target_link_libraries(PerfReport nlohmann_json::nlohmann_json)
+
+    set(PERF_GENERATOR_ARGS --out-dir ${DTP_PERF_DATA_DIR})
+    if(DTP_PERF_LARGE)
+        list(APPEND PERF_GENERATOR_ARGS --large)
+    endif()
+    # always runs; the generator skips files whose sidecar stamp is current, so this is cheap after
+    # the first run - an add_custom_command OUTPUT would regenerate GBs whenever the generator relinks
+    add_custom_target(perf_data
+            COMMAND $<TARGET_FILE:PerfDataGenerator> ${PERF_GENERATOR_ARGS}
+            DEPENDS PerfDataGenerator
+            COMMENT "Generating load performance data in ${DTP_PERF_DATA_DIR}"
+            VERBATIM
+    )
+
+    set(PERF_EVICT OFF)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(PERF_EVICT ON)
+    endif()
+    add_custom_target(perf_report
+            COMMAND ${CMAKE_COMMAND}
+                    -DBENCH_EXE=$<TARGET_FILE:LoadBenchmark>
+                    -DREPORT_EXE=$<TARGET_FILE:PerfReport>
+                    -DDATA_DIR=${DTP_PERF_DATA_DIR}
+                    -DREPO_DIR=${CMAKE_SOURCE_DIR}
+                    -DOUT_DIR=${CMAKE_BINARY_DIR}/perf-report
+                    -DREPORT_DIR=${DTP_PERF_REPORT_DIR}
+                    -DPURGE=${DTP_PERF_PURGE}
+                    -DEVICT=${PERF_EVICT}
+                    -DCLEANUP=${DTP_PERF_CLEANUP}
+                    -P ${CMAKE_SOURCE_DIR}/cmake/RunPerf.cmake
+            WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+            DEPENDS LoadBenchmark PerfReport perf_data
+            COMMENT "Running load performance benchmark and writing HTML report"
+            VERBATIM
+    )
+
+    # only runs with: ctest -C Perf -L perf  (CONFIGURATIONS keeps it out of a plain ctest run)
+    add_test(NAME LoadPerformance
+            COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target perf_report
+            CONFIGURATIONS Perf)
+    set_tests_properties(LoadPerformance PROPERTIES LABELS perf TIMEOUT 14400)
+endif()
+
 #if(APPLE)
 #    set_target_properties(DataTransformPro PROPERTIES
 #            MACOSX_BUNDLE TRUE

@@ -133,6 +133,66 @@ Configures and builds a separate `RelWithDebInfo` coverage build in `build-cover
 `UnitTests` under it, and opens the generated HTML report at
 `build-coverage/coverage_html/index.html`.
 
+## Running performance tests
+
+Measures how long `DataFrameLoader` takes to load very small to very large CSV files and how
+much memory the process uses afterwards, and writes a self-contained HTML report. Use the
+`RelWithDebInfo` build in `build-profile/` — the ASan-instrumented debug build distorts both
+time and memory.
+
+1. Configure once (or again if `CMakeLists.txt` changes):
+
+   ```sh
+   cmake -DENABLE_PERF_TESTS=ON -B build-profile
+   ```
+
+2. Generate the test files, run the benchmark and write the report:
+
+   ```sh
+   cmake --build build-profile --target perf_report
+   ```
+
+   The report is `performance/load_perf_report.html`, overwritten on each run. Commit it to keep
+   a record: the report's git history is the performance history, and its header names the commit
+   (and commit date) it was measured on.
+
+What gets loaded:
+
+- The real-world files `data/medium_154.csv`, `data/gene_cancer_sig_neg.csv` and `data/mmc2.csv`.
+- Generated files in `build-profile/perf-data/`: empty, header only, 1 row, 1 KB, 1 MB, 100 MB
+  and 1, 2, 5 and 10 GB with the columns of `gene_cancer_sig_neg.csv`, plus 100 MB variants with CRLF line
+  endings, 3 columns, 1,000 columns, mixed date/boolean types and heavily quoted fields.
+- The generated files are the same on every run and every platform. They are never committed,
+  and are written again when the generator changes or when they are missing. Each run writes
+  ~18 GB of large files (about a minute on a fast SSD) and, with `DTP_PERF_CLEANUP` on, deletes
+  them again once the report is written.
+
+Options (pass with `-D` when configuring):
+
+| Option | Default | Effect |
+|---|---|---|
+| `DTP_PERF_LARGE` | `ON` | Also generate and load 2, 5 and 10 GB files (needs ~18 GB free disk; adds a few minutes). Set `OFF` for a quick run up to 1 GB |
+| `DTP_PERF_CLEANUP` | `ON` | Delete generated files of 1 GB and over after the report is written, so they don't sit on disk. They are regenerated on the next run. Set `OFF` to keep them and skip the regeneration |
+| `DTP_PERF_PURGE` | `OFF` | Run `sudo -n purge` before each file so its first load is a cold-cache load (macOS; needs passwordless sudo for `purge`) |
+| `DTP_PERF_DATA_DIR` | `build-profile/perf-data` | Where generated files go — point outside the build directory to keep them across clean builds |
+| `DTP_PERF_REPORT_DIR` | `performance` | Where the HTML report is written |
+
+The run is also registered with CTest, but only runs when asked for explicitly:
+
+```sh
+cd build-profile && ctest -C Perf -L perf
+```
+
+The executables can be run on their own:
+
+```sh
+build-profile/PerfDataGenerator --out-dir <dir> [--large] [--force]
+build-profile/LoadBenchmark <file.csv> --json <out.json> [--iterations N]
+build-profile/PerfReport --results <dir of json> --out <report.html>
+```
+
+Sources are in `test/perf/`; the driver script is `cmake/RunPerf.cmake`.
+
 See `CLAUDE.md` for full development, build, and testing details.
 
 
