@@ -6,8 +6,7 @@ ai/code_review_zip.md.
 Usage:
     python3 script/cleanup/create_code_review_zip.py [--dry-run]
 
-Includes src/, test/ and ai/ (relative to the repo root),
-
+Includes src/, test/, include/, performance/ and ai/ (relative to the repo root),
 excluding build-* directories, log/, temp/, tool/, data/, design/, image/, cmake/,
 .claude/, and binary files. Also includes top-level
 CLAUDE.md, README.md, CMakeLists.txt, and script/*/run_*.sh/build_*.sh scripts.
@@ -23,7 +22,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-INCLUDE_DIRS = ["src", "test", "ai", "include"]
+INCLUDE_DIRS = ["src", "test", "ai", "include", "performance"]
 
 INCLUDE_ROOT_FILES = ["CLAUDE.md", "README.md", "CMakeLists.txt"]
 INCLUDE_ROOT_GLOBS = ["script/*/run_*.sh", "script/*/build_*.sh"]
@@ -36,7 +35,6 @@ EXCLUDE_DIR_NAMES = {
     "design",
     "image",
     "cmake",
-    ".nanocoder",
     ".claude",
 }
 

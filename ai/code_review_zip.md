@@ -25,7 +25,6 @@ Rules for creating the zip file uploaded for code review.
 - `design/`
 - `image/`
 - `cmake/`
-- `.nanocoder/`
 - `.claude/`
 - binaries (any file type)
 
