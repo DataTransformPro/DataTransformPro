@@ -152,7 +152,8 @@ time and memory.
    cmake --build build-profile --target perf_report
    ```
 
-   The report is `performance/load_perf_report.html`, overwritten on each run. Commit it to keep
+   The report is `performance/<os>_load_perf_report.html` (`osx_`, `windows_` or `linux_`),
+   overwritten on each run. Commit it to keep
    a record: the report's git history is the performance history, and its header names the commit
    (and commit date) it was measured on.
 

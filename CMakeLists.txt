@@ -705,7 +705,7 @@ endif()
 # Load performance  (do NOT use CMAKE_BUILD_TYPE=Debug — ASan distorts time and memory;
 #                    use build-profile, RelWithDebInfo — see perf_combined.md)
 # Usage: cmake -DENABLE_PERF_TESTS=ON -B build-profile && cmake --build build-profile --target perf_report
-#        -> performance/load_perf_report.html
+#        -> performance/<os>_load_perf_report.html  (<os> = osx | windows | linux)
 # ---------------------------------------------------------------------------
 option(ENABLE_PERF_TESTS "Build the load benchmark and the perf_report target" OFF)
 option(DTP_PERF_LARGE "Also generate and benchmark the 2/5/10 GB files (needs ~18 GB disk)" ON)
@@ -713,7 +713,16 @@ option(DTP_PERF_CLEANUP "Delete generated files >= 1 GB after perf_report finish
 option(DTP_PERF_PURGE "Run 'sudo -n purge' before each file so first runs are cold (macOS, passwordless sudo)" OFF)
 set(DTP_PERF_DATA_DIR "${CMAKE_BINARY_DIR}/perf-data" CACHE PATH "Generated perf CSVs - point outside the build dir to survive clean builds")
 # committed to git - compare its git history to track performance over time
-set(DTP_PERF_REPORT_DIR "${CMAKE_SOURCE_DIR}/performance" CACHE PATH "Where perf_report writes load_perf_report.html")
+set(DTP_PERF_REPORT_DIR "${CMAKE_SOURCE_DIR}/performance" CACHE PATH "Where perf_report writes <os>_load_perf_report.html")
+# one report per platform, so results from different OSes don't overwrite each other
+if(APPLE)
+    set(DTP_PERF_OS "osx")
+elseif(WIN32)
+    set(DTP_PERF_OS "windows")
+else()
+    set(DTP_PERF_OS "linux")
+endif()
+set(DTP_PERF_REPORT_NAME "${DTP_PERF_OS}_load_perf_report.html")
 
 if(ENABLE_PERF_TESTS)
     if(CMAKE_BUILD_TYPE STREQUAL "Debug" OR CMAKE_CXX_FLAGS MATCHES "-fsanitize")
@@ -781,6 +790,7 @@ if(ENABLE_PERF_TESTS)
                     -DREPO_DIR=${CMAKE_SOURCE_DIR}
                     -DOUT_DIR=${CMAKE_BINARY_DIR}/perf-report
                     -DREPORT_DIR=${DTP_PERF_REPORT_DIR}
+                    -DREPORT_NAME=${DTP_PERF_REPORT_NAME}
                     -DPURGE=${DTP_PERF_PURGE}
                     -DEVICT=${PERF_EVICT}
                     -DCLEANUP=${DTP_PERF_CLEANUP}

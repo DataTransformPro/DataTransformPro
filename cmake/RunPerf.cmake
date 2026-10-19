@@ -1,15 +1,16 @@
 # Load-performance runner invoked by the 'perf_report' cmake target.
 #
-# Required -D arguments: BENCH_EXE, REPORT_EXE, DATA_DIR, REPO_DIR, OUT_DIR, REPORT_DIR
+# Required -D arguments: BENCH_EXE, REPORT_EXE, DATA_DIR, REPO_DIR, OUT_DIR, REPORT_DIR,
+#                        REPORT_NAME (e.g. osx_load_perf_report.html - OS-prefixed by CMakeLists.txt)
 # Optional -D arguments: PURGE=ON  run 'sudo -n purge' (macOS) before each file so its first
 #                                  iteration is a cold-cache load; needs passwordless sudo for purge
 #                        EVICT=ON  pass --evict-cache to LoadBenchmark (Linux posix_fadvise)
 #                        CLEANUP=ON  delete generated files >= 1 GB once the report is written
 #
 # Runs LoadBenchmark once per file (fresh process = fresh heap), collects one JSON per file in
-# ${OUT_DIR}/results, then PerfReport turns them into ${REPORT_DIR}/load_perf_report.html.
+# ${OUT_DIR}/results, then PerfReport turns them into ${REPORT_DIR}/${REPORT_NAME}.
 
-foreach(var BENCH_EXE REPORT_EXE DATA_DIR REPO_DIR OUT_DIR REPORT_DIR)
+foreach(var BENCH_EXE REPORT_EXE DATA_DIR REPO_DIR OUT_DIR REPORT_DIR REPORT_NAME)
     if(NOT DEFINED ${var})
         message(FATAL_ERROR "RunPerf.cmake: -D${var}=... is required")
     endif()
@@ -100,14 +101,14 @@ string(TIMESTAMP END_SEC "%s" UTC)
 math(EXPR TOTAL_SEC "${END_SEC} - ${START_SEC}")
 
 execute_process(
-    COMMAND "${REPORT_EXE}" --results "${RESULTS_DIR}" --out "${REPORT_DIR}/load_perf_report.html"
+    COMMAND "${REPORT_EXE}" --results "${RESULTS_DIR}" --out "${REPORT_DIR}/${REPORT_NAME}"
             --sha "${SHA}" --commit-date "${COMMIT_DATE}" --total-sec ${TOTAL_SEC} --cache "${CACHE_NOTE}"
     RESULT_VARIABLE report_rc
 )
 if(NOT report_rc EQUAL 0)
     message(FATAL_ERROR "PerfReport failed (${report_rc})")
 endif()
-message(STATUS "Load performance report: ${REPORT_DIR}/load_perf_report.html")
+message(STATUS "Load performance report: ${REPORT_DIR}/${REPORT_NAME}")
 
 # delete generated files >= 1 GB (and their sidecars, so the generator rewrites them next run);
 # the data/ fixtures are never touched
