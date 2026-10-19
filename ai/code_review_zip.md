@@ -7,6 +7,7 @@ Rules for creating the zip file uploaded for code review.
 - `src/`
 - `test/`
 - `include/`
+- `performance/`
 - `ai/`
 - `CLAUDE.md`
 - `README.md`
