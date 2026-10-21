@@ -61,7 +61,7 @@ TEST_CASE("CategoryAlgorithm - label percentages", "[CategoryAlgorithm]") {
 
 // 1/10000 and 2/10000 both round to 0.0%, which used to let the separately-sorted percentage
 // vector reorder those labels relative to the count vector
-TEST_CASE("CategoryAlgorithm - percentages stay paired with counts when rounding ties", "[CategoryAlgorithm]") {
+TEST_CASE("CategoryAlgorithm - percentages stay paired with counts on ties", "[CategoryAlgorithm]") {
     CategoryAlgorithm algo("animals");
 
     for (int i = 0; i < 9997; i++) algo.process("dog");

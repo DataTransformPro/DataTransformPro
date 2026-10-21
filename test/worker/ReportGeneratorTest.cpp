@@ -79,7 +79,7 @@ TEST_CASE("ReportGenerator run reports oldest and newest dates", "[ReportGenerat
     REQUIRE(report->content().find("when => Date oldest: 2023-06-01T10:00:00,  newest: 2025-12-31T00:00:00,  NA: 1, ") != std::string::npos);
 }
 
-TEST_CASE("ReportGenerator run reports category labels with counts and percentages", "[ReportGenerator]") {
+TEST_CASE("ReportGenerator run reports category labels, counts and percents", "[ReportGenerator]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
     meta->setDelimiter(",");
     meta->setColumnType(0, categoryColumn);
@@ -127,7 +127,7 @@ TEST_CASE("ReportGenerator run fills the plugin file report", "[ReportGenerator]
 }
 
 #ifdef DTP_OSX
-TEST_CASE("ReportGenerator file report fills a sample report plugin document", "[ReportGenerator][SamplePlugins]") {
+TEST_CASE("ReportGenerator file report fills a sample plugin document", "[ReportGenerator][SamplePlugins]") {
     // So plugin path is resolved correctly to application's run directory
     const std::shared_ptr<QApplication> app = createTestApplicationShared();
     PluginLibrary library(samplePluginPath());

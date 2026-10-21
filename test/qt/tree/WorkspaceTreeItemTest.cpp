@@ -20,7 +20,7 @@ TEST_CASE("WorkspaceTreeItem disableDrag clears only the drag flag", "[Workspace
     REQUIRE((item.flags() & Qt::ItemIsDropEnabled) == dropFlagBefore);  // unrelated flags untouched
 }
 
-TEST_CASE("WorkspaceTreeItem setWorkspaceData/workSpaceData round trip the node id and object id", "[WorkspaceTreeItem]") {
+TEST_CASE("WorkspaceTreeItem setWorkspaceData/workSpaceData round trip ids", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTreeItem item;
@@ -31,7 +31,7 @@ TEST_CASE("WorkspaceTreeItem setWorkspaceData/workSpaceData round trip the node 
     REQUIRE(data.itemObjectId == "df-42");
 }
 
-TEST_CASE("WorkspaceTreeItem setWorkspaceReport/report round trip the report and its dataframe id", "[WorkspaceTreeItem]") {
+TEST_CASE("WorkspaceTreeItem setWorkspaceReport/report round trip", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTreeItem item;
@@ -47,7 +47,7 @@ TEST_CASE("WorkspaceTreeItem setWorkspaceReport/report round trip the report and
     REQUIRE(data.itemObjectId != "df-42");  // each report node gets its own id
 }
 
-TEST_CASE("WorkspaceTreeItem constructed with a parent item is added as its child", "[WorkspaceTreeItem]") {
+TEST_CASE("WorkspaceTreeItem with a parent item is added as its child", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTreeItem parent;
@@ -58,7 +58,7 @@ TEST_CASE("WorkspaceTreeItem constructed with a parent item is added as its chil
     REQUIRE(child->parent() == &parent);
 }
 
-TEST_CASE("WorkspaceTreeItem constructed with a tree view is added as a top-level item", "[WorkspaceTreeItem]") {
+TEST_CASE("WorkspaceTreeItem with a tree view is added as a top-level item", "[WorkspaceTreeItem]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     QTreeWidget tree;

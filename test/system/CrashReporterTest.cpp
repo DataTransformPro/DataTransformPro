@@ -10,7 +10,7 @@ TEST_CASE("CrashReporter - lastCrashEntry keeps only the most recent entry", "[C
     REQUIRE(lastCrashEntry(log) == "[2026-10-02 11:00:00] signal SIGABRT (Abort)\nframe b\n");
 }
 
-TEST_CASE("CrashReporter - lastCrashEntry without a header returns the whole log", "[CrashReporter]") {
+TEST_CASE("CrashReporter - lastCrashEntry with no header returns whole log", "[CrashReporter]") {
     const QString log = "no crash header here\n";
     REQUIRE(lastCrashEntry(log) == log);
     REQUIRE(lastCrashEntry(QString()).isEmpty());

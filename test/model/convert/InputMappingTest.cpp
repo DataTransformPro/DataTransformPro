@@ -100,7 +100,7 @@ TEST_CASE("InputMapping - equality operator", "[InputMapping]") {
     REQUIRE_FALSE(a == differentFormat);
 }
 
-TEST_CASE("InputMapping - converter builds matching concrete converter for each output type", "[InputMapping]") {
+TEST_CASE("InputMapping - builds the matching converter per output type", "[InputMapping]") {
     InputMapping toBool(0, characterColumn, booleanColumn);
     REQUIRE(std::dynamic_pointer_cast<BooleanColumnConverter>(toBool.converter()) != nullptr);
 
@@ -120,7 +120,7 @@ TEST_CASE("InputMapping - converter builds matching concrete converter for each 
     REQUIRE(std::dynamic_pointer_cast<NAColumnConverter>(toNA.converter()) != nullptr);
 }
 
-TEST_CASE("InputMapping - converter for dateColumn carries the date format through", "[InputMapping]") {
+TEST_CASE("InputMapping - dateColumn converter keeps the date format", "[InputMapping]") {
     InputMapping toDate(0, characterColumn, dateColumn, "dd-MM-yyyy");
 
     DateColumnConverterPtr converter = std::dynamic_pointer_cast<DateColumnConverter>(toDate.converter());

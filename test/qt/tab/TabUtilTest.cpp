@@ -115,7 +115,7 @@ TEST_CASE("selectTabById makes the matching tab current", "[TabUtil]") {
     REQUIRE(tabs.currentWidget() == report);
 }
 
-TEST_CASE("selectTabById leaves the current tab unchanged when no id matches", "[TabUtil]") {
+TEST_CASE("selectTabById leaves the current tab when no id matches", "[TabUtil]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     QTabWidget tabs;

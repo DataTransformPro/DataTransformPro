@@ -181,7 +181,7 @@ TEST_CASE("StatisticsThread date column - detected non-ISO format", "[Statistics
     REQUIRE(result->newestDate == date(2021, 6, 15));
 }
 
-TEST_CASE("StatisticsThread date column - preferred format resolves ambiguous dates", "[StatisticsThread]") {
+TEST_CASE("StatisticsThread date column - preferred format disambiguates", "[StatisticsThread]") {
     // 03/04/2020, 01/02/2021, NA, 05/01/2020
     SECTION("day first") {
         DataFramePtr df = loadTestCsv("dates.csv", dateFileMetadata(), dateFormatPref("dd/MM/yyyy"));

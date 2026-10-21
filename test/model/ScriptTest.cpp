@@ -70,7 +70,7 @@ TEST_CASE("Script - save then load round trips language and title", "[Script]") 
     REQUIRE(loaded->metaInformation(QTextDocument::DocumentTitle) == "orders.py");
 }
 
-TEST_CASE("Script - load without language or title defaults to None and no title", "[Script]") {
+TEST_CASE("Script - load without language or title gives None and no title", "[Script]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const nlohmann::ordered_json scriptData = {{"text", "script body"}};
 

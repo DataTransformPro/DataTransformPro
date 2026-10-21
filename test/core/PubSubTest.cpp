@@ -32,7 +32,7 @@ TEST_CASE("ensure singletons", "[PubSub]") {
     REQUIRE(ps2->subscriberCount(TEST_MSG_ID) == 2);
 }
 
-TEST_CASE("operations on a MessageId nothing has ever subscribed to do not crash", "[PubSub]") {
+TEST_CASE("operations on a never-subscribed MessageId do not crash", "[PubSub]") {
     size32 UNSEEN_MSG_ID = 9999;
     ClassSubscriber sub = ClassSubscriber();
     std::shared_ptr<PubSub> ps = PubSub::instance();

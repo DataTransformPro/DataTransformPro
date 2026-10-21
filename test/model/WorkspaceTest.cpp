@@ -313,7 +313,7 @@ TEST_CASE("Workspace addScript ignores null and duplicate scripts", "[Workspace]
     REQUIRE(wk.scriptCount() == 1);
 }
 
-TEST_CASE("Workspace deletes only the matching script on DeleteScriptMessage", "[Workspace]") {
+TEST_CASE("Workspace deletes only matching script on DeleteScriptMessage", "[Workspace]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     Workspace wk("id-script-delete", "workspace-script-delete");
     TextDocumentPtr first = std::make_shared<QTextDocument>("first");
@@ -334,7 +334,7 @@ TEST_CASE("Workspace deletes only the matching script on DeleteScriptMessage", "
     REQUIRE(wk.scriptCount() == 0);
 }
 
-TEST_CASE("Workspace deletes only the matching report on DeleteReportMessage", "[Workspace]") {
+TEST_CASE("Workspace deletes only matching report on DeleteReportMessage", "[Workspace]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     Workspace wk("id-report-delete", "workspace-report-delete");
     TextDocumentPtr first = createReport("r-1", "first");
@@ -555,7 +555,7 @@ TEST_CASE("workspace open tabs ignore an out of range current tab", "[Workspace]
     REQUIRE(wk.currentTab() == -1);
 }
 
-TEST_CASE("workspace preference overrides persist and win over later global edits", "[Workspace]") {
+TEST_CASE("workspace preference overrides persist over later global edits", "[Workspace]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const std::filesystem::path tempDir = std::filesystem::path(REPO_DIR) / "temp";
     UserPreferenceListPtr global = std::make_shared<UserPreferenceList>();

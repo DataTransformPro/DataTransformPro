@@ -86,7 +86,7 @@ TEST_CASE("ScriptController - initializeUI throws when the tree is null", "[Scri
     REQUIRE_THROWS_AS(scripts.initializeUI(nullptr, &tabs), std::invalid_argument);
 }
 
-TEST_CASE("ScriptController - initializeUI throws when the tab container is null", "[ScriptController]") {
+TEST_CASE("ScriptController - initializeUI throws on null tab container", "[ScriptController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
@@ -95,14 +95,14 @@ TEST_CASE("ScriptController - initializeUI throws when the tab container is null
     REQUIRE_THROWS_AS(scripts.initializeUI(&tree, nullptr), std::invalid_argument);
 }
 
-TEST_CASE("ScriptController - setPluginLibrary throws when the library is null", "[ScriptController]") {
+TEST_CASE("ScriptController - setPluginLibrary throws on null library", "[ScriptController]") {
     FileController files;
     ScriptController scripts(files);
 
     REQUIRE_THROWS_AS(scripts.setPluginLibrary(nullptr), std::invalid_argument);
 }
 
-TEST_CASE("ScriptController - published ScriptCreatedMessage reaches the tree and the workspace", "[ScriptController]") {
+TEST_CASE("ScriptController - ScriptCreatedMessage reaches tree, workspace", "[ScriptController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
@@ -137,7 +137,7 @@ TEST_CASE("ScriptController - showReport ignores a null script", "[ScriptControl
     REQUIRE(tabs.count() == 0);
 }
 
-TEST_CASE("ScriptController - showReport opens one fixed-width tab per script, titled by the document", "[ScriptController]") {
+TEST_CASE("ScriptController - showReport opens a fixed-width tab per script", "[ScriptController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
@@ -172,7 +172,7 @@ TEST_CASE("ScriptController - showReport opens one fixed-width tab per script, t
 }
 
 #ifdef DTP_OSX
-TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested handles known and unknown dataframes", "[ScriptController][SamplePlugins]") {
+TEST_CASE_METHOD(ScriptFixture, "ScriptController - generateScriptRequested known and unknown ids", "[ScriptController][SamplePlugins]") {
     // choosing a plugin publishes ScriptCreatedMessage, which the tree and workspace (subscribers) pick up
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
@@ -207,7 +207,7 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - Python script request keeps 
     REQUIRE(scriptLanguage(scriptNode->document()) == api::ScriptLanguage::Python);
 }
 
-TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling the plugin dialog publishes no script", "[ScriptController][SamplePlugins]") {
+TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling plugin dialog publishes no script", "[ScriptController][SamplePlugins]") {
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R));
@@ -216,7 +216,7 @@ TEST_CASE_METHOD(ScriptFixture, "ScriptController - cancelling the plugin dialog
     REQUIRE(files.workspace()->scriptCount() == 0);
 }
 
-TEST_CASE_METHOD(ScriptFixture, "ScriptController - two scripts for one dataframe are separate documents", "[ScriptController][SamplePlugins]") {
+TEST_CASE_METHOD(ScriptFixture, "ScriptController - two scripts per dataframe are separate docs", "[ScriptController][SamplePlugins]") {
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
     emit tree.generateScriptRequested(df->id(), api::ScriptLanguage::R);

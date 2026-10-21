@@ -13,7 +13,7 @@
 
 using namespace dtp;
 
-TEST_CASE("ColumnStatisticsCalculator - multi-pass median of large 64-bit integers", "[ColumnStatisticsCalculator]") {
+TEST_CASE("ColumnStatisticsCalculator - multi-pass median of large int64s", "[ColumnStatisticsCalculator]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     // more rows than MedianAlgorithm::BUFFER_LIMIT so the median needs extra passes, with every

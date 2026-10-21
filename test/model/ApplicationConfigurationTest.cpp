@@ -26,7 +26,7 @@ TEST_CASE("basic application config", "[ApplicationConfiguration]") {
     REQUIRE("w100" == conf.currentWorkspace());
 }
 
-TEST_CASE("default-constructed config has default preferences but no theme yet", "[ApplicationConfiguration]") {
+TEST_CASE("default-constructed config has default preferences, no theme", "[ApplicationConfiguration]") {
     ApplicationConfiguration conf;
 
     REQUIRE(conf.globalPreferences() != nullptr);
@@ -59,7 +59,7 @@ TEST_CASE("load generates default configuration when file missing", "[Applicatio
     REQUIRE(conf->theme(DEFAULT_THEME_ID)->id() == DEFAULT_THEME_ID);
 }
 
-TEST_CASE("save and load round trip persists workspace and recent workspaces", "[ApplicationConfiguration]") {
+TEST_CASE("save/load round trip persists workspace and recent workspaces", "[ApplicationConfiguration]") {
     const std::filesystem::path confPath = std::filesystem::path("temp") / "app_config_roundtrip.conf";
     const std::filesystem::path prefPath = std::filesystem::path("temp") / PREFERENCE_FILE;
     std::filesystem::remove(confPath);
@@ -147,7 +147,7 @@ TEST_CASE("load keeps valid sections when another section is malformed", "[Appli
     }
 }
 
-TEST_CASE("remapWorkspaces replaces current and recent workspaces and drops duplicates", "[ApplicationConfiguration]") {
+TEST_CASE("remapWorkspaces replaces current and recent, drops duplicates", "[ApplicationConfiguration]") {
     ApplicationConfiguration conf;
     conf.addRecentWorkspace("first");
     conf.addRecentWorkspace("w2");

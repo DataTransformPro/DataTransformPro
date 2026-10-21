@@ -23,7 +23,7 @@ TEST_CASE("defaultTheme - populates colour fields", "[DefaultTheme]") {
     REQUIRE(theme->color(PREF_FIELD_COLOUR_DATE) == QColor("#a380d1"));
 }
 
-TEST_CASE("defaultPreferences - theme preference holds the dark theme id, not its name", "[DefaultTheme]") {
+TEST_CASE("defaultPreferences - theme pref holds dark theme id, not name", "[DefaultTheme]") {
     const UserPreferencePtr theme = defaultPreferences()->preference(PREF_CAT_DISPLAY, PREF_FIELD_THEME);
 
     REQUIRE(theme != nullptr);

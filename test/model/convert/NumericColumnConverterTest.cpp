@@ -119,7 +119,7 @@ TEST_CASE("convert numeric - negative integers are valid in both overloads", "[I
 
 // std::from_chars only accepts a leading '-', not '+'; std::stol accepts both. The string
 // overload explicitly rejects a leading '+' to keep both overloads consistent.
-TEST_CASE("convert numeric - leading plus sign is malformed in both overloads", "[IntegerColumnConverter]") {
+TEST_CASE("convert numeric - leading plus sign malformed in both overloads", "[IntegerColumnConverter]") {
     IntegerColumnConverter converter("col1", 0);
 
     ConvertValue<std::int64_t> intFromChars = converter.transformCell("+123", 4);
@@ -139,7 +139,7 @@ TEST_CASE("convert numeric - sign with no digits is malformed", "[IntegerColumnC
     REQUIRE(intFromString.isNA == true);
 }
 
-TEST_CASE("convert numeric - trailing whitespace is malformed, not truncated", "[IntegerColumnConverter]") {
+TEST_CASE("convert numeric - trailing whitespace malformed, not truncated", "[IntegerColumnConverter]") {
     IntegerColumnConverter converter("col1", 0);
 
     ConvertValue<std::int64_t> intFromChars = converter.transformCell("123 ", 4);
@@ -242,7 +242,7 @@ TEST_CASE("save and restore - Real Converter", "[RealColumnConverter]") {
     REQUIRE(converter1.columnName() == converter2->columnName());
 }
 
-TEST_CASE("Real - leading plus sign is valid in both overloads, a second sign is not", "[RealColumnConverter]") {
+TEST_CASE("Real - leading plus valid in both overloads, second sign is not", "[RealColumnConverter]") {
     RealColumnConverter converter("col1", 0);
 
     for (const std::string s : {"+1.5", "+0.25", "+3"}) {
