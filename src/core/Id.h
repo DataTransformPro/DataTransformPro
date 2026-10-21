@@ -9,9 +9,9 @@ namespace dtp {
 
 typedef std::string Id;
 
-inline constexpr Id BAD_ID = "BAD_ID";
+inline const Id BAD_ID = "BAD_ID";
 
-inline constexpr Id NO_ID = "_";
+inline const Id NO_ID = "_";
 
 // Random "<prefix>-<32-bit number>" id (or just the number if prefix is empty). Not
 // guaranteed unique - collisions are unlikely but possible across ~4 billion values.

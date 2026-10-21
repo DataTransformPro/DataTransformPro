@@ -10,7 +10,7 @@ namespace dtp {
 
 bool doubleIsInteger(double value);
 
-bool doubleIsLong(double value);
+bool doubleIsInt64(double value);
 
 }  // namespace dtp
 

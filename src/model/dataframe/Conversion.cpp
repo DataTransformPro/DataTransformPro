@@ -3,6 +3,8 @@
 #include <cmath>
 #include <limits>
 
+#include "core/Global.h"
+
 namespace dtp {
 
 /**
@@ -23,14 +25,14 @@ bool doubleIsInteger(double value) {
 /**
  *
  * @param value floating-point value to test
- * @return false if value is not representable as a long type (including NaN/inf)
- * @note the range is checked before casting: static_cast<long> from a floating-point value that does
- *       not fit in long is undefined behaviour per the C++ standard
+ * @return false if value is not representable as an int64 (including NaN/inf)
+ * @note the range is checked before casting: static_cast<int64> from a floating-point value that does
+ *       not fit in int64 is undefined behaviour per the C++ standard
  */
-bool doubleIsLong(double value) {
+bool doubleIsInt64(double value) {
     if (!std::isfinite(value)) return false;
-    if (value < static_cast<double>(std::numeric_limits<long>::min()) || value >= -static_cast<double>(std::numeric_limits<long>::min())) return false;
-    const long i = static_cast<long>(value);
+    if (value < static_cast<double>(std::numeric_limits<int64>::min()) || value >= -static_cast<double>(std::numeric_limits<int64>::min())) return false;
+    const int64 i = static_cast<int64>(value);
     const double reverse = i;
     return reverse == value;
 }

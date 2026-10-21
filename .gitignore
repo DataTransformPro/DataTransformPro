@@ -4,17 +4,14 @@ build-coverage/
 build/
 build-profile/
 build-debug-noasan/
+cmake-build-debug/
+build-msvc/
 .idea/
 log/
 *dSYM*
 temp/
 .claude/
-BAD_INCLUDE_GUARDS.txt
 plugins/*
 test/samplePlugins/*.dylib
 valgrind_report.txt
 *.collapsed
-
-
-#AI tools
-.nanocoder/

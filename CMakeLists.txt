@@ -1,10 +1,50 @@
 cmake_minimum_required(VERSION 4.2)
+
+# MSVC headers and libraries for builds outside a vcvars environment (e.g. Git Bash);
+# skipped when vcvars has already set INCLUDE/LIB. Must come before project() so
+# the compiler checks see them
+if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{VCToolsInstallDir})
+    set(MSVC_TOOLS_DIR "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231")
+    set(WINSDK_DIR "C:/Program Files (x86)/Windows Kits/10")
+    set(WINSDK_VERSION "10.0.26100.0")
+
+    # pin MSVC so IDEs (e.g. CLion) do not pick their bundled MinGW, which cannot link
+    # against the msvc2022_64 Qt kit
+    set(CMAKE_C_COMPILER "${MSVC_TOOLS_DIR}/bin/Hostx64/x64/cl.exe" CACHE FILEPATH "")
+    set(CMAKE_CXX_COMPILER "${MSVC_TOOLS_DIR}/bin/Hostx64/x64/cl.exe" CACHE FILEPATH "")
+
+    set(CMAKE_RC_COMPILER "${WINSDK_DIR}/bin/${WINSDK_VERSION}/x64/rc.exe" CACHE FILEPATH "")
+    set(CMAKE_MT "${WINSDK_DIR}/bin/${WINSDK_VERSION}/x64/mt.exe" CACHE FILEPATH "")
+
+    set(MSVC_INCLUDE_DIRS
+            "${MSVC_TOOLS_DIR}/include"
+            "${WINSDK_DIR}/Include/${WINSDK_VERSION}/ucrt"
+            "${WINSDK_DIR}/Include/${WINSDK_VERSION}/um"
+            "${WINSDK_DIR}/Include/${WINSDK_VERSION}/shared"
+            "${WINSDK_DIR}/Include/${WINSDK_VERSION}/winrt"
+            "${WINSDK_DIR}/Include/${WINSDK_VERSION}/cppwinrt")
+    set(MSVC_LIB_DIRS
+            "${MSVC_TOOLS_DIR}/lib/x64"
+            "${WINSDK_DIR}/Lib/${WINSDK_VERSION}/ucrt/x64"
+            "${WINSDK_DIR}/Lib/${WINSDK_VERSION}/um/x64")
+
+    foreach(lang C CXX RC)
+        set(CMAKE_${lang}_STANDARD_INCLUDE_DIRECTORIES ${MSVC_INCLUDE_DIRS})
+        set(CMAKE_${lang}_STANDARD_LINK_DIRECTORIES ${MSVC_LIB_DIRS})
+        list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES
+                CMAKE_${lang}_STANDARD_INCLUDE_DIRECTORIES
+                CMAKE_${lang}_STANDARD_LINK_DIRECTORIES)
+    endforeach()
+endif()
+
 project(DataTransformPro)
 
 if(APPLE)
     add_definitions(-DDTP_OSX=true)
 elseif(WIN32)
-    add_definitions(-DDTP_WINDOWS=true)
+    # NOMINMAX: <windows.h> (main.cpp, CrashReporter.cpp, perf) otherwise defines min/max
+    # macros that break std::min/std::max and std::numeric_limits<T>::max()
+    add_definitions(-DDTP_WINDOWS=true -DNOMINMAX)
 elseif(UNIX)
     add_definitions(-DDTP_LINUX=true)
 endif()
@@ -14,22 +54,41 @@ endif()
 add_definitions(-DREPO_DIR="${CMAKE_SOURCE_DIR}")
 
 set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)   # fail at configure time if not C++20
+set(CMAKE_CXX_EXTENSIONS OFF)         # plain /std:c++20, not compiler-specific extensions
 
 # sets for some optimization but keeps debugging info with -g
 #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g -O2")
 
-#sets flags for high optimization (-O3) and defines NDEBUG (which often disables asserts and debug-specific code).
-SET(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG" CACHE STRING "C++ compiler flags for Release build" FORCE)
+if(MSVC)
+    # /utf-8: fmt (bundled with spdlog) static_asserts on it under MSVC.
+    # /bigobj: Catch2 test TUs and nlohmann_json exceed the default COFF section limit.
+    # /Zc:__cplusplus and /permissive- come from the Qt6 targets.
+    add_compile_options(/utf-8 /bigobj)
+    SET(CMAKE_CXX_FLAGS_RELEASE "/O2 /DNDEBUG" CACHE STRING "C++ compiler flags for Release build" FORCE)
 
-# -fsanitize=thread for threading, but mutually exclusive with address
-# ASan is also incompatible with valgrind (the ASan runtime must load first; valgrind's
-# own instrumentation changes library load order, so the process aborts before main()).
-# Configure with -DENABLE_ASAN=OFF for a plain debug build to run under valgrind, e.g.:
-#   cmake -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -B build-debug-noasan
-option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" ON)
-set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -ferror-limit=80 -fno-omit-frame-pointer -g -O0")
-if(ENABLE_ASAN)
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address")
+    # off by default on MSVC: the instrumented exe needs clang_rt.asan_dynamic-x86_64.dll
+    # (MSVC bin dir) on PATH to start
+    option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" OFF)
+    if(ENABLE_ASAN)
+        # /fsanitize=address is incompatible with the default /RTC1 runtime checks
+        string(REPLACE "/RTC1" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+        set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /fsanitize=address")
+    endif()
+else()
+    #sets flags for high optimization (-O3) and defines NDEBUG (which often disables asserts and debug-specific code).
+    SET(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG" CACHE STRING "C++ compiler flags for Release build" FORCE)
+
+    # -fsanitize=thread for threading, but mutually exclusive with address
+    # ASan is also incompatible with valgrind (the ASan runtime must load first; valgrind's
+    # own instrumentation changes library load order, so the process aborts before main()).
+    # Configure with -DENABLE_ASAN=OFF for a plain debug build to run under valgrind, e.g.:
+    #   cmake -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -B build-debug-noasan
+    option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" ON)
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -ferror-limit=80 -fno-omit-frame-pointer -g -O0")
+    if(ENABLE_ASAN)
+        set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address")
+    endif()
 endif()
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -40,6 +99,14 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS ${CMAKE_CURRENT_SOURCE_DIR}/src/qt ${CMAKE_CURREN
 
 include(FetchContent)
 
+# Windows 11 (reports as 10.0, build >= 22000): Qt isn't on a system prefix, so point CMake
+# at the installer's location (the msvc2022_64 kit, matching the pinned MSVC compiler above).
+# Override with -DDTP_QT_PREFIX=... (or set CMAKE_PREFIX_PATH / Qt6_DIR directly).
+if(WIN32 AND CMAKE_HOST_SYSTEM_VERSION VERSION_GREATER_EQUAL "10.0.22000")
+    set(DTP_QT_PREFIX "C:/Qt612b/6.12.0/msvc2022_64" CACHE PATH "Qt6 install prefix on Windows")
+    list(APPEND CMAKE_PREFIX_PATH "${DTP_QT_PREFIX}")
+endif()
+
 find_package(Qt6 6.11...<6.13 COMPONENTS
         Core
         Gui
@@ -47,7 +114,39 @@ find_package(Qt6 6.11...<6.13 COMPONENTS
         Test
         REQUIRED)
 
-find_package(nlohmann_json 3.11.3 REQUIRED)
+# Windows has no system nlohmann_json, so fetch it; the release tarball avoids cloning the full repo.
+if(WIN32)
+    FetchContent_Declare(
+            nlohmann_json
+            URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    )
+    FetchContent_MakeAvailable(nlohmann_json)
+else()
+    find_package(nlohmann_json 3.11.3 REQUIRED)
+endif()
+
+# spdlog is used header-only from the system include path (Homebrew on macOS). Windows has no
+# such path, so fetch it and expose its headers the same way; EXCLUDE_FROM_ALL skips building
+# the compiled library target.
+if(WIN32)
+    FetchContent_Declare(
+            spdlog
+            URL https://github.com/gabime/spdlog/archive/refs/tags/v1.15.3.tar.gz
+            EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(spdlog)
+    include_directories(${spdlog_SOURCE_DIR}/include)
+endif()
+
+# Boost.CRC (math/Hash.cpp) is used header-only from the system include path (Homebrew on
+# macOS). On Windows it comes from vcpkg (vcpkg install boost-crc:x64-windows); link_libraries
+# adds its include dir to every target defined below.
+if(WIN32)
+    set(DTP_VCPKG_PREFIX "C:/Users/smerz/tool/vcpkg/installed/x64-windows" CACHE PATH "vcpkg installed tree on Windows")
+    list(APPEND CMAKE_PREFIX_PATH "${DTP_VCPKG_PREFIX}")
+    find_package(boost_crc REQUIRED CONFIG)
+    link_libraries(Boost::crc)
+endif()
 
 FetchContent_Declare(
         cpptrace
@@ -337,8 +436,16 @@ add_executable(PreferenceFileGenerator
         tool/CreateDefaultConfigFiles.cpp
 )
 
+# Windows can't execute the .sh directly, so run it through Git's bash (not WSL's
+# System32\bash.exe, which sees a different filesystem)
+set(CHECK_INCLUDE_GUARD_COMMAND ${CMAKE_SOURCE_DIR}/script/cleanup/check_include_guard.sh)
+if(CMAKE_HOST_WIN32)
+    find_program(GIT_BASH bash PATHS "C:/Program Files/Git/bin" NO_DEFAULT_PATH REQUIRED)
+    list(PREPEND CHECK_INCLUDE_GUARD_COMMAND ${GIT_BASH})
+endif()
+
 add_custom_target(check_include_guards
-        COMMAND ${CMAKE_SOURCE_DIR}/script/cleanup/check_include_guard.sh
+        COMMAND ${CHECK_INCLUDE_GUARD_COMMAND}
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Checking that all C++ headers under src/ use DTP_ prefixed include guards"
         VERBATIM
@@ -667,6 +774,9 @@ foreach(plugin_consumer IN ITEMS DataTransformPro UnitTests)
     )
     add_dependencies(${plugin_consumer} ${plugin_consumer}_copy_plugins)
 endforeach()
+# both executables live in the same build dir, so the copies share a destination; serialize
+# them, since parallel copies onto the same files fail on Windows (sharing violation)
+add_dependencies(UnitTests_copy_plugins DataTransformPro_copy_plugins)
 
 # ---------------------------------------------------------------------------
 # Code coverage  (do NOT use CMAKE_BUILD_TYPE=Debug — inherits -fsanitize=address

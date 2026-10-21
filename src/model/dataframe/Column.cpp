@@ -77,7 +77,7 @@ ColumnType determineColumnType(std::string_view value, DateParser& dateParser) {
     if (value.empty() || strutil::equalsIgnoreCase(value, "NA")) return NAColumn;
     if (looksBoolean(value)) return booleanColumn;
     if (strutil::parseNumber<int>(value)) return integerColumn;
-    // TODO long
+    // TODO int64
     if (strutil::parseNumber<double>(value)) return realColumn;
 
     if (dateParser.parse(value)) {

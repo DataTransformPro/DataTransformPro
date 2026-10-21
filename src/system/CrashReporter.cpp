@@ -57,8 +57,8 @@ static quint64 totalPhysicalMemoryBytes() {
     size_t len = sizeof(memSize);
     return sysctlbyname("hw.memsize", &memSize, &len, nullptr, 0) == 0 ? static_cast<quint64>(memSize) : 0;
 #elif defined(DTP_LINUX)
-    long pages = sysconf(_SC_PHYS_PAGES);
-    long pageSize = sysconf(_SC_PAGE_SIZE);
+    const int64 pages = sysconf(_SC_PHYS_PAGES);
+    const int64 pageSize = sysconf(_SC_PAGE_SIZE);
     return (pages > 0 && pageSize > 0) ? static_cast<quint64>(pages) * static_cast<quint64>(pageSize) : 0;
 #elif defined(DTP_WINDOWS)
     MEMORYSTATUSEX status;

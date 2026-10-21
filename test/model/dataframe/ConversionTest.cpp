@@ -3,6 +3,7 @@
 #include <cmath>
 #include <limits>
 
+#include "core/Global.h"
 #include "model/dataframe/Conversion.h"
 
 using namespace dtp;
@@ -22,25 +23,25 @@ TEST_CASE("doubleIsInteger - marginal", "[Convert]") {
     REQUIRE(false == result);
 }
 
-TEST_CASE("doubleIsLong - yes", "[Convert]") {
-    bool result = doubleIsLong(123.0000);
+TEST_CASE("doubleIsInt64 - yes", "[Convert]") {
+    bool result = doubleIsInt64(123.0000);
     REQUIRE(true == result);
 }
 
-TEST_CASE("doubleIsLong - no", "[Convert]") {
-    bool result = doubleIsLong(123.1);
+TEST_CASE("doubleIsInt64 - no", "[Convert]") {
+    bool result = doubleIsInt64(123.1);
     REQUIRE(false == result);
 }
 
-TEST_CASE("doubleIsLong - marginal", "[Convert]") {
-    bool result = doubleIsLong(123.00000001);
+TEST_CASE("doubleIsInt64 - marginal", "[Convert]") {
+    bool result = doubleIsInt64(123.00000001);
     REQUIRE(false == result);
 }
 
-TEST_CASE("doubleIsInteger/doubleIsLong - non-finite", "[Convert]") {
+TEST_CASE("doubleIsInteger/doubleIsInt64 - non-finite", "[Convert]") {
     for (const double value : {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()}) {
         REQUIRE_FALSE(doubleIsInteger(value));
-        REQUIRE_FALSE(doubleIsLong(value));
+        REQUIRE_FALSE(doubleIsInt64(value));
     }
 }
 
@@ -54,14 +55,14 @@ TEST_CASE("doubleIsInteger - int range bounds", "[Convert]") {
     REQUIRE_FALSE(doubleIsInteger(intMin - 1.0));
 }
 
-TEST_CASE("doubleIsLong - long range bounds", "[Convert]") {
-    // -min is the exclusive upper limit (9223372036854775808.0 for 64-bit long); max itself
-    // isn't representable as a double when long is 64-bit
-    const double limit = -static_cast<double>(std::numeric_limits<long>::min());
-    const double longMin = std::numeric_limits<long>::min();
+TEST_CASE("doubleIsInt64 - int64 range bounds", "[Convert]") {
+    // -min is the exclusive upper limit (9223372036854775808.0); max itself isn't representable
+    // as a double
+    const double limit = -static_cast<double>(std::numeric_limits<int64>::min());
+    const double int64Min = std::numeric_limits<int64>::min();
 
-    REQUIRE_FALSE(doubleIsLong(limit));
-    REQUIRE(doubleIsLong(std::nextafter(limit, 0.0)));
-    REQUIRE(doubleIsLong(longMin));
-    REQUIRE_FALSE(doubleIsLong(std::nextafter(longMin, -std::numeric_limits<double>::infinity())));
+    REQUIRE_FALSE(doubleIsInt64(limit));
+    REQUIRE(doubleIsInt64(std::nextafter(limit, 0.0)));
+    REQUIRE(doubleIsInt64(int64Min));
+    REQUIRE_FALSE(doubleIsInt64(std::nextafter(int64Min, -std::numeric_limits<double>::infinity())));
 }

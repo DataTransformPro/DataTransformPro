@@ -159,7 +159,7 @@ void DataTransformPro::loadWorkspace() {
             const std::filesystem::path path(fileName.toStdString());
             // keep unsaved changes; loadWorkspace() only replaces the current workspace once the new one loaded
             _fileController.saveWorkspace();
-            _fileController.loadWorkspace(path, path.stem());
+            _fileController.loadWorkspace(path, path.stem().string());
             restoreTabs();
             // by id, not path.stem(): a file opened from elsewhere may not be named by id, but is saved as <id>.wk
             _config->setCurrentWorkspace(_fileController.workspace()->id());
