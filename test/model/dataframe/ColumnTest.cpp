@@ -24,14 +24,14 @@ TEST_CASE("columnTypeToQString matches columnTypeToString", "[Column]") {
     REQUIRE(columnTypeToQString(NAColumn) == QString("No Data"));
 }
 
-TEST_CASE("QStringToColumnType round-trips every label produced by columnTypeToString", "[Column]") {
+TEST_CASE("QStringToColumnType round-trips every columnTypeToString label", "[Column]") {
     const ColumnType types[] = {booleanColumn, integerColumn, realColumn, numericColumn, categoryColumn, characterColumn, dateColumn, mixedColumn, NAColumn};
     for (ColumnType type : types) {
         REQUIRE(QStringToColumnType(columnTypeToQString(type)) == type);
     }
 }
 
-TEST_CASE("QStringToColumnType returns unknownColumn for an unrecognized label", "[Column]") {
+TEST_CASE("QStringToColumnType returns unknownColumn for unknown label", "[Column]") {
     REQUIRE(QStringToColumnType(QString("not-a-real-label")) == unknownColumn);
     REQUIRE(QStringToColumnType(QString("")) == unknownColumn);
 }

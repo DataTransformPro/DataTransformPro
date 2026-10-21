@@ -125,7 +125,7 @@ TEST_CASE("DataframeStatsCache string column - cache miss then cache hit", "[Dat
     REQUIRE(subscriber.stringCount == 2);
 }
 
-TEST_CASE("DataframeStatsCache destructor stops in-flight worker threads safely", "[DataframeStatsCache]") {
+TEST_CASE("DataframeStatsCache destructor safely stops in-flight workers", "[DataframeStatsCache]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFramePtr df = loadSmallCsv();
 

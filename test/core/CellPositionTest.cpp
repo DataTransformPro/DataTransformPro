@@ -127,7 +127,7 @@ TEST_CASE("CellPosition - set updates x, y and hash", "[CellPosition]") {
     REQUIRE(c.hash() == CellPosition::generateHash(5, 6));
 }
 
-TEST_CASE("CellPosition - set with unchanged coordinates leaves hash unchanged", "[CellPosition]") {
+TEST_CASE("CellPosition - set with same coordinates leaves hash unchanged", "[CellPosition]") {
     CellPosition c(3, 4);
     const size64 expectedHash = c.hash();
 

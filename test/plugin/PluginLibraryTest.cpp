@@ -149,7 +149,7 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
     }
 }
 
-TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns the first plugin implementing an interface", "[PluginLibrary][SamplePlugins]") {
+TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns first plugin implementing interface", "[PluginLibrary][SamplePlugins]") {
     PluginLibrary library(samplePluginPath());
     REQUIRE(library.load());
 
@@ -168,7 +168,7 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns the first plugin imple
     REQUIRE(widget->pluginName() == "Sample Widget");
 }
 
-TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns plugins implementing an interface", "[PluginLibrary][SamplePlugins]") {
+TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns all implementing plugins", "[PluginLibrary][SamplePlugins]") {
     PluginLibrary library(samplePluginPath());
     REQUIRE(library.load());
 

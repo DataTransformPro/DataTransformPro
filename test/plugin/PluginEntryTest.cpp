@@ -50,7 +50,7 @@ TEST_CASE("PluginEntry equality - differing description are not equal", "[Plugin
     REQUIRE_FALSE(a == b);
 }
 
-TEST_CASE("PluginEntry equality - differing implementedInterfaces are not equal", "[PluginEntry]") {
+TEST_CASE("PluginEntry equality - differing implementedInterfaces not equal", "[PluginEntry]") {
     PluginEntry a = makeEntry();
     PluginEntry b = makeEntry();
     b.implementedInterfaces = QStringList{"com.dtp.Widget"};

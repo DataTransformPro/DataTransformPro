@@ -79,6 +79,9 @@ correct, not just declared:
 - Plugins → run `UnitTests [PluginLibrary]` (`[SamplePlugins]` for just the dummy-plugin cases).
 - Don't mark work complete unless relevant tests compile.
 - ignore regression tests in `test/regression` folder. These will be updated later.
+- Keep Catch2 test-case names (`TEST_CASE` first arg, `TEST_CASE_METHOD` second) ≤ 64 chars — longer
+  names make `UnitTests` fail under CLion's Catch runner while `./UnitTests`/`ctest` still pass.
+  Shorten by rewording, not truncating.
 
 ## Build
 

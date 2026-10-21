@@ -42,7 +42,7 @@ TEST_CASE("randomSize32 with max 0 always returns 0", "[Rand]") {
 // Regression test: randomSize32()'s distribution bound is reset via param() on every call
 // (see Rand.cpp) - it must not silently keep using whatever max was passed on this thread's
 // first-ever call and ignore max on every later call.
-TEST_CASE("randomSize32 respects a new max on every call, not just the first", "[Rand]") {
+TEST_CASE("randomSize32 respects a new max on every call, not just first", "[Rand]") {
     for (int i = 0; i < 200; i++) {
         REQUIRE(randomSize32(3) <= 3);
     }
@@ -78,7 +78,7 @@ TEST_CASE("randomSize64 with max 0 always returns 0", "[Rand]") {
 // Regression test: randomSize64()'s distribution bound is reset via param() on every call
 // (see Rand.cpp) - it must not silently keep using whatever max was passed on this thread's
 // first-ever call and ignore max on every later call.
-TEST_CASE("randomSize64 respects a new max on every call, not just the first", "[Rand]") {
+TEST_CASE("randomSize64 respects a new max on every call, not just first", "[Rand]") {
     for (int i = 0; i < 200; i++) {
         REQUIRE(randomSize64(3) <= 3);
     }
@@ -109,7 +109,7 @@ TEST_CASE("seedRandom makes randomSize64 reproducible on the same thread", "[Ran
     REQUIRE(first == second);
 }
 
-TEST_CASE("seedRandom makes randomProbability reproducible on the same thread", "[Rand]") {
+TEST_CASE("seedRandom makes randomProbability reproducible on one thread", "[Rand]") {
     seedRandom(42);
     std::vector<double> first;
     for (int i = 0; i < 20; i++) first.push_back(randomProbability());

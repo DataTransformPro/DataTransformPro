@@ -75,7 +75,7 @@ TEST_CASE("DataFrameLoader setCompleted marks the loader complete directly", "[D
     REQUIRE(dfl.hasCompleted() == true);
 }
 
-TEST_CASE("DataFrameLoader loadFailed is true when the underlying load throws", "[DataFrameLoader]") {
+TEST_CASE("DataFrameLoader loadFailed is true when the load throws", "[DataFrameLoader]") {
     DataFrameLoader dfl = makeSmallLoader(std::filesystem::path(REPO_DIR) / "data" / "does_not_exist.csv");
     dfl.spawn(NO_ID);
 
@@ -84,7 +84,7 @@ TEST_CASE("DataFrameLoader loadFailed is true when the underlying load throws", 
     REQUIRE(dfl.loadFailed() == true);
 }
 
-TEST_CASE("DataFrameLoader dataFrameThreadFinished marks complete and publishes DataFrameLoadedMessage", "[DataFrameLoader]") {
+TEST_CASE("DataFrameLoader dataFrameThreadFinished completes and publishes", "[DataFrameLoader]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
     InputConversionPtr input = std::make_shared<InputConversion>();
     DataFrameMetadataPtr meta = smallFileMetadata();

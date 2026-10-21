@@ -57,7 +57,7 @@ TEST_CASE("TransparentStringHash - matches std::hash<std::string_view>", "[Categ
     REQUIRE(hasher(s) == std::hash<std::string_view>{}(std::string_view(s)));
 }
 
-TEST_CASE("Category - _labelMap lookup via string_view avoids building a std::string", "[Category]") {
+TEST_CASE("Category - _labelMap string_view lookup avoids a std::string", "[Category]") {
     Category animal("animal");
 
     animal.addLabel("dog");
@@ -84,7 +84,7 @@ TEST_CASE("Category - _labelMap lookup via string_view avoids building a std::st
     REQUIRE(animal.size() == 2);
 }
 
-TEST_CASE("Category - label lookup distinguishes labels differing only past the view length", "[Category]") {
+TEST_CASE("Category - lookup tells apart labels differing past the view", "[Category]") {
     Category animal("animal");
 
     animal.addLabel("dog");

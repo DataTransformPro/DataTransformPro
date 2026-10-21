@@ -43,7 +43,7 @@ TEST_CASE("serializeFieldStd quotes a field containing a carriage return", "[Mem
     REQUIRE(value == "\"a\rb\"");
 }
 
-TEST_CASE("serializeFieldStd escapes a field whose data starts and ends with a quote", "[MemoryMap][csv-quoting]") {
+TEST_CASE("serializeFieldStd escapes a field wrapped in quotes", "[MemoryMap][csv-quoting]") {
     // The literal 7-character data value: "hello" (quotes are part of the data itself).
     std::string value = "\"hello\"";
     serializeFieldStd(value);
@@ -51,7 +51,7 @@ TEST_CASE("serializeFieldStd escapes a field whose data starts and ends with a q
     REQUIRE(value == "\"\"\"hello\"\"\"");
 }
 
-TEST_CASE("serializeFieldStd escapes a field that is a single quote character", "[MemoryMap][csv-quoting]") {
+TEST_CASE("serializeFieldStd escapes a field that is a single quote", "[MemoryMap][csv-quoting]") {
     std::string value = "\"";
     serializeFieldStd(value);
     REQUIRE(value == "\"\"\"\"");

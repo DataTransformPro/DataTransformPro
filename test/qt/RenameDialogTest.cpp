@@ -5,7 +5,7 @@
 
 using namespace dtp;
 
-TEST_CASE("RenameDialog starts with the current name and cannot be accepted unchanged", "[RenameDialog]") {
+TEST_CASE("RenameDialog starts with the current name, rejects it unchanged", "[RenameDialog]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     RenameDialog dialog("Rename", "orders");
 
@@ -14,7 +14,7 @@ TEST_CASE("RenameDialog starts with the current name and cannot be accepted unch
     REQUIRE_FALSE(dialog.canAccept());
 }
 
-TEST_CASE("RenameDialog accepts only a non-empty name different from the current one", "[RenameDialog]") {
+TEST_CASE("RenameDialog accepts only a non-empty, changed name", "[RenameDialog]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     RenameDialog dialog("Rename", "orders");
 

@@ -17,7 +17,7 @@ TEST_CASE("StringColumnConverter - transformCell from char* and length", "[Strin
     REQUIRE(result.data == "hello");
 }
 
-TEST_CASE("StringColumnConverter - transformCell from char* honours the given length", "[StringColumnConverter]") {
+TEST_CASE("StringColumnConverter - transformCell(char*) honours the length", "[StringColumnConverter]") {
     StringColumnConverter converter("col1", 0);
 
     ConvertValue<std::string> result = converter.transformCell("hello world", 5);

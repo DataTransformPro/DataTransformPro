@@ -20,7 +20,7 @@ TEST_CASE("DataFrameDeletedMessage - stores dataframe id and sets type id", "[Da
     REQUIRE(msg.id() == DataFrameDeletedMessage::typeID);
 }
 
-TEST_CASE("DataFramePrepareDeleteMessage - stores dataframe id and sets type id", "[DataFrameMessage]") {
+TEST_CASE("DataFramePrepareDeleteMessage - stores dataframe id and type id", "[DataFrameMessage]") {
     DataFramePrepareDeleteMessage msg(std::string("df1"));
 
     REQUIRE(msg.dataFrame() == "df1");
