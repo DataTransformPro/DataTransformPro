@@ -2,7 +2,7 @@
 #define FULLAPPLICATIONTEST_H
 #include "../../../src/app/DataTransformPro.h"
 
-// test which creates it own full Application  - DataTransformPro
+// test which creates its own full Application window - DataTransformPro - on the run's shared QApplication
 class FullApplicationTest : public QObject {
     Q_OBJECT
 
@@ -13,7 +13,7 @@ class FullApplicationTest : public QObject {
     Ui::DataTransformPro* _ui;
 
    public:
-    FullApplicationTest();
+    explicit FullApplicationTest(const std::shared_ptr<QApplication>& app);
 
     ~FullApplicationTest() override;
 

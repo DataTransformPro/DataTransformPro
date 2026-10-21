@@ -1,5 +1,6 @@
-#include <QCoreApplication>
+#include <QApplication>
 #include <iostream>
+#include <memory>
 
 #include "../src/system/CrashHelper.h"
 #include "helper/TestResultCollector.h"
@@ -14,8 +15,12 @@ int main(int argc, char* argv[]) {
     dtp::installCrashHandler();
     int status = 0;
 
-    status = runComponentTests(status, argc, argv);
-    status = runAppTests(status, argc, argv);
+    // one QApplication for the whole run - constructing a second one after the first is destroyed
+    // can crash on Windows (Qt's platform plugin leaves stale window-class state behind)
+    const std::shared_ptr<QApplication> app = std::make_shared<QApplication>(argc, argv);
+
+    status = runComponentTests(app.get(), status, argc, argv);
+    status = runAppTests(app, status, argc, argv);
 
     std::cout << "\n========= FINAL TEST SUMMARY =========" << std::endl;
     std::cout << "Total tests passed: " << TestResultCollector::totalPassed << std::endl;

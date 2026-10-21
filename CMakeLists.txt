@@ -510,8 +510,6 @@ add_executable(Regression
         test/regression/helper/DataCreator.cpp
         test/regression/helper/DataFrameTabHelper.h
         test/regression/helper/DataFrameTabHelper.cpp
-        test/helper/ApplicationHelper.h
-        test/helper/ApplicationHelper.cpp
         test/regression/helper/SampleData.h
         test/regression/helper/TestDataSet.h
         test/regression/helper/SampleData.cpp
@@ -761,7 +759,7 @@ if(WIN32)
     # the executables share a build dir, so parallel deploys would write the same DLLs; a size-1
     # Ninja pool serializes their link (+ POST_BUILD) steps to avoid Windows sharing violations
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
-    foreach(qt_consumer IN ITEMS DataTransformPro UnitTests ThreadRunner RunFieldAnalyzerDialog
+    foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
             RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
@@ -783,14 +781,14 @@ if(APPLE)
     add_dependencies(RunChoosePluginDialog SamplePlugins)
 endif()
 
-# Both DataTransformPro (via PluginLoader) and UnitTests (via PluginLibraryTest)
+# DataTransformPro (via PluginLoader), UnitTests (via PluginLibraryTest) and Regression
 # resolve plugins relative to QCoreApplication::applicationDirPath(), i.e.
 # next to the built executable - so copy the source plugins/ dir there.
 # A custom target (always out of date) rather than POST_BUILD, so a rebuilt
 # plugin dropped into plugins/ is picked up even when the consumer doesn't relink.
 # $<TARGET_FILE_DIR:...> (rather than CMAKE_BINARY_DIR) keeps this correct under
 # multi-config generators that nest a Debug/Release subdirectory.
-foreach(plugin_consumer IN ITEMS DataTransformPro UnitTests)
+foreach(plugin_consumer IN ITEMS DataTransformPro UnitTests Regression)
     add_custom_target(${plugin_consumer}_copy_plugins ALL
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                     ${CMAKE_SOURCE_DIR}/plugins

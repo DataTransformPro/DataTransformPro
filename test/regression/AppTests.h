@@ -1,6 +1,9 @@
 #ifndef APPTESTS_H
 #define APPTESTS_H
 
-int runAppTests(int status, int argc, char* argv[]);
+#include <QApplication>
+#include <memory>
+
+int runAppTests(const std::shared_ptr<QApplication>& app, int status, int argc, char* argv[]);
 
 #endif

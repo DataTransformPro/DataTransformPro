@@ -1,5 +1,7 @@
 #include "SampleData.h"
 
+#include <algorithm>
+#include <cmath>
 #include <numeric>
 
 double calculateStandardDeviation(const std::vector<double>& data, bool isSample) {

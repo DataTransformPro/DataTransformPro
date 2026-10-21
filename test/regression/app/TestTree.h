@@ -9,7 +9,7 @@ class TestTree : public FullApplicationTest {
 
        public :
 
-       TestTree();
+       explicit TestTree(const std::shared_ptr<QApplication>& app);
 
     TestTree(const TestTree&) = delete;
 

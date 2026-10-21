@@ -11,7 +11,7 @@
 #include "qt/DataFrameTab.h"
 #include "qt/tree/WorkspaceNode.h"
 
-TestTree::TestTree() {
+TestTree::TestTree(const std::shared_ptr<QApplication>& app) : FullApplicationTest(app) {
 }
 
 void TestTree::initTestCase() {
@@ -61,7 +61,7 @@ void TestTree::groupsLoaded() const {
 }
 
 void TestTree::selectedDataFrameTabShown() const {
-    constexpr std::string dataframe("observed_cna_40");
+    const std::string dataframe("observed_cna_40");
 
     dtp::WorkspaceTree* tree = _ui->workspaceTree;
 

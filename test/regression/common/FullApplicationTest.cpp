@@ -1,10 +1,8 @@
 #include "FullApplicationTest.h"
 
-#include <iostream>
+#include <QApplication>
 
-#include "../../helper/ApplicationHelper.h"
-
-FullApplicationTest::FullApplicationTest() : _app(dtp::createTestApplicationShared()) {
+FullApplicationTest::FullApplicationTest(const std::shared_ptr<QApplication>& app) : _app(app) {
     _pro = new dtp::DataTransformPro(_app);
     _pro->loadConfig(REPO_DIR);  // repo's .DataTransformPro test config, independent of the working directory
     _pro->show();
@@ -12,7 +10,5 @@ FullApplicationTest::FullApplicationTest() : _app(dtp::createTestApplicationShar
     _ui = _pro->getUi();
 }
 
-FullApplicationTest::~FullApplicationTest() {
-    std::cout << "FullApplicationTest _app shutting down" << std::endl;
-    _app->quit();
-}
+// _app is owned by the test runner's main(), which outlives every test
+FullApplicationTest::~FullApplicationTest() = default;

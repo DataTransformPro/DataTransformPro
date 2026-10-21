@@ -1,6 +1,8 @@
 #ifndef COMPONENTTESTS_H
 #define COMPONENTTESTS_H
 
-int runComponentTests(int status, int argc, char* argv[]);
+class QApplication;
+
+int runComponentTests(QApplication* app, int status, int argc, char* argv[]);
 
 #endif
