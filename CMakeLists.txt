@@ -755,6 +755,25 @@ else()
     catch_discover_tests(UnitTests)
 endif()
 
+# Windows: copy the Qt DLLs and platform plugin next to each executable so it also starts when run
+# directly (e.g. from CLion) without Qt's bin dir on PATH
+if(WIN32)
+    # the executables share a build dir, so parallel deploys would write the same DLLs; a size-1
+    # Ninja pool serializes their link (+ POST_BUILD) steps to avoid Windows sharing violations
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
+    foreach(qt_consumer IN ITEMS DataTransformPro UnitTests ThreadRunner RunFieldAnalyzerDialog
+            RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog)
+        add_custom_command(TARGET ${qt_consumer} POST_BUILD
+                COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
+                        --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw
+                        $<TARGET_FILE:${qt_consumer}>
+                COMMENT "Deploying Qt runtime next to ${qt_consumer}"
+                VERBATIM
+        )
+        set_property(TARGET ${qt_consumer} PROPERTY JOB_POOL_LINK qt_deploy)
+    endforeach()
+endif()
+
 # Dummy plugins built into test/samplePlugins/ for PluginLibrary tests and dialog harnesses.
 # macOS only for now (the tests and harness look for .dylib files)
 if(APPLE)
