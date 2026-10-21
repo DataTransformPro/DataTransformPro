@@ -164,9 +164,11 @@ bool installThreadAltStack() {
     // needs its own buffer - thread_local also keeps two threads overflowing at once from sharing
     // one stack. The buffer lives until the thread exits, after which no signal can reach it.
     // An alternate stack already installed on this thread (e.g. by AddressSanitizer, which
-    // munmap()s whatever stack is registered when the thread exits) is kept rather than replaced.
+    // munmap()s whatever stack is registered when the thread exits) is kept rather than replaced,
+    // whatever its size: GCC's ASan on Linux installs only 32 KB, and replacing it makes ASan abort
+    // on thread exit trying to munmap() t_altStack.
     stack_t current{};
-    if (sigaltstack(nullptr, &current) == 0 && !(current.ss_flags & SS_DISABLE) && current.ss_size >= ALT_STACK_SIZE) {
+    if (sigaltstack(nullptr, &current) == 0 && !(current.ss_flags & SS_DISABLE)) {
         return true;
     }
 

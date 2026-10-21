@@ -47,6 +47,47 @@ script/cleanup/refresh_cmake.sh
 cmake --build build-debug --target DataTransformPro -- -j4
 ```
 
+### Linux setup
+
+Tested on Ubuntu 26.04 with GCC 15 and CMake 4.2.
+
+1. Install the build tools and system libraries:
+
+   ```sh
+   sudo apt install build-essential cmake ninja-build nlohmann-json3-dev libboost-dev \
+       libgl1-mesa-dev
+   ```
+
+   - `libboost-dev`: Boost.CRC (header-only, used by `math/Hash.cpp`).
+   - `libgl1-mesa-dev`: OpenGL headers that Qt6 Gui needs at configure time.
+   - `valgrind` (optional): see [Valgrind](#valgrind-linux-only).
+
+2. Install Qt 6.12 for desktop gcc (`gcc_64`) with the Qt Online Installer, at the default
+   location `~/Qt`. The distro's Qt is older than 6.11. `CMakeLists.txt` looks in
+   `~/Qt/6.12.0/gcc_64`; to use another kit, pass `-DDTP_QT_PREFIX=<path>` when configuring.
+
+3. Configure with Ninja. cpptrace contains C++20 module sources, which the default Unix
+   Makefiles generator can't build. `script/cleanup/refresh_cmake.sh` passes `-G Ninja` on
+   Linux; when configuring by hand:
+
+   ```sh
+   cmake -G Ninja -DCMAKE_BUILD_TYPE=Debug -B build-debug
+   cmake --build build-debug --target UnitTests
+   ```
+
+   CMake can't change the generator of an existing build directory, so delete any directory
+   that was configured with Makefiles first.
+
+4. Run the tests with Qt's generic platform theme. The default gtk3 theme loads GTK, Pango and
+   fontconfig, which leak memory at exit; LeakSanitizer (on by default in Linux ASan builds)
+   reports those leaks and makes `UnitTests` exit with 1 even when every test passes:
+
+   ```sh
+   mkdir -p temp                     # in the repo root, see Tests
+   cd build-debug
+   QT_QPA_PLATFORMTHEME=generic ./UnitTests
+   ```
+
 Key build targets:
 
 - `DataTransformPro` — the application.
@@ -72,7 +113,9 @@ cmake --build . --target UnitTests -- -j4
 ```
 
 Tests that save/load files need a `temp/` directory in the working directory
-(`mkdir -p build-debug/temp`).
+(`mkdir -p build-debug/temp`). Some (e.g. `WorkspaceTest` and the column converter "save and
+restore" tests) write to `temp/` in the repo root instead (`mkdir -p temp`). Both are git-ignored and not
+created by CMake.
 
 ## Profiling
 

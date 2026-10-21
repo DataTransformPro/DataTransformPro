@@ -85,7 +85,7 @@ else()
     # Configure with -DENABLE_ASAN=OFF for a plain debug build to run under valgrind, e.g.:
     #   cmake -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -B build-debug-noasan
     option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" ON)
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -ferror-limit=80 -fno-omit-frame-pointer -g -O0")
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fno-omit-frame-pointer -g -O0")
     if(ENABLE_ASAN)
         set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address")
     endif()
@@ -104,6 +104,10 @@ include(FetchContent)
 # Override with -DDTP_QT_PREFIX=... (or set CMAKE_PREFIX_PATH / Qt6_DIR directly).
 if(WIN32 AND CMAKE_HOST_SYSTEM_VERSION VERSION_GREATER_EQUAL "10.0.22000")
     set(DTP_QT_PREFIX "C:/Qt612b/6.12.0/msvc2022_64" CACHE PATH "Qt6 install prefix on Windows")
+    list(APPEND CMAKE_PREFIX_PATH "${DTP_QT_PREFIX}")
+elseif(CMAKE_HOST_LINUX)
+    # Qt Online Installer kit in the home folder; the distro's Qt is older than 6.11
+    set(DTP_QT_PREFIX "$ENV{HOME}/Qt/6.12.0/gcc_64" CACHE PATH "Qt6 install prefix on Linux")
     list(APPEND CMAKE_PREFIX_PATH "${DTP_QT_PREFIX}")
 endif()
 

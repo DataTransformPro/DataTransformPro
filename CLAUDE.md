@@ -88,7 +88,7 @@ plugin_api (FetchContent). spdlog has no `find_package` — it's picked up from 
 `REPO_DIR` = source root (tests use it for fixtures).
 
 ```sh
-script/cleanup/refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
+script/cleanup/refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake .. (-G Ninja on Linux)
 cmake --build build-debug --target <target> -- -j4
 ```
 
@@ -132,7 +132,12 @@ cmake --build . --target UnitTests -- -j4
 - Tests that save/load files need `temp/` in the cwd (e.g. `UserPreferenceListTest`,
   `DataFrameMetadataTest`) — git-ignored, not created by CMake: `mkdir -p build-debug/temp`.
   Missing `temp/` shows up as size-mismatch assertions ("0 == N"), not a file-not-found error,
-  since `save()` methods warn-and-no-op if the dir is missing.
+  since `save()` methods warn-and-no-op if the dir is missing. Others (`WorkspaceTest`, the
+  `*ColumnConverterTest` "save and restore" cases) write to `REPO_DIR "/temp"` instead — also
+  git-ignored: `mkdir -p temp` in the repo root. Missing, it shows up as filesystem/JSON
+  parse-error exceptions.
+- Linux: run as `QT_QPA_PLATFORMTHEME=generic ./UnitTests`. The default gtk3 platform theme leaks
+  in GTK/Pango/fontconfig, so LeakSanitizer (on in Linux ASan builds) exits 1 even when all tests pass.
 - `ctest` from `build-debug` also runs the suite; `./UnitTests` is faster for targeted filtering.
 
 ## Architecture
