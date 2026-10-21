@@ -464,6 +464,7 @@ std::unordered_map<std::string, Id> Workspace::migrateWorkspaceFiles(const std::
             try {
                 std::ifstream f(path);
                 const nlohmann::json tbl = nlohmann::json::parse(f);
+                f.close();  // Windows can't rename a file that is still open
                 const Id id = tbl.at(WORKSPACE_ID).get<std::string>();
                 const std::string name = tbl.value(WORKSPACE_NAME, std::string());
                 if (id.empty()) continue;

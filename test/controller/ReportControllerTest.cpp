@@ -98,7 +98,8 @@ TEST_CASE("ReportController - setPluginLibrary throws when the library is null",
     REQUIRE_THROWS_AS(reports.setPluginLibrary(nullptr), std::invalid_argument);
 }
 
-TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController]") {
+#ifdef DTP_OSX
+TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController][SamplePlugins]") {
     // choosing a plugin publishes ReportCreatedMessage, which the tree (a subscriber) shows under Reports
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
@@ -115,7 +116,7 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested hand
     REQUIRE(tree.reportsItem()->childCount() == 1);
 }
 
-TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog publishes no report", "[ReportController]") {
+TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog publishes no report", "[ReportController][SamplePlugins]") {
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateReportRequested(df->id()));
@@ -141,3 +142,4 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one datafram
     REQUIRE(!reportId(n0->document()).empty());
     REQUIRE(reportId(n0->document()) != reportId(n1->document()));
 }
+#endif

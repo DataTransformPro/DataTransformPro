@@ -70,7 +70,12 @@ TEST_CASE("OSX sampleFile header only", "[sampleFile]") {
 }
 
 TEST_CASE("homeDirectory matches HOME env var when set", "[homeDirectory]") {
+#ifdef DTP_WINDOWS
+    // Windows has no HOME by convention - homeDirectory() reads USERPROFILE instead
+    const char* home = getenv("USERPROFILE");
+#else
     const char* home = getenv("HOME");
+#endif
     REQUIRE(home != nullptr);
 
     REQUIRE(homeDirectory() == std::string(home));

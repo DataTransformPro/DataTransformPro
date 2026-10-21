@@ -747,7 +747,13 @@ target_include_directories(UnitTests PRIVATE ${CMAKE_SOURCE_DIR}/test)
 # Enable testing and add the oldtest to CTest
 enable_testing()
 include(Catch)
-catch_discover_tests(UnitTests)
+# Windows: test discovery runs UnitTests.exe after the build, which needs the Qt DLLs on PATH
+# (otherwise it exits with 0xc0000135 STATUS_DLL_NOT_FOUND)
+if(WIN32)
+    catch_discover_tests(UnitTests DL_PATHS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}")
+else()
+    catch_discover_tests(UnitTests)
+endif()
 
 # Dummy plugins built into test/samplePlugins/ for PluginLibrary tests and dialog harnesses.
 # macOS only for now (the tests and harness look for .dylib files)
