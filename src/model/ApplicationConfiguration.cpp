@@ -1,7 +1,7 @@
 #include "ApplicationConfiguration.h"
 
-#include "DefaultPreference.h"
-#include "DefaultTheme.h"
+#include "default/DefaultPreference.h"
+#include "default/DefaultTheme.h"
 
 #include <fstream>
 #include <iomanip>

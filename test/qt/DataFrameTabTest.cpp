@@ -12,7 +12,7 @@
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
 #include "math/Rand.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultTheme.h"
 #include "qt/DataFrameTab.h"
 #include "qt/QtUtil.h"
 #include "qt/model/DataFrameQtModel.h"

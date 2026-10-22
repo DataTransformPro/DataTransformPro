@@ -1,8 +1,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "core/Preference.h"
-#include "model/DefaultPreference.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultPreference.h"
+#include "default/DefaultTheme.h"
 
 using namespace dtp;
 

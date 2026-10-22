@@ -19,7 +19,8 @@
 #include "../qt/CategoryStatisticsMessage.h"
 #include "../qt/DateStatisticsMessage.h"
 #include "core/Preference.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultConfiguration.h"
+#include "default/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/Report.h"
 #include "model/Script.h"
@@ -306,7 +307,9 @@ void DataTransformPro::shutdown() const {
 void DataTransformPro::loadConfig(const std::string& dir) {
     std::filesystem::path p(dir);
     p /= DIR_DTP;
+    if (!exists(p)) createDefaultDirectories(p);  // first run - a failure is fatal, as nothing can be saved
     p /= APP_CONFIG_FILE;
+    if (!exists(p)) createDefaultConfiguration(p);
     _config = ApplicationConfiguration::load(p);
     if (_config == nullptr) {
         logger->error("application configuration could not be loaded from {}. Default configuration not created as well.", p.string());

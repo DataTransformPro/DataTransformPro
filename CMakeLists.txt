@@ -389,12 +389,14 @@ set(PROJECT_SOURCES
         src/qt/ThemeDialog.ui
         src/model/PreferenceUpdatedMessage.cpp
         src/model/PreferenceUpdatedMessage.h
-        src/model/DefaultTheme.h
-        src/model/DefaultTheme.cpp
+        src/default/DefaultTheme.h
+        src/default/DefaultTheme.cpp
+        src/default/DefaultConfiguration.h
+        src/default/DefaultConfiguration.cpp
         src/model/ThemeUpdatedMessage.cpp
         src/model/ThemeUpdatedMessage.h
-        src/model/DefaultPreference.cpp
-        src/model/DefaultPreference.h
+        src/default/DefaultPreference.cpp
+        src/default/DefaultPreference.h
         src/qt/ErrorDialog.h
         src/qt/ErrorDialog.cpp
         src/math/KernelDensityEstimator.cpp
@@ -431,8 +433,10 @@ add_executable(PreferenceFileGenerator
         src/core/DateParser.h
         src/io/Directory.cpp
         src/io/Directory.h
-        src/model/DefaultPreference.cpp
-        src/model/DefaultPreference.h
+        src/default/DefaultPreference.cpp
+        src/default/DefaultPreference.h
+        src/default/DefaultTheme.cpp
+        src/default/DefaultTheme.h
         src/model/UserPreference.cpp
         src/model/UserPreference.h
         src/model/UserPreferenceList.cpp
@@ -711,7 +715,7 @@ add_executable(UnitTests
         test/model/WorkspaceMessageTest.cpp
         test/model/PreferenceUpdatedMessageTest.cpp
         test/model/ThemeUpdatedMessageTest.cpp
-        test/model/DefaultThemeTest.cpp
+        test/default/DefaultThemeTest.cpp
         test/model/ThemeTest.cpp
         test/model/convert/StringColumnConverterTest.cpp
 )

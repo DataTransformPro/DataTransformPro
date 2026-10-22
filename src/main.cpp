@@ -1,4 +1,5 @@
 #include <iostream>
+#include <cpptrace/from_current.hpp>
 #include <qapplication.h>
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/basic_file_sink.h>
@@ -51,18 +52,20 @@ static void showFatalDialog(const QString& title, const QString& message) {
     }
 }
 
-static void processException(const std::exception_ptr& eptr) {
+// trace is the stack captured where the exception was thrown (by CPPTRACE_CATCH in main()), since
+// by the time we get here the stack has already unwound.
+static void processException(const std::exception_ptr& eptr, const std::string& trace) {
     try {
         if (eptr) {
             std::rethrow_exception(eptr);
         }
     } catch (const std::exception& e) {
-        logFatal(std::string("Fatal error: ") + e.what());
+        logFatal(std::string("Fatal error: ") + e.what() + "\n" + trace);
         showFatalDialog("Fatal Error", QString("The application encountered an unrecoverable error:\n\n%1\n\n"
                                                "It will now close.")
                                            .arg(e.what()));
     } catch (...) {
-        logFatal("Fatal error: unknown exception");
+        logFatal("Fatal error: unknown exception\n" + trace);
         showFatalDialog("Fatal Error", "An unknown error occurred.");
     }
 }
@@ -102,7 +105,10 @@ int main(int argc, char* argv[]) {
 #endif
     if (!installCrashHandler()) logger->warn("Crash handler could not be fully installed - some fatal signals will not produce a crash report");
     std::shared_ptr<QApplication> app;
-    try {
+    // CPPTRACE_TRY/CATCH capture the stack at the throw point - a plain try/catch only sees the
+    // already-unwound stack. No return inside the TRY block (the MSVC macro wraps it in lambdas).
+    int exitCode = EXIT_FAILURE;
+    CPPTRACE_TRY {
         logger->info("----------------- STARTING DATA TRANSFORM PRO -----------------");
         logger->flush();
         app = std::make_shared<QApplication>(argc, argv);
@@ -123,11 +129,13 @@ int main(int argc, char* argv[]) {
         DataTransformPro dtpApplication(app);
         dtpApplication.loadConfig(homeDirectory());
         dtpApplication.show();
-        return app->exec();
-    } catch (...) {
+        exitCode = app->exec();
+    }
+    CPPTRACE_CATCH(...) {
         const std::exception_ptr eptr = std::current_exception();
-        processException(eptr);
+        processException(eptr, cpptrace::from_current_exception().to_string());
         spdlog::shutdown();
         return EXIT_FAILURE;
     }
+    return exitCode;
 }

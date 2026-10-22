@@ -154,6 +154,9 @@ cmake --build . --target UnitTests -- -j4
   `sampleFile`). `homeDirectory()` branches on `DTP_WINDOWS` (`<pwd.h>`/`<unistd.h>` are guarded
   out on Windows; `USERPROFILE`, falling back to `HOMEDRIVE`+`HOMEPATH`, is used instead) — not
   yet build-tested on actual Windows, only compiled logically via the macro branch.
+- `default/` — free functions generating defaults: `defaultPreferences()`, `defaultTheme()`/`darkTheme()`/
+  `saveDefaultThemes()`, and first-run `createDefaultDirectories()`/`createDefaultConfiguration()`
+  (called from `DataTransformPro::loadConfig`, also used by `PreferenceFileGenerator`).
 - `math/` — stats/numeric algorithms (mean/min/max/median/sum, KDE, category/date/string, RNG);
   a second unrelated `Hash` (`generateHash`) — collides by name with `core/Hash.h`. No Qt dep.
 - `model/`:

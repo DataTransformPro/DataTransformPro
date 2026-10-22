@@ -1,6 +1,6 @@
 #include "DataFrameTabHelper.h"
 
-#include "model/DefaultTheme.h"
+#include "default/DefaultTheme.h"
 #include "qt/FilterTable.h"
 #include "qt/model/TableUI.h"
 #include "qt/model/DataFrameQtSortModel.h"

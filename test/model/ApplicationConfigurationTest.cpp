@@ -5,7 +5,7 @@
 #include "model/ApplicationConfiguration.h"
 #include "helper/ScopedFileCleanup.h"
 #include "io/Directory.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultTheme.h"
 
 using namespace dtp;
 

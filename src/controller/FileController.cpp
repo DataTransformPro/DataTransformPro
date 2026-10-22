@@ -9,7 +9,7 @@
 #include "DelimiterAnalyzer.h"
 #include "core/Preference.h"
 #include "io/Directory.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/RenameMessage.h"
 #include "model/ReportMessage.h"
