@@ -53,10 +53,10 @@ TEST_CASE("load generates default configuration when file missing", "[Applicatio
     REQUIRE(conf->workspaces().empty());
     REQUIRE(conf->globalPreferences() != nullptr);
 
-    std::vector<ThemePtr> themes = conf->themes();
-    REQUIRE(themes.size() == 1);
-    REQUIRE(themes[0]->id() == DEFAULT_THEME_ID);
+    // built-in light and dark themes
+    REQUIRE(conf->themes().size() == 2);
     REQUIRE(conf->theme(DEFAULT_THEME_ID)->id() == DEFAULT_THEME_ID);
+    REQUIRE(conf->theme(DARK_THEME_ID)->id() == DARK_THEME_ID);
 }
 
 TEST_CASE("save/load round trip persists workspace and recent workspaces", "[ApplicationConfiguration]") {
@@ -161,4 +161,29 @@ TEST_CASE("remapWorkspaces replaces current and recent, drops duplicates", "[App
 
     // already migrated: nothing left to change
     REQUIRE_FALSE(conf.remapWorkspaces(oldToNew));
+}
+
+TEST_CASE("load writes built-in themes missing from disk", "[ApplicationConfiguration]") {
+    const std::filesystem::path confPath = std::filesystem::path("temp") / "app_config_themes.conf";
+    const std::filesystem::path lightPath = std::filesystem::path("temp") / THEMES_DIR / "light.theme";
+    const std::filesystem::path darkPath = std::filesystem::path("temp") / THEMES_DIR / "dark.theme";
+    std::filesystem::remove(lightPath);
+    std::filesystem::remove(darkPath);
+    const ScopedFileCleanup lightCleanup{lightPath};
+    const ScopedFileCleanup darkCleanup{darkPath};
+
+    ApplicationConfigurationPtr conf = ApplicationConfiguration::load(confPath);
+
+    Theme light;
+    REQUIRE(light.load(lightPath));
+    REQUIRE(light.id() == DEFAULT_THEME_ID);
+    Theme dark;
+    REQUIRE(dark.load(darkPath));
+    REQUIRE(dark.id() == DARK_THEME_ID);
+
+    // a corrupt file is replaced too
+    std::ofstream(lightPath) << "{ not json";
+    ApplicationConfigurationPtr reloaded = ApplicationConfiguration::load(confPath);
+    REQUIRE(light.load(lightPath));
+    REQUIRE(light.id() == DEFAULT_THEME_ID);
 }

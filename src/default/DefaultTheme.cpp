@@ -43,13 +43,16 @@ ThemePtr darkTheme() {
     return theme;
 }
 
+std::vector<std::pair<std::string, ThemePtr>> builtInThemes() {
+    return {{"light", defaultTheme()}, {"dark", darkTheme()}};
+}
+
 void saveDefaultThemes(const std::filesystem::path& themesDir) {
-    std::filesystem::path lightPath(themesDir / "light");
-    lightPath += THEME_FILE_EXT;
-    defaultTheme()->save(lightPath);
-    std::filesystem::path darkPath(themesDir / "dark");
-    darkPath += THEME_FILE_EXT;
-    darkTheme()->save(darkPath);
+    for (const auto& [stem, theme] : builtInThemes()) {
+        std::filesystem::path path(themesDir / stem);
+        path += THEME_FILE_EXT;
+        theme->save(path);
+    }
 }
 
 }  // namespace dtp

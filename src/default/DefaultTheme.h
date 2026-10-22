@@ -4,6 +4,9 @@
 #include "model/Theme.h"
 
 #include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace dtp {
 
@@ -14,7 +17,10 @@ ThemePtr defaultTheme();
 
 ThemePtr darkTheme();
 
-// writes light and dark theme files into themesDir
+// built-in themes, each with the file stem it is saved under in the themes directory
+std::vector<std::pair<std::string, ThemePtr>> builtInThemes();
+
+// writes the built-in theme files into themesDir
 void saveDefaultThemes(const std::filesystem::path& themesDir);
 
 }  // namespace dtp
