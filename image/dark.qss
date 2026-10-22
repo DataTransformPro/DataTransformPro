@@ -323,7 +323,6 @@ QHeaderView::section {
     border-right-color: #2a2c2d;
 
     font-weight: bold;
-    font-size: 12pt;
     border: 1px solid gray;
     /*min-height: 15px;*/
 }
@@ -624,3 +623,16 @@ TextEditor--TextEditorWidget > QWidget {
 /* ^^^^^^^^^^^^^^^^^^^^^^^^^^ WORKAROUND ^^^^^^^^^^^^^^^^^^^^^^^^^^ */
 
 
+/* Collapsed branch with children */
+QTreeWidget::branch:closed:has-children:has-siblings,
+QTreeWidget::branch:closed:has-children:!has-siblings {
+    border-image: none;
+    image: url(:/image/plus-icon.png);
+}
+
+/* Expanded branch with children */
+QTreeWidget::branch:open:has-children:has-siblings,
+QTreeWidget::branch:open:has-children:!has-siblings {
+    border-image: none;
+    image: url(:/image/minus-icon.png);
+}

@@ -2,6 +2,8 @@
 
 #include "PreferenceDialog.h"
 
+#include <algorithm>
+
 #include <QLabel>
 #include <QLineEdit>
 #include <qplaintextedit.h>
@@ -13,14 +15,13 @@
 #include <QCheckBox>
 #include <QFontComboBox>
 #include <QGridLayout>
-#include <QSpinBox>
 
 namespace dtp {
 
 static constexpr int COMBO_MIN_HEIGHT = 26;
 static const QString TAB_DESCRIPTION = "TAB";
-static constexpr int FONT_SIZE_MIN = 6;
-static constexpr int FONT_SIZE_MAX = 72;
+static constexpr int FONT_SIZE_MIN = 5;
+static constexpr int FONT_SIZE_MAX = 20;
 
 // Which preference page a tree item shows. Stored on each item (Qt::UserRole) so that
 // preferenceSelected() dispatches on this, not on the item's user-visible text.
@@ -190,10 +191,10 @@ void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, const s
         }
     }
 
-    const QSpinBox* spin = fieldsWidget->findChild<QSpinBox*>(QString::fromStdString(sizeField));
+    const QComboBox* sizeCombo = fieldsWidget->findChild<QComboBox*>(QString::fromStdString(sizeField));
     UserPreferencePtr sizePref = _preferenceList->preference(PREF_CAT_DISPLAY, sizeField);
-    if (spin != nullptr && sizePref != nullptr) {
-        const int newVal = spin->value();
+    if (sizeCombo != nullptr && sizePref != nullptr) {
+        const int newVal = sizeCombo->currentData().toInt();
         if (sizePref->valueAsInt() != newVal) {
             sizePref->setValue(newVal);
             _updatedPreferences.emplace_back(sizePref);
@@ -363,7 +364,7 @@ void PreferenceDialog::showDisplayFields() {
     buildOrShowCheckboxRow(_displayFieldsWidget, "Show quotes in strings", PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
 }
 
-// one panel holding a family combo + size spinner per font preference
+// one panel holding a family combo + size combo per font preference
 void PreferenceDialog::showFontFields() {
     if (_fontFieldsWidget == nullptr) {
         QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(_ui->propertyFrame->layout());
@@ -385,14 +386,19 @@ void PreferenceDialog::showFontFields() {
             if (row.fixedWidth) combo->setFontFilters(QFontComboBox::MonospacedFonts);
             combo->setCurrentFont(QFont(QString::fromStdString(familyPref->value())));
 
-            QSpinBox* spin = new QSpinBox();
-            spin->setObjectName(row.sizeField);
-            spin->setRange(FONT_SIZE_MIN, FONT_SIZE_MAX);
-            spin->setValue(sizePref->valueAsInt());
+            QComboBox* sizeCombo = new QComboBox();
+            sizeCombo->setObjectName(row.sizeField);
+            sizeCombo->setMinimumHeight(COMBO_MIN_HEIGHT);
+            for (int size = FONT_SIZE_MIN; size <= FONT_SIZE_MAX; ++size) {
+                sizeCombo->addItem(QString::number(size), size);
+            }
+            // a saved size outside the offered range selects the nearest offered size
+            const int savedSize = std::clamp(sizePref->valueAsInt(), FONT_SIZE_MIN, FONT_SIZE_MAX);
+            sizeCombo->setCurrentIndex(sizeCombo->findData(savedSize));
 
             grid->addWidget(new QLabel(row.label), gridRow, 0);
             grid->addWidget(combo, gridRow, 1);
-            grid->addWidget(spin, gridRow, 2);
+            grid->addWidget(sizeCombo, gridRow, 2);
             gridRow++;
         }
 

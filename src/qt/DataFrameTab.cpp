@@ -224,6 +224,9 @@ void DataFrameTab::applyFonts(const QFont& cellFont, const QFont& headerFont) co
     QTableView* table = _ui->dataFrameTable;
     table->setFont(cellFont);
     table->horizontalHeader()->setFont(headerFont);
+    // a QHeaderView::section stylesheet rule pins the header viewport's font at polish time, so the
+    // header font no longer propagates to it - and the viewport's font is the one the labels are drawn with
+    table->horizontalHeader()->viewport()->setFont(headerFont);
     table->verticalHeader()->setDefaultSectionSize(QFontMetrics(cellFont).height() + rowPadding);
 
     if (table->model() == nullptr) return;
@@ -241,6 +244,7 @@ void DataFrameTab::determineColumnWidths() const {
         if (model != nullptr) {
             const DataFramePtr df = model->dataFrame();
             const QFontMetrics fm = _ui->dataFrameTable->fontMetrics();
+            const QFontMetrics headerFm = _ui->dataFrameTable->horizontalHeader()->fontMetrics();
 
             // row-number column: wide enough for the largest row number that will be shown
             const QString maxRowNumber = QString::number(df->rowCount());
@@ -249,7 +253,7 @@ void DataFrameTab::determineColumnWidths() const {
             for (size32 col = 0; col < df->columnCount(); ++col) {
                 const int viewCol = col + 1;  // real dataframe column col sits at view index col+1
                 QVariant headerValue = model->headerData(viewCol, Qt::Horizontal, Qt::DisplayRole);
-                int headerWidth = fm.averageCharWidth() * headerValue.toString().size() + padding;
+                int headerWidth = headerFm.averageCharWidth() * headerValue.toString().size() + padding;
                 int dataWidth = fm.averageCharWidth() * df->estimateColumnWidth(col) + padding;
                 _ui->dataFrameTable->setColumnWidth(viewCol, (std::max)(headerWidth, dataWidth));
             }

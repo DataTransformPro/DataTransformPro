@@ -60,6 +60,8 @@ void WorkspaceTree::initTree() {
     _scripts = new WorkspaceTreeItem();
     _scripts->disableDrag();
 
+    _root->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+
     _transforms = new WorkspaceTreeItem();
     _transforms->disableDrag();
 
