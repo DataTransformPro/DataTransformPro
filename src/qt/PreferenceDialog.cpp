@@ -9,6 +9,7 @@
 #include <qplaintextedit.h>
 
 #include "ui_PreferenceDialog.h"
+#include "widget/DialogHelper.h"
 #include "core/Preference.h"
 #include "tree/TreeHelper.h"
 #include "widget/ComboHelper.h"
@@ -73,6 +74,7 @@ static QWidget* buildPreferenceRow(const QString& labelText, QWidget* valueWidge
 PreferenceDialog::PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* parent)
     : QDialog(parent), _preferenceList(prefs), _ui(new Ui::PreferenceDialog) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     QFrame* frame = _ui->propertyFrame;
     QVBoxLayout* layout = new QVBoxLayout(frame);
     layout->addStretch();  // keeps fields stuck to the top; every show*Fields widget is

@@ -1,6 +1,7 @@
 #include "ChoosePluginDialog.h"
 
 #include "ui_ChoosePluginDialog.h"
+#include "widget/DialogHelper.h"
 #include "model/SampleFileReport.h"
 
 #include <utility>
@@ -13,6 +14,7 @@ namespace dtp {
 ChoosePluginDialog::ChoosePluginDialog(std::vector<api::PluginInterface*> plugins, QWidget* parent)
     : QDialog(parent), _ui(new Ui::ChoosePluginDialog), _plugins(std::move(plugins)) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->okButton, _ui->cancelButton});
 
     QStringList names;
     for (const auto* plugin : _plugins) {

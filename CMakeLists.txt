@@ -375,6 +375,8 @@ set(PROJECT_SOURCES
         src/qt/model/MemoryMapModel.h
         src/qt/widget/ComboHelper.h
         src/qt/widget/ComboHelper.cpp
+        src/qt/widget/DialogHelper.h
+        src/qt/widget/DialogHelper.cpp
         src/plugin/PluginLibrary.cpp
         src/plugin/PluginLibrary.h
         src/plugin/PluginEntry.cpp

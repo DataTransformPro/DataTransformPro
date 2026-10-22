@@ -3,11 +3,13 @@
 #include <cassert>
 
 #include "ui_PluginDialog.h"
+#include "widget/DialogHelper.h"
 
 namespace dtp {
 
 PluginDialog::PluginDialog(const PluginLibraryPtr& pluginLibrary, QWidget* parent) : QDialog(parent), _ui(new Ui::PluginDialog), _pluginLibrary(pluginLibrary) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->okButton});
     loadLibrary();
     _ui->pluginTable->resizeColumnsToContents();
     _ui->pluginTable->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);

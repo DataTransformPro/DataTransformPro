@@ -5,6 +5,7 @@
 #include <QTableWidget>
 
 #include "ui_FieldAnalyzerDialog.h"
+#include "widget/DialogHelper.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
 namespace dtp {
@@ -20,6 +21,7 @@ static auto logger = spdlog::basic_logger_mt("FieldAnalyzerDialog", LOG_FILE());
 FieldAnalyzerDialog::FieldAnalyzerDialog(const DelimiterAnalyzerPtr& analyzer, QWidget* parent)
     : QDialog(parent), _ui(new Ui::FieldAnalyzerDialog), _analyzer(analyzer) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->bottomFrame, {_ui->loadButton, _ui->cancelButton});
     QList<int> sizes;
     sizes << 350 << 500;
     _ui->splitter->setSizes(sizes);

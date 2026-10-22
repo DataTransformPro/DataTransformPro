@@ -1,12 +1,14 @@
 #include "RenameDialog.h"
 
 #include "ui_RenameDialog.h"
+#include "widget/DialogHelper.h"
 
 namespace dtp {
 
 RenameDialog::RenameDialog(const QString& windowTitle, const std::string& currentName, QWidget* parent)
     : QDialog(parent), _ui(std::make_unique<Ui::RenameDialog>()), _currentName(QString::fromStdString(currentName).trimmed()) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->okButton, _ui->cancelButton});
     setWindowTitle(windowTitle);
 
     connect(_ui->nameEdit, &QLineEdit::textChanged, this, &RenameDialog::nameChanged);
