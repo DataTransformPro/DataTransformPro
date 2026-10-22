@@ -37,7 +37,15 @@ static void logFatal(const std::string& message) {
 // before one exists.
 static void showFatalDialog(const QString& title, const QString& message) {
     if (qApp) {
-        QMessageBox::critical(nullptr, title, message);
+        QMessageBox msg;
+        msg.setIcon(QMessageBox::Critical);
+        msg.setWindowTitle(title);
+        msg.setStyleSheet("QLabel#qt_msgbox_label{min-width: 400px;}");
+        msg.setText(message);
+        msg.setStandardButtons(QMessageBox::Ok);
+        msg.setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+
+        msg.exec();
     } else {
         std::cerr << title.toStdString() << ": " << message.toStdString() << std::endl;
     }
