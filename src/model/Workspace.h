@@ -89,7 +89,7 @@ class Workspace : public ISubscriber {
     static DataFrameMetadataPtr loadDataFrameMetadata(const nlohmann::json& dfJson);
 
     void loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
-                          const std::string& delim, const UserPreferenceListPtr& globalPrefs = nullptr);
+                          const std::string& delim, bool hasHeader, const UserPreferenceListPtr& globalPrefs = nullptr);
 
     DataFramePtr getDataFrameByName(const std::string& name) const;
 

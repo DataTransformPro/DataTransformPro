@@ -103,7 +103,7 @@ class FileController : public QObject, public ISubscriber {
 
    private:
     void doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
-                            const std::vector<ColumnType>& columnTypes, const std::string& delim) const;
+                            const std::vector<ColumnType>& columnTypes, const std::string& delim, bool hasHeader) const;
 
     void addDataFrameUI(const DataFramePtr& dataframe);
 

@@ -258,7 +258,7 @@ TEST_CASE("Workspace can reopen a file after a failed load", "[Workspace]") {
     Workspace wk("id-reopen-test", "workspace-reopen-test");
 
     // first attempt - file is missing, so the load fails
-    wk.loadNewDataFrame(path, columnTypes, conversion, ",", prefs);
+    wk.loadNewDataFrame(path, columnTypes, conversion, ",", true, prefs);
     // only used to look the loader up by path
     const DataFramePtr probe = std::make_shared<DataFrame>(path, prefs);
     const DataFrameLoaderPtr failedLoader = wk.loader(probe);
@@ -269,7 +269,7 @@ TEST_CASE("Workspace can reopen a file after a failed load", "[Workspace]") {
 
     // restore the file and try again
     std::filesystem::copy_file(std::filesystem::path(REPO_DIR) / "data" / "gene_cancer_sig_neg.csv", path);
-    wk.loadNewDataFrame(path, columnTypes, conversion, ",", prefs);
+    wk.loadNewDataFrame(path, columnTypes, conversion, ",", true, prefs);
 
     const DataFrameLoaderPtr newLoader = wk.loader(probe);
     REQUIRE(newLoader != nullptr);

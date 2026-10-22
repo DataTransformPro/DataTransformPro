@@ -173,6 +173,8 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
     std::filesystem::path path(fileName.toStdU16String());
     DelimiterAnalyzerPtr analyzer = std::make_shared<DelimiterAnalyzer>(sampleFile(path, 60));
     analyzer->analyzeFully();
+    // a single line is either a header-only file or one data row - analyze it as data and let the user decide
+    if (analyzer->isEmptyFile()) analyzer->analyzeFully(false);
 
     if (analyzer->isEmptyFile()) {
         QMessageBox::warning(_parent, "Empty File", QString("Data file %1 was empty. File load aborted.").arg(QString::fromStdU16String(path.u16string())));
@@ -182,18 +184,19 @@ void FileController::loadNewDataFrame(const UserPreferenceListPtr& globalPrefs) 
             InputConversionPtr conv = dialog.results();
             std::vector<ColumnType> userTypeSelection = dialog.outputTypes();
             std::string delim = dialog.delimiter();
-            doLoadNewDataFrame(path, conv, globalPrefs, userTypeSelection, delim);
+            bool hasHeader = dialog.hasHeader();
+            doLoadNewDataFrame(path, conv, globalPrefs, userTypeSelection, delim, hasHeader);
         }
     }
 }
 
 // load new DF into workspace - IMPL
 void FileController::doLoadNewDataFrame(const std::filesystem::path& path, const InputConversionPtr& conversion, const UserPreferenceListPtr& globalPrefs,
-                                        const std::vector<ColumnType>& columnTypes, const std::string& delim) const {
+                                        const std::vector<ColumnType>& columnTypes, const std::string& delim, bool hasHeader) const {
     // we have conversions from end-user here
     if (!_workspace) throw std::runtime_error("No workspace loaded");
 
-    _workspace->loadNewDataFrame(path, columnTypes, conversion, delim, globalPrefs);
+    _workspace->loadNewDataFrame(path, columnTypes, conversion, delim, hasHeader, globalPrefs);
 }
 
 void FileController::handleMessage(Message& msg) {

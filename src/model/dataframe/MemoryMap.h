@@ -52,7 +52,7 @@ class MemoryMap {
         std::vector<size64> cols;
     };
 
-    std::vector<std::string> _columns;  // header column names (empty if no header)
+    std::vector<std::string> _columns;  // header column names ("Column N" if no header)
     size64 _maxColumns = 0;
 
     // File state

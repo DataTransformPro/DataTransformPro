@@ -270,6 +270,9 @@ bool MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
         readColumnNames(startCols, headerEnd);
         startOffset = headerEnd;
         startCols.clear();
+    } else {
+        // names are generated once the widest row is known
+        _columns.clear();
     }
 
     // Every row is checkpointed (_rowStride == 1) until SAMPLE_ROWS rows have been parsed.
@@ -315,6 +318,12 @@ bool MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
         }
 
         startCols.clear();
+    }
+
+    // no header - name columns "Column 1".."Column N" so consumers (filter table, stats, reports) have names
+    if (!hasHeader) {
+        _columns.reserve(_maxColumns);
+        for (size64 c = 1; c <= _maxColumns; ++c) _columns.push_back("Column " + std::to_string(c));
     }
     return true;
 }

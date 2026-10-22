@@ -28,7 +28,6 @@ DataFrameLoader::~DataFrameLoader() {
 }
 
 // load big or small Dataframes from config - so use the Id if present
-// TODO assumes header exists
 void DataFrameLoader::spawn(const Id& id) {
     loaderlog->debug("Processing dataframe: {}", _path.string());
     if (id == NO_ID)

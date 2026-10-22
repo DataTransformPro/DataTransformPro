@@ -27,7 +27,9 @@ FieldAnalyzerDialog::FieldAnalyzerDialog(const DelimiterAnalyzerPtr& analyzer, Q
     _ui->splitter->setSizes(sizes);
     _ui->fieldTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     connect(_ui->fieldTable, &QTableWidget::currentItemChanged, this, &FieldAnalyzerDialog::rowSelected);
-    initFields(true);
+    // analyzer drops the header for a one-line file, so start with the checkbox matching it
+    _ui->hasHeaderCheck->setChecked(_analyzer->hasHeader());
+    initFields(_analyzer->hasHeader());
 }
 
 FieldAnalyzerDialog::~FieldAnalyzerDialog() {
@@ -164,6 +166,10 @@ void FieldAnalyzerDialog::fillFieldData(const QTableWidgetItem* item) {
     for (const std::string& v : values) {
         _ui->sampleList->addItem(QString::fromStdString(v));
     }
+}
+
+bool FieldAnalyzerDialog::hasHeader() const {
+    return _ui->hasHeaderCheck->isChecked();
 }
 
 void FieldAnalyzerDialog::toggleColumnNames(int state) {

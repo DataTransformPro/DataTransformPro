@@ -174,7 +174,7 @@ void Workspace::deleteFileGroup(const Id& groupId) {
 // load a new dataframe into this workspace - we know little about it yet
 // async
 void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
-                                 const std::string& delim, const UserPreferenceListPtr& globalPrefs) {
+                                 const std::string& delim, bool hasHeader, const UserPreferenceListPtr& globalPrefs) {
     assert(columnTypes.size() > 0);
     const size64 hash = hashPath(path);
     // a previous failed load of this path must not block reopening it
@@ -187,6 +187,7 @@ void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::v
         for (const auto& columnType : columnTypes) metaData->setColumnType(col++, columnType);
 
         metaData->setDelimiter(delim);
+        metaData->setHeader(hasHeader);
         // TODO column types in metadata...maybe
         // spawn thread
         initiateLoader(NO_ID, metaData, path, globalPrefs, conversion);
@@ -252,7 +253,7 @@ void Workspace::loadWorkspaceDataFrame(const nlohmann::json& dfJson, const UserP
             logger->error("Invalid dataframe in workspace [{}]: no path in workspace config: ", dfId);
             return;
         }
-        // TODO assumes CSV header exists
+        // header flag is restored with the metadata
         DataFrameMetadataPtr metaData = loadDataFrameMetadata(dfJson);
         InputConversionPtr conversion = std::make_shared<InputConversion>();
         initiateLoader(dfId, metaData, dfPath, globalPrefs, conversion);

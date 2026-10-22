@@ -32,6 +32,17 @@ TEST_CASE("loadFile without header counts the header line as a data row", "[Memo
     REQUIRE(rows == 4);
 }
 
+TEST_CASE("loadFile without header generates Column N names", "[MemoryMap][loadFile][header]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
+    meta->setDelimiter(",");
+
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), false));
+
+    REQUIRE(map.columnNames() == std::vector<std::string>{"Column 1", "Column 2", "Column 3"});
+    REQUIRE(map.columnName(2) == "Column 3");
+}
+
 TEST_CASE("loadFile with header reads names, excludes header from rowCount", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
