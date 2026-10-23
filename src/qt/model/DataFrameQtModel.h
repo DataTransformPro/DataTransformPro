@@ -2,26 +2,27 @@
 #define DTP_DATAFRAMEMODEL_H
 
 #include <QAbstractTableModel>
+#include <QColor>
 #include <array>
 
 #include "core/ISubscriber.h"
-#include "model/Theme.h"
+#include "model/UserPreferenceList.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
 
 namespace dtp {
 
 /**
- * One of the issues is that this model needs to know current UI theme to
- * draw columns with correct color. We need colors:
+ * This model draws each column in its type colour, read from the user preferences
+ * (PREF_FIELD_COLOUR_*). We need colors:
  *  1) on creation
- *  2) whenever the theme changes
+ *  2) whenever the preferences change
  */
 class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     Q_OBJECT
 
    public:
-    DataFrameQtModel(const DataFramePtr& df, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
+    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, QObject* parent = nullptr, bool editable = false);
 
     ~DataFrameQtModel() override;
 
@@ -55,10 +56,11 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     DataFrameQtModel& operator=(DataFrameQtModel&&) = delete;
 
-    void generateColorCache(const ThemePtr& theme);
+    void generateColorCache(const UserPreferenceListPtr& prefs);
 
    private:
     DataFramePtr _dataframe;
+    UserPreferenceListPtr _preferences;
     size32 _modelRows = 0;
     size32 _rowsToLoad = 20000;
     bool _editable = false;

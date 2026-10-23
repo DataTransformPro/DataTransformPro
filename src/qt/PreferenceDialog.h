@@ -28,6 +28,7 @@ class PreferenceDialog : public QDialog {
     QWidget* _quoteFieldsWidget = nullptr;
     QWidget* _displayFieldsWidget = nullptr;
     QWidget* _fontFieldsWidget = nullptr;
+    QWidget* _colourFieldsWidget = nullptr;
     std::vector<UserPreferencePtr> _updatedPreferences;
 
    public:
@@ -61,6 +62,7 @@ class PreferenceDialog : public QDialog {
     void showQuoteFields();
     void showDisplayFields();
     void showFontFields();
+    void showColourFields();
 
     // shared row builders: each show*Fields() method just supplies its own option
     // data, so any structural change (row layout, custom-value handling, etc) is
@@ -74,6 +76,7 @@ class PreferenceDialog : public QDialog {
     void commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
     void commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
     void commitFontPreference(const QWidget* fieldsWidget, const std::string& familyField, const std::string& sizeField);
+    void commitColourPreference(const QWidget* fieldsWidget, const std::string& field);
 };
 
 // Enable serialize to QVariant

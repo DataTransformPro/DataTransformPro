@@ -14,8 +14,10 @@
 #include "tree/TreeHelper.h"
 #include "widget/ComboHelper.h"
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QFontComboBox>
 #include <QGridLayout>
+#include <QPushButton>
 
 namespace dtp {
 
@@ -26,12 +28,12 @@ static constexpr int FONT_SIZE_MAX = 20;
 
 // Which preference page a tree item shows. Stored on each item (Qt::UserRole) so that
 // preferenceSelected() dispatches on this, not on the item's user-visible text.
-enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts };
+enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts, Colours };
 
 // The one place the tree labels (from PreferenceDialog.ui) are tied to pages.
 static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
     {"Delimiter", PreferencePage::Delimiter}, {"Dates", PreferencePage::Dates}, {"Quotes", PreferencePage::Quotes},
-    {"Show", PreferencePage::Show},           {"Fonts", PreferencePage::Fonts},
+    {"Show", PreferencePage::Show},           {"Fonts", PreferencePage::Fonts}, {"Colours", PreferencePage::Colours},
 };
 
 // One row on the Fonts page: family and size preferences edited together.
@@ -49,6 +51,28 @@ static const FontRow FONT_ROWS[] = {
     {"Script", PREF_FIELD_FONT_SCRIPT, PREF_FIELD_FONT_SCRIPT_SIZE, true},
     {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE, false},
 };
+
+// One row on the Colours page: a column type colour preference.
+struct ColourRow {
+    const char* label;
+    const char* field;
+};
+
+static const ColourRow COLOUR_ROWS[] = {
+    {"Boolean", PREF_FIELD_COLOUR_BOOL},      {"Integer", PREF_FIELD_COLOUR_INT},       {"Real", PREF_FIELD_COLOUR_REAL},
+    {"String", PREF_FIELD_COLOUR_STRING},     {"Category", PREF_FIELD_COLOUR_CATEGORY}, {"Date", PREF_FIELD_COLOUR_DATE},
+    {"Row Number", PREF_FIELD_COLOUR_ROWNUM},
+};
+
+// Colour swatch buttons keep their colour (#rrggbb) in this property; the stylesheet only shows it.
+static constexpr const char* COLOUR_PROPERTY = "colour";
+
+static void setButtonColour(QPushButton* button, const QColor& colour) {
+    button->setProperty(COLOUR_PROPERTY, colour.name());
+    button->setText(colour.name());
+    button->setStyleSheet(
+        QString("QPushButton { background-color: %1; color: %2; }").arg(colour.name(), colour.lightness() > 128 ? QString("black") : QString("white")));
+}
 
 // Wraps valueWidget in a labelled row (label + value + trailing stretch), tags it with
 // identifier for showPreferenceWidget's sibling show/hide lookup, and inserts it into
@@ -108,6 +132,9 @@ void PreferenceDialog::accept() {
     commitCheckboxPreference(_displayFieldsWidget, PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
     for (const FontRow& row : FONT_ROWS) {
         commitFontPreference(_fontFieldsWidget, row.familyField, row.sizeField);
+    }
+    for (const ColourRow& row : COLOUR_ROWS) {
+        commitColourPreference(_colourFieldsWidget, row.field);
     }
     QDialog::accept();
 }
@@ -204,6 +231,26 @@ void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, const s
     }
 }
 
+/**
+ *  Save a colour to preference list. The button is found by objectName,
+ *  which showColourFields() sets to the preference field name.
+ * @param fieldsWidget
+ * @param field
+ */
+void PreferenceDialog::commitColourPreference(const QWidget* fieldsWidget, const std::string& field) {
+    if (fieldsWidget == nullptr) return;
+
+    const QPushButton* button = fieldsWidget->findChild<QPushButton*>(QString::fromStdString(field));
+    UserPreferencePtr pref = _preferenceList->preference(PREF_CAT_DISPLAY, field);
+    if (button == nullptr || pref == nullptr) return;
+
+    const std::string newVal = button->property(COLOUR_PROPERTY).toString().toStdString();
+    if (pref->value() != newVal) {
+        pref->setValue(newVal);
+        _updatedPreferences.emplace_back(pref);
+    }
+}
+
 void PreferenceDialog::preferenceSelected() {
     QTreeWidgetItem* item = _ui->preferenceTree->currentItem();
     if (item) {
@@ -222,6 +269,9 @@ void PreferenceDialog::preferenceSelected() {
                 break;
             case PreferencePage::Fonts:
                 showFontFields();
+                break;
+            case PreferencePage::Colours:
+                showColourFields();
                 break;
             case PreferencePage::None:
                 break;  // group node such as "Data Processing" - nothing to show
@@ -410,6 +460,44 @@ void PreferenceDialog::showFontFields() {
         layout->insertWidget(layout->count() - 1, _fontFieldsWidget);  // before the trailing stretch
     }
     showPreferenceWidget(_fontFieldsWidget);
+}
+
+// one panel holding a colour swatch button per column type colour preference
+void PreferenceDialog::showColourFields() {
+    if (_colourFieldsWidget == nullptr) {
+        QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(_ui->propertyFrame->layout());
+        if (layout == nullptr) return;
+
+        QGridLayout* grid = new QGridLayout();
+        grid->setContentsMargins(0, 0, 0, 4);
+        grid->setColumnStretch(2, 1);  // keep buttons next to labels instead of expanding across the row
+
+        int gridRow = 0;
+        for (const ColourRow& row : COLOUR_ROWS) {
+            const UserPreferencePtr pref = _preferenceList->preference(PREF_CAT_DISPLAY, row.field);
+            if (pref == nullptr) continue;
+
+            QPushButton* button = new QPushButton();
+            button->setObjectName(row.field);
+            button->setMinimumHeight(COMBO_MIN_HEIGHT);
+            button->setAutoDefault(false);  // Enter must not pick a colour (see saveButton in ctor)
+            setButtonColour(button, QColor(QString::fromStdString(pref->value())));
+            connect(button, &QPushButton::clicked, this, [this, button, label = QString(row.label)]() {
+                const QColor chosen = QColorDialog::getColor(QColor(button->property(COLOUR_PROPERTY).toString()), this, label + " colour");
+                if (chosen.isValid()) setButtonColour(button, chosen);  // invalid == user cancelled
+            });
+
+            grid->addWidget(new QLabel(row.label), gridRow, 0);
+            grid->addWidget(button, gridRow, 1);
+            gridRow++;
+        }
+
+        _colourFieldsWidget = new QWidget();
+        _colourFieldsWidget->setAccessibleIdentifier("colours");
+        _colourFieldsWidget->setLayout(grid);
+        layout->insertWidget(layout->count() - 1, _colourFieldsWidget);  // before the trailing stretch
+    }
+    showPreferenceWidget(_colourFieldsWidget);
 }
 
 void PreferenceDialog::showPreferenceWidget(QWidget* widget) {

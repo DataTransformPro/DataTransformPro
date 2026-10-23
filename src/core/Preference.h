@@ -26,6 +26,15 @@ constexpr const char* PREF_FIELD_COLOUR_BOOL = "boolColour";
 constexpr const char* PREF_FIELD_COLOUR_CATEGORY = "categoryColour";
 constexpr const char* PREF_FIELD_COLOUR_DATE = "dateColour";
 
+// default column type colours, used by defaultPreferences() and as fallbacks when a preference is missing
+constexpr const char* PREF_DEFAULT_COLOUR_ROWNUM = "#89ab8e";
+constexpr const char* PREF_DEFAULT_COLOUR_INT = "#636363";
+constexpr const char* PREF_DEFAULT_COLOUR_REAL = "#636363";
+constexpr const char* PREF_DEFAULT_COLOUR_STRING = "#ab8bb5";
+constexpr const char* PREF_DEFAULT_COLOUR_BOOL = "#636363";
+constexpr const char* PREF_DEFAULT_COLOUR_CATEGORY = "#90b0e6";
+constexpr const char* PREF_DEFAULT_COLOUR_DATE = "#6c30b8";
+
 // fonts
 constexpr const char* PREF_FIELD_FONT_GLOBAL = "fontGlobal";
 constexpr const char* PREF_FIELD_FONT_COLUMN = "fontColumn";

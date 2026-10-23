@@ -140,6 +140,14 @@
             <set>ItemIsSelectable|ItemIsEnabled</set>
            </property>
           </item>
+          <item>
+           <property name="text">
+            <string>Colours</string>
+           </property>
+           <property name="flags">
+            <set>ItemIsSelectable|ItemIsEnabled</set>
+           </property>
+          </item>
          </item>
         </widget>
         <widget class="QFrame" name="propertyFrame">

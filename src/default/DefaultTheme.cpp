@@ -1,6 +1,5 @@
 #include "DefaultTheme.h"
 
-#include "core/Preference.h"
 #include "io/Directory.h"
 
 namespace dtp {
@@ -13,14 +12,6 @@ ThemePtr defaultTheme() {
     theme->setStyleSheet(":/image/light.qss");
     theme->setChartPen(QColor(50, 50, 50));
 
-    theme->setColor(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
-    theme->setColor(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
-    theme->setColor(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
-
     return theme;
 }
 
@@ -31,14 +22,6 @@ ThemePtr darkTheme() {
     theme->setName("Dark");
     theme->setStyleSheet(":/image/dark.qss");
     theme->setChartPen(QColor(200, 200, 200));
-
-    theme->setColor(PREF_FIELD_COLOUR_INT, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_REAL, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_STRING, QColor("#ab2cab"));
-    theme->setColor(PREF_FIELD_COLOUR_BOOL, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_CATEGORY, QColor("#a1a19b"));
-    theme->setColor(PREF_FIELD_COLOUR_DATE, QColor("#a380d1"));
-    theme->setColor(PREF_FIELD_COLOUR_ROWNUM, QColor("#89ab8e"));
 
     return theme;
 }
