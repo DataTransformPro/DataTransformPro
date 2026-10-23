@@ -31,6 +31,7 @@
 #include "qt/ThemeDialog.h"
 
 #include "../qt/ErrorDialog.h"
+#include "qt/LogDialog.h"
 #include "qt/stats/PropertyTable.h"
 #include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceNode.h"
@@ -486,6 +487,11 @@ void DataTransformPro::showPreferences() const {
 
 void DataTransformPro::showPlugins() {
     PluginDialog dialog(_pluginLibrary);
+    dialog.exec();
+}
+
+void DataTransformPro::showLog() {
+    LogDialog dialog;
     dialog.exec();
 }
 

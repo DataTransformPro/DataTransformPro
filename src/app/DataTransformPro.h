@@ -85,6 +85,8 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
 
     void selectTheme();
 
+    void showLog();
+
    private:
     void updateDensityPlot(const KernelDataMessage& kde) const;
 

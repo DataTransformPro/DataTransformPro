@@ -426,6 +426,9 @@ set(PROJECT_SOURCES
         src/model/Report.cpp
         src/controller/ScriptController.cpp
         src/controller/ScriptController.h
+        src/qt/LogDialog.cpp
+        src/qt/LogDialog.h
+        src/qt/LogDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -633,6 +636,7 @@ add_executable(UnitTests
         test/model/ReportMessageTest.cpp
         test/model/RenameMessageTest.cpp
         test/qt/RenameDialogTest.cpp
+        test/qt/LogDialogTest.cpp
         test/model/ScriptTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
