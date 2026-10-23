@@ -17,6 +17,35 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataFrameQtModel", LOG_FILE());
 
+namespace {
+// short column type label shown in the column header
+QString columnTypeAbbreviation(ColumnType type) {
+    switch (type) {
+        case booleanColumn:
+            return "bool";
+        case integerColumn:
+            return "int";
+        case realColumn:
+            return "real";
+        case numericColumn:
+            return "num";
+        case categoryColumn:
+            return "cat";
+        case characterColumn:
+            return "char";
+        case dateColumn:
+            return "date";
+        case mixedColumn:
+            return "mix";
+        case NAColumn:
+            return "na";
+        case unknownColumn:
+            return "unk";
+    }
+    return "unk";
+}
+}  // namespace
+
 DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const ThemePtr& theme, QObject* parent, bool editable)
     : QAbstractTableModel(parent), _dataframe(df), _editable(editable) {
     generateColorCache(theme);
@@ -144,8 +173,10 @@ QVariant DataFrameQtModel::headerData(int section, Qt::Orientation orientation, 
         QVariant h = _cachedHeaders[realCol];
         if (h.isValid()) return h;
 
+        // <1-based column index> - <column name> {<type abbreviation>}
         const std::string name = _dataframe->columnName(realCol);
-        QVariant header = QVariant(QString("%1 {%2}").arg(QString::fromStdString(name)).arg(realCol));
+        const ColumnType type = _dataframe->metadata() ? _dataframe->metadata()->columnType(realCol) : unknownColumn;
+        QVariant header = QVariant(QString("%1 - %2 {%3}").arg(section).arg(QString::fromStdString(name)).arg(columnTypeAbbreviation(type)));
         _cachedHeaders[realCol] = header;
         return header;
     }
