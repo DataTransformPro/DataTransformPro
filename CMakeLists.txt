@@ -204,6 +204,7 @@ set(PROJECT_SOURCES
         src/core/ContainerHelper.h
         src/io/Directory.h
         src/math/Math.h
+        src/math/Color.h
         src/math/Math.cpp
         src/math/VectorAlgorithm.h
         src/math/MeanAlgorithm.h
@@ -681,6 +682,7 @@ add_executable(UnitTests
         test/model/convert/CategoryColumnConverterTest.cpp
         test/math/CategoryAlgorithmTest.cpp
         test/math/MathFunctionTest.cpp
+        test/math/ColorTest.cpp
         test/math/RandTest.cpp
         test/math/CountedItemTest.cpp
         test/model/UserPreferenceTest.cpp

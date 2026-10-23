@@ -4,6 +4,7 @@
 #include "core/Id.h"
 
 #include <QColor>
+#include <QString>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -17,6 +18,7 @@ class Theme {
     std::string _stylesheet;
     std::unordered_map<std::string, QColor> _colors;
     QColor _chartPen;
+    QColor _background;  // table background - column colours are adjusted for contrast against it
 
    public:
     Theme() = default;
@@ -50,6 +52,15 @@ class Theme {
 
     const QColor& chartPen() const;
 
+    void setBackground(const QColor& color);
+
+    // invalid if unknown (not in the theme json and not found in the stylesheet)
+    const QColor& background() const;
+
+    // sets background from the QTableView rule in the stylesheet file; false (background unchanged) if
+    // the file can't be read or has no plain-colour QTableView background
+    bool loadBackgroundFromStyleSheet();
+
     Theme(const Theme&) = delete;
 
     Theme(Theme&&) = delete;
@@ -60,6 +71,10 @@ class Theme {
 };
 
 using ThemePtr = std::shared_ptr<Theme>;
+
+// background colour (background-color or background) of the last QTableView rule in qss text;
+// invalid if there is none or it isn't a plain colour (e.g. a gradient)
+QColor tableBackground(const QString& styleSheet);
 
 }  // namespace dtp
 

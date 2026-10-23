@@ -11,6 +11,8 @@ ThemePtr defaultTheme() {
     theme->setName("Light");
     theme->setStyleSheet(":/image/light.qss");
     theme->setChartPen(QColor(50, 50, 50));
+    // light.qss sets no QTableView background, so the table shows the Qt default (white)
+    if (!theme->loadBackgroundFromStyleSheet()) theme->setBackground(QColor("#ffffff"));
 
     return theme;
 }
@@ -22,6 +24,8 @@ ThemePtr darkTheme() {
     theme->setName("Dark");
     theme->setStyleSheet(":/image/dark.qss");
     theme->setChartPen(QColor(200, 200, 200));
+    // fallback is the dark.qss QTableView background, for when the resource isn't linked in (e.g. tools)
+    if (!theme->loadBackgroundFromStyleSheet()) theme->setBackground(QColor("#3c3f41"));
 
     return theme;
 }

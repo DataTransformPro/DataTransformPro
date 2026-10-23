@@ -1,5 +1,7 @@
 #include "DataFrameQtModel.h"
 
+#include <QGuiApplication>
+#include <QPalette>
 #include <QtGui/qcolor.h>
 #include <algorithm>
 #include <memory>
@@ -10,7 +12,9 @@
 #include "core/Preference.h"
 #include "core/PubSub.h"
 #include "io/Directory.h"
+#include "math/Color.h"
 #include "model/PreferenceUpdatedMessage.h"
+#include "model/ThemeUpdatedMessage.h"
 #include "qt/QtUtil.h"
 
 namespace dtp {
@@ -46,19 +50,28 @@ QString columnTypeAbbreviation(ColumnType type) {
 }
 }  // namespace
 
-DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, QObject* parent, bool editable)
-    : QAbstractTableModel(parent), _dataframe(df), _preferences(prefs), _editable(editable) {
-    generateColorCache(_preferences);
+DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent, bool editable)
+    : QAbstractTableModel(parent), _dataframe(df), _preferences(prefs), _theme(theme), _editable(editable) {
+    generateColorCache(_preferences, _theme);
     PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
+    PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
 }
 
-void DataFrameQtModel::generateColorCache(const UserPreferenceListPtr& prefs) {
+void DataFrameQtModel::generateColorCache(const UserPreferenceListPtr& prefs, const ThemePtr& theme) {
+    // a theme without a known background uses what the table shows when the stylesheet doesn't set one
+    QColor background = theme ? theme->background() : QColor();
+    if (!background.isValid() && qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr)
+        background = QGuiApplication::palette().color(QPalette::Base);
+    const Rgb backgroundRgb{background.red(), background.green(), background.blue()};
+
     // a missing preference (or list) or an unparseable value falls back to the default colour
-    auto colour = [&prefs](const char* field, const char* defaultColour) {
+    auto colour = [&prefs, &background, &backgroundRgb](const char* field, const char* defaultColour) {
         const UserPreferencePtr pref = prefs ? prefs->preference(PREF_CAT_DISPLAY, field) : nullptr;
-        if (pref == nullptr) return QColor(defaultColour);
-        const QColor c(QString::fromStdString(pref->value()));
-        return c.isValid() ? c : QColor(defaultColour);
+        QColor c = pref ? QColor(QString::fromStdString(pref->value())) : QColor();
+        if (!c.isValid()) c = QColor(defaultColour);
+        if (!background.isValid()) return c;
+        const Rgb adjusted = ensureContrast({c.red(), c.green(), c.blue()}, backgroundRgb);
+        return QColor(adjusted.red, adjusted.green, adjusted.blue);
     };
 
     _cachedColumnColors[booleanColumn] = colour(PREF_FIELD_COLOUR_BOOL, PREF_DEFAULT_COLOUR_BOOL);
@@ -69,7 +82,13 @@ void DataFrameQtModel::generateColorCache(const UserPreferenceListPtr& prefs) {
     _cachedColumnColors[dateColumn] = colour(PREF_FIELD_COLOUR_DATE, PREF_DEFAULT_COLOUR_DATE);
     _rowNumberColor = colour(PREF_FIELD_COLOUR_ROWNUM, PREF_DEFAULT_COLOUR_ROWNUM);
 
-    logger->debug("color cache created for dataframe {}", _dataframe->name());
+    logger->debug("color cache created for dataframe {} against background {}", _dataframe->name(), background.name().toStdString());
+}
+
+// rebuild the colour cache and repaint the loaded rows with it
+void DataFrameQtModel::refreshColors() {
+    generateColorCache(_preferences, _theme);
+    if (_modelRows > 0) emit dataChanged(index(0, 0), index(_modelRows - 1, columnCount({}) - 1), {Qt::ForegroundRole});
 }
 
 DataFrameQtModel::~DataFrameQtModel() {
@@ -210,8 +229,13 @@ void DataFrameQtModel::handleMessage(Message& msg) {
     switch (msg.id()) {
         case PreferenceUpdatedMessage::typeID: {
             // the preference dialog edits the application list in place, so re-read colours from it
-            generateColorCache(_preferences);
-            if (_modelRows > 0) emit dataChanged(index(0, 0), index(_modelRows - 1, columnCount({}) - 1), {Qt::ForegroundRole});
+            refreshColors();
+            break;
+        }
+        case ThemeUpdatedMessage::typeID: {
+            const ThemeUpdatedMessage& tm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
+            _theme = tm.theme();
+            refreshColors();
             break;
         }
     }

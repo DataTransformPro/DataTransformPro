@@ -8,6 +8,7 @@
 #include "core/PubSub.h"
 #include "DelimiterAnalyzer.h"
 #include "core/Preference.h"
+#include "default/DefaultTheme.h"
 #include "io/Directory.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/RenameMessage.h"
@@ -521,7 +522,14 @@ DataFrameTab* FileController::addDataFrameTab(const DataFramePtr& dataframe) con
     applyFontPreferences(dataFrameTab, _applicationPreferences);  // before determineColumnWidths() below, which measures with these fonts
     _tab->addTab(dataFrameTab, dataframe->name().c_str());
 
-    DataFrameQtModel* m = new DataFrameQtModel(dataframe, _applicationPreferences, dataFrameTab);
+    UserPreferencePtr themePtr = _applicationPreferences ? _applicationPreferences->preference(PREF_CAT_DISPLAY, PREF_FIELD_THEME) : nullptr;
+    ThemePtr theme;
+    if (themePtr != nullptr && _config)
+        theme = _config->theme(themePtr->value());
+    else
+        theme = defaultTheme();
+
+    DataFrameQtModel* m = new DataFrameQtModel(dataframe, _applicationPreferences, theme, dataFrameTab);
     DataFrameQtSortModel* sortedModel = new DataFrameQtSortModel(dataFrameTab);
     sortedModel->setSourceModel(m);
     dataFrameTab->tableView()->setModel(sortedModel);

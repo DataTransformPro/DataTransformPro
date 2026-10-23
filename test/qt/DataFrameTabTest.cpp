@@ -13,6 +13,7 @@
 #include "helper/LoadHelper.h"
 #include "math/Rand.h"
 #include "default/DefaultPreference.h"
+#include "default/DefaultTheme.h"
 #include "qt/DataFrameTab.h"
 #include "qt/QtUtil.h"
 #include "qt/model/DataFrameQtModel.h"
@@ -44,7 +45,7 @@ struct WiredTab {
 WiredTab createWiredTab(const std::string& tabName, DataFramePtr df = loadSmallCsv()) {
     auto tab = std::make_unique<DataFrameTab>(tabName);
 
-    auto* model = new DataFrameQtModel(df, defaultPreferences(), tab.get());
+    auto* model = new DataFrameQtModel(df, defaultPreferences(), defaultTheme(), tab.get());
     auto* sortModel = new DataFrameQtSortModel(tab.get());
     sortModel->setSourceModel(model);
     tab->tableView()->setModel(sortModel);

@@ -6,6 +6,7 @@
 #include <array>
 
 #include "core/ISubscriber.h"
+#include "model/Theme.h"
 #include "model/UserPreferenceList.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
@@ -14,15 +15,16 @@ namespace dtp {
 
 /**
  * This model draws each column in its type colour, read from the user preferences
- * (PREF_FIELD_COLOUR_*). We need colors:
+ * (PREF_FIELD_COLOUR_*) and adjusted for WCAG contrast against the theme background.
+ * We need colors:
  *  1) on creation
- *  2) whenever the preferences change
+ *  2) whenever the preferences or the theme change
  */
 class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     Q_OBJECT
 
    public:
-    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, QObject* parent = nullptr, bool editable = false);
+    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
 
     ~DataFrameQtModel() override;
 
@@ -56,11 +58,14 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     DataFrameQtModel& operator=(DataFrameQtModel&&) = delete;
 
-    void generateColorCache(const UserPreferenceListPtr& prefs);
+    void generateColorCache(const UserPreferenceListPtr& prefs, const ThemePtr& theme);
 
    private:
+    void refreshColors();
+
     DataFramePtr _dataframe;
     UserPreferenceListPtr _preferences;
+    ThemePtr _theme;
     size32 _modelRows = 0;
     size32 _rowsToLoad = 20000;
     bool _editable = false;
