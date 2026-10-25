@@ -429,6 +429,22 @@ set(PROJECT_SOURCES
         src/qt/LogDialog.cpp
         src/qt/LogDialog.h
         src/qt/LogDialog.ui
+        src/model/transform/Transform.cpp
+        src/model/transform/Transform.h
+        src/model/transform/TransformStep.cpp
+        src/model/transform/TransformStep.h
+        src/model/transform/DataFrameSpec.cpp
+        src/model/transform/DataFrameSpec.h
+        src/model/transform/FieldSpec.cpp
+        src/model/transform/FieldSpec.h
+        src/model/transform/ReorderStep.cpp
+        src/model/transform/ReorderStep.h
+        src/model/transform/InOutStep.cpp
+        src/model/transform/InOutStep.h
+        src/model/transform/InStep.cpp
+        src/model/transform/InStep.h
+        src/model/transform/OutStep.cpp
+        src/model/transform/OutStep.h
 )
 
 add_executable(PreferenceFileGenerator
