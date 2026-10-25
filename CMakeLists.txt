@@ -654,6 +654,8 @@ add_executable(UnitTests
         test/qt/RenameDialogTest.cpp
         test/qt/LogDialogTest.cpp
         test/model/ScriptTest.cpp
+        test/model/transform/FieldSpecTest.cpp
+        test/model/transform/DataFrameSpecTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
         test/core/pubsub/NumberMessage.cpp

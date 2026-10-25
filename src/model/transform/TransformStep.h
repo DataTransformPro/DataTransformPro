@@ -9,13 +9,14 @@ namespace dtp {
  */
 class TransformStep {
     Id _id;
+    std::string _name;
 
    public:
-    TransformStep();
-
-    const Id& id() const;
+    TransformStep(const std::string& name);
 
     virtual ~TransformStep() = default;
+
+    const Id& id() const;
 
     TransformStep(const TransformStep&) = delete;
 

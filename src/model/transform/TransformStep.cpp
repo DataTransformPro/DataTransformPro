@@ -2,7 +2,7 @@
 
 namespace dtp {
 
-TransformStep::TransformStep() : _id(generateId("st")) {
+TransformStep::TransformStep(const std::string& name) : _id(generateId("st")), _name(name)  {
 }
 
 const Id& TransformStep::id() const {

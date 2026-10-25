@@ -1,8 +1,10 @@
 #ifndef DTP_DATAFRAMESPEC_H
 #define DTP_DATAFRAMESPEC_H
+#include "FieldSpec.h"
 #include "core/Id.h"
 
 #include <string>
+#include <vector>
 
 namespace dtp {
 
@@ -12,25 +14,38 @@ namespace dtp {
 class DataFrameSpec {
     Id _id;
     std::string _name;
-
+    std::vector<FieldSpec> _fields;
+    
    public:
-    explicit DataFrameSpec(const std::string& name);
+    DataFrameSpec(const std::string& name);
 
     DataFrameSpec(const Id& id, const std::string& name);
 
     ~DataFrameSpec() = default;
 
-    DataFrameSpec(const DataFrameSpec&) = delete;
+    void appendField(const FieldSpec& field);
 
-    DataFrameSpec(DataFrameSpec&&) = delete;
+    void insertField(size32 index, const FieldSpec& field);
 
-    DataFrameSpec& operator=(const DataFrameSpec&) = delete;
+    void removeField(size32 index);
 
-    DataFrameSpec& operator=(DataFrameSpec&&) = delete;
+    void removeField(const Id& id);
+
+    void clearFields();
+
+    DataFrameSpec(const DataFrameSpec& other);
+
+    DataFrameSpec(DataFrameSpec&& other) noexcept;
+
+    DataFrameSpec& operator=(const DataFrameSpec& other);
+
+    DataFrameSpec& operator=(DataFrameSpec&& other) noexcept;
 
     const Id& id() const;
 
     const std::string& name() const;
+
+    const std::vector<FieldSpec>& fields() const;
 };
 
 }  // namespace dtp

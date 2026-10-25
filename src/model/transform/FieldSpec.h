@@ -23,13 +23,13 @@ class FieldSpec {
 
     ~FieldSpec() = default;
 
-    FieldSpec(const FieldSpec&) = delete;
+    FieldSpec(const FieldSpec& other);
 
-    FieldSpec(FieldSpec&&) = delete;
+    FieldSpec(FieldSpec&& other) noexcept;
 
-    FieldSpec& operator=(const FieldSpec&) = delete;
+    FieldSpec& operator=(const FieldSpec& other);
 
-    FieldSpec& operator=(FieldSpec&&) = delete;
+    FieldSpec& operator=(FieldSpec&& other) noexcept;
 
     const Id& id() const;
 
