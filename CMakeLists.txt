@@ -663,6 +663,7 @@ add_executable(UnitTests
         test/model/transform/InStepTest.cpp
         test/model/transform/OutStepTest.cpp
         test/model/transform/ReorderStepTest.cpp
+        test/model/transform/MapStepTest.cpp
         test/model/transform/TransformTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h

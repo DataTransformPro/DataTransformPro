@@ -22,17 +22,17 @@ protected:
 
     void addOutputField(const FieldSpec& field);
 
-    void removeInputField(const Id& id);
+    virtual void removeInputField(const Id& id);
 
-    void removeOutputField(const Id& id);
+    virtual void removeOutputField(const Id& id);
 
     size32 inputSize() const;
 
     size32 outputSize() const;
 
-    void clearInputFields();
+    virtual void clearInputFields();
 
-    void clearOutputFields();
+    virtual void clearOutputFields();
 
     // in order
     const DataFrameSpec& inputFields() const;
