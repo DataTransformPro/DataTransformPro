@@ -13,4 +13,8 @@ void Transform::removeStep(const Id& step) {
     std::erase_if(_steps, [&step](const std::unique_ptr<TransformStep>& s) { return s->id() == step; });
 }
 
+size32 Transform::size() const {
+    return _steps.size();
+}
+
 }  // namespace dtp

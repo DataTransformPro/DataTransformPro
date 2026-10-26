@@ -31,7 +31,18 @@ class DataFrameSpec {
 
     void removeField(const Id& id);
 
+    FieldSpec getField(size32 index) const;
+
+    FieldSpec getField(const Id& fieldId) const;
+
     void clearFields();
+
+    size32 getPosition(const Id& id) const;
+
+    size32 size() const;
+
+    // in order
+    const std::vector<FieldSpec>& getFields() const;
 
     DataFrameSpec(const DataFrameSpec& other);
 
@@ -44,8 +55,6 @@ class DataFrameSpec {
     const Id& id() const;
 
     const std::string& name() const;
-
-    const std::vector<FieldSpec>& fields() const;
 };
 
 }  // namespace dtp

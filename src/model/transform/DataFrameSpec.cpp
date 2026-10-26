@@ -1,5 +1,7 @@
 #include "DataFrameSpec.h"
 
+#include <algorithm>
+#include <stdexcept>
 #include <utility>
 
 namespace dtp {
@@ -45,8 +47,36 @@ const std::string& DataFrameSpec::name() const {
     return _name;
 }
 
-const std::vector<FieldSpec>& DataFrameSpec::fields() const {
-    return _fields;
+FieldSpec DataFrameSpec::getField(size32 index) const {
+    if (index >= _fields.size()) {
+        throw std::out_of_range("FieldSpec index out of range");
+    }
+    return _fields.at(index);
+}
+
+FieldSpec DataFrameSpec::getField(const Id& fieldId) const {
+    const auto it = std::ranges::find(_fields, fieldId, &FieldSpec::id);
+    if (it == _fields.end()) {
+        throw std::out_of_range("FieldSpec id not found: " + fieldId);
+    }
+    return *it;
+}
+
+size32 DataFrameSpec::size() const {
+    return _fields.size();
+}
+
+/**
+ *
+ * @param id
+ * @return index of given field, 0-based
+ */
+size32 DataFrameSpec::getPosition(const Id& id) const {
+    const auto it = std::ranges::find(_fields, id, &FieldSpec::id);
+    if (it == _fields.end()) {
+        throw std::out_of_range("FieldSpec id not found: " + id);
+    }
+    return static_cast<size32>(std::distance(_fields.begin(), it));
 }
 
 void DataFrameSpec::appendField(const FieldSpec& field) {
@@ -54,10 +84,16 @@ void DataFrameSpec::appendField(const FieldSpec& field) {
 }
 
 void DataFrameSpec::insertField(size32 index, const FieldSpec& field) {
+    if (index > _fields.size()) {
+        return;
+    }
     _fields.insert(_fields.begin() + index, field);
 }
 
 void DataFrameSpec::removeField(size32 index) {
+    if (index >= _fields.size()) {
+        return;
+    }
     _fields.erase(_fields.begin() + index);
 }
 
@@ -69,4 +105,7 @@ void DataFrameSpec::clearFields() {
     _fields.clear();
 }
 
+const std::vector<FieldSpec>& DataFrameSpec::getFields() const {
+    return _fields;
+}
 }  // namespace dtp

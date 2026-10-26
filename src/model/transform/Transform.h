@@ -22,6 +22,8 @@ class Transform {
 
     void removeStep(const Id& step);
 
+    size32 size() const;
+
     Transform(const Transform&) = delete;
 
     Transform(Transform&&) = delete;

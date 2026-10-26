@@ -11,6 +11,8 @@ class ReorderStep : public InOutStep {
 
     ~ReorderStep() override = default;
 
+    void moveField(const Id& id, size32 newPosition);
+
     ReorderStep(const ReorderStep&) = delete;
 
     ReorderStep(ReorderStep&&) = delete;

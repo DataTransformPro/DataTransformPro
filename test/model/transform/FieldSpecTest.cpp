@@ -12,11 +12,26 @@ namespace {
 void requireSame(const FieldSpec& actual, const FieldSpec& expected) {
     REQUIRE(expected.id() == actual.id());
     REQUIRE(expected.name() == actual.name());
-    REQUIRE(expected.index() == actual.index());
     REQUIRE(expected.type() == actual.type());
 }
 
 }  // namespace
+
+TEST_CASE("FieldSpec - constructor with id", "[FieldSpec]") {
+    const FieldSpec spec("fs-1", "price", realColumn);
+
+    REQUIRE("fs-1" == spec.id());
+    REQUIRE("price" == spec.name());
+    REQUIRE(realColumn == spec.type());
+}
+
+TEST_CASE("FieldSpec - constructor generates id", "[FieldSpec]") {
+    const FieldSpec spec("price", realColumn);
+
+    REQUIRE(spec.id().starts_with("fs-"));
+    REQUIRE("price" == spec.name());
+    REQUIRE(realColumn == spec.type());
+}
 
 TEST_CASE("FieldSpec - special members are noexcept movable", "[FieldSpec]") {
     REQUIRE(std::is_copy_constructible_v<FieldSpec>);
@@ -26,7 +41,7 @@ TEST_CASE("FieldSpec - special members are noexcept movable", "[FieldSpec]") {
 }
 
 TEST_CASE("FieldSpec - copy constructor", "[FieldSpec]") {
-    const FieldSpec original("fs-1", "price", 3, realColumn);
+    const FieldSpec original("fs-1", "price", realColumn);
     const FieldSpec copy(original);
 
     requireSame(copy, original);
@@ -34,8 +49,8 @@ TEST_CASE("FieldSpec - copy constructor", "[FieldSpec]") {
 }
 
 TEST_CASE("FieldSpec - copy assignment", "[FieldSpec]") {
-    const FieldSpec original("fs-1", "price", 3, realColumn);
-    FieldSpec target("fs-2", "name", 0, characterColumn);
+    const FieldSpec original("fs-1", "price", realColumn);
+    FieldSpec target("fs-2", "name", characterColumn);
 
     target = original;
 
@@ -44,19 +59,18 @@ TEST_CASE("FieldSpec - copy assignment", "[FieldSpec]") {
 }
 
 TEST_CASE("FieldSpec - copy self-assignment", "[FieldSpec]") {
-    FieldSpec spec("fs-1", "price", 3, realColumn);
+    FieldSpec spec("fs-1", "price", realColumn);
     const FieldSpec& alias = spec;
 
     spec = alias;
 
     REQUIRE("fs-1" == spec.id());
     REQUIRE("price" == spec.name());
-    REQUIRE(3 == spec.index());
     REQUIRE(realColumn == spec.type());
 }
 
 TEST_CASE("FieldSpec - move constructor", "[FieldSpec]") {
-    FieldSpec original("fs-1", "price", 3, realColumn);
+    FieldSpec original("fs-1", "price", realColumn);
     const FieldSpec expected(original);
 
     const FieldSpec moved(std::move(original));
@@ -65,9 +79,9 @@ TEST_CASE("FieldSpec - move constructor", "[FieldSpec]") {
 }
 
 TEST_CASE("FieldSpec - move assignment", "[FieldSpec]") {
-    FieldSpec original("fs-1", "price", 3, realColumn);
+    FieldSpec original("fs-1", "price", realColumn);
     const FieldSpec expected(original);
-    FieldSpec target("fs-2", "name", 0, characterColumn);
+    FieldSpec target("fs-2", "name", characterColumn);
 
     target = std::move(original);
 
@@ -75,19 +89,18 @@ TEST_CASE("FieldSpec - move assignment", "[FieldSpec]") {
 }
 
 TEST_CASE("FieldSpec - move self-assignment", "[FieldSpec]") {
-    FieldSpec spec("fs-1", "price", 3, realColumn);
+    FieldSpec spec("fs-1", "price", realColumn);
     FieldSpec& alias = spec;
 
     spec = std::move(alias);
 
     REQUIRE("fs-1" == spec.id());
     REQUIRE("price" == spec.name());
-    REQUIRE(3 == spec.index());
     REQUIRE(realColumn == spec.type());
 }
 
 TEST_CASE("FieldSpec - generated id is kept by copy", "[FieldSpec]") {
-    const FieldSpec original("price", 3, realColumn);
+    const FieldSpec original("price", realColumn);
     const FieldSpec copy(original);
 
     REQUIRE_FALSE(original.id().empty());
@@ -97,12 +110,12 @@ TEST_CASE("FieldSpec - generated id is kept by copy", "[FieldSpec]") {
 TEST_CASE("FieldSpec - vector growth keeps values", "[FieldSpec]") {
     std::vector<FieldSpec> specs;
     for (size32 i = 0; i < 20; ++i) {
-        specs.emplace_back("fs-" + std::to_string(i), "field" + std::to_string(i), i, integerColumn);
+        specs.emplace_back("fs-" + std::to_string(i), "field" + std::to_string(i), integerColumn);
     }
 
     for (size32 i = 0; i < 20; ++i) {
         REQUIRE("fs-" + std::to_string(i) == specs[i].id());
         REQUIRE("field" + std::to_string(i) == specs[i].name());
-        REQUIRE(i == specs[i].index());
+        REQUIRE(integerColumn == specs[i].type());
     }
 }

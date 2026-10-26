@@ -13,13 +13,12 @@ namespace dtp {
 class FieldSpec {
     Id _id;
     std::string _name;
-    size32 _index;
     ColumnType _type;
 
    public:
-    FieldSpec(const std::string& name, size32 index, ColumnType type);
+    FieldSpec(const std::string& name, ColumnType type);
 
-    FieldSpec(const Id& id, const std::string& name, size32 index, ColumnType type);
+    FieldSpec(const Id& id, const std::string& name, ColumnType type);
 
     ~FieldSpec() = default;
 
@@ -34,8 +33,6 @@ class FieldSpec {
     const Id& id() const;
 
     const std::string& name() const;
-
-    size32 index() const;
 
     ColumnType type() const;
 };
