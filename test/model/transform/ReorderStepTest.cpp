@@ -6,14 +6,17 @@
 
 #include "model/transform/ReorderStep.h"
 
+#include "helper/LoadHelper.h"
+
 using namespace dtp;
 
 namespace {
 
 using Order = std::vector<std::string>;
 
-// ReorderStep is not movable, so fill an existing step
+// ReorderStep is not movable, so fill an existing step. Replaces the small.csv columns with known ids
 void addOutputFields(ReorderStep& step) {
+    step.clearOutputFields();
     for (const char* id : {"a", "b", "c", "d"}) {
         step.addOutputField(FieldSpec(id, id, integerColumn));
     }
@@ -30,7 +33,7 @@ Order order(const ReorderStep& step) {
 }  // namespace
 
 TEST_CASE("ReorderStep - move field forward", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("a", 2);
@@ -39,7 +42,7 @@ TEST_CASE("ReorderStep - move field forward", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move first field to last", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("a", 3);
@@ -48,7 +51,7 @@ TEST_CASE("ReorderStep - move first field to last", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move field backward", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("d", 1);
@@ -57,7 +60,7 @@ TEST_CASE("ReorderStep - move field backward", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move last field to first", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("d", 0);
@@ -66,7 +69,7 @@ TEST_CASE("ReorderStep - move last field to first", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move to same position is no-op", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("b", 1);
@@ -75,7 +78,7 @@ TEST_CASE("ReorderStep - move to same position is no-op", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move past end is no-op", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     step.moveField("a", 4);
@@ -84,7 +87,7 @@ TEST_CASE("ReorderStep - move past end is no-op", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
 
     REQUIRE_THROWS_AS(step.moveField("missing", 1), std::out_of_range);
@@ -92,14 +95,14 @@ TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move does not change size or input", "[ReorderStep]") {
-    ReorderStep step("reorder");
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
     step.addInputField(FieldSpec("in-1", "x", integerColumn));
 
     step.moveField("a", 2);
 
     REQUIRE(4 == step.outputSize());
-    REQUIRE(1 == step.inputSize());
+    REQUIRE(4 == step.inputSize());  // 3 small.csv columns + in-1
 }
 
 TEST_CASE("ReorderStep - is an InOutStep, not copyable/movable", "[ReorderStep]") {

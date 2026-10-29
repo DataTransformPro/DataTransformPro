@@ -7,11 +7,13 @@ namespace dtp {
 
 class ReorderStep : public InOutStep {
    public:
-    ReorderStep(const std::string& name);
+    ReorderStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
 
     ~ReorderStep() override = default;
 
     void moveField(const Id& id, size32 newPosition);
+
+    TransformResult execute(std::vector<std::string_view>& inputRow) override;
 
     ReorderStep(const ReorderStep&) = delete;
 

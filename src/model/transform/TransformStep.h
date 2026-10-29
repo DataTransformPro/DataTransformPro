@@ -1,6 +1,7 @@
 #ifndef DTP_TRANSFORMSTEP_H
 #define DTP_TRANSFORMSTEP_H
 #include "DataFrameSpec.h"
+#include "TransformResult.h"
 
 namespace dtp {
 
@@ -18,6 +19,10 @@ class TransformStep {
 
     const Id& id() const;
 
+    const std::string& name() const;
+
+    virtual TransformResult execute(std::vector<std::string_view>& inputRow) = 0;
+
     TransformStep(const TransformStep&) = delete;
 
     TransformStep(TransformStep&&) = delete;
@@ -27,6 +32,7 @@ class TransformStep {
     TransformStep& operator=(TransformStep&&) = delete;
 };
 
+using TransformStepPtr = std::unique_ptr<TransformStep>;
 }  // namespace dtp
 
 #endif

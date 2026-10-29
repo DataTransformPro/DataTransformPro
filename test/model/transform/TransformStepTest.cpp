@@ -5,15 +5,27 @@
 
 using namespace dtp;
 
+namespace {
+
+// TransformStep is abstract
+class TestStep : public TransformStep {
+   public:
+    using TransformStep::TransformStep;
+
+    TransformResult execute(std::vector<std::string_view>& inputRow) override { return {}; }
+};
+
+}  // namespace
+
 TEST_CASE("TransformStep - constructor generates id", "[TransformStep]") {
-    const TransformStep step("step");
+    const TestStep step("step");
 
     REQUIRE(step.id().starts_with("st-"));
 }
 
 TEST_CASE("TransformStep - each step has its own id", "[TransformStep]") {
-    const TransformStep first("first");
-    const TransformStep second("second");
+    const TestStep first("first");
+    const TestStep second("second");
 
     REQUIRE(first.id() != second.id());
 }

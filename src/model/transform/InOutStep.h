@@ -2,6 +2,7 @@
 #define DTP_INOUTSTEP_H
 #include "DataFrameSpec.h"
 #include "TransformStep.h"
+#include "model/dataframe/DataFrame.h"
 
 namespace dtp {
 
@@ -14,7 +15,7 @@ protected:
     DataFrameSpec _output;
 
    public:
-    InOutStep(const std::string& name);
+    InOutStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
 
     ~InOutStep() override = default;
 
@@ -47,6 +48,9 @@ protected:
     InOutStep& operator=(const InOutStep&) = delete;
 
     InOutStep& operator=(InOutStep&&) = delete;
+
+private:
+    static void addFields(const DataFramePtr& df, DataFrameSpec& spec);
 };
 
 }  // namespace dtp

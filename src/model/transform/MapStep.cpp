@@ -5,7 +5,7 @@
 
 namespace dtp {
 
-MapStep::MapStep(const std::string& name) : InOutStep(name) {
+MapStep::MapStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output) : InOutStep(name, input, output) {
 }
 
 /**
@@ -81,4 +81,16 @@ std::vector<Id> MapStep::mappingsFor(const Id& input) const {
     }
     return it->second;
 }
+// not yet implemented - reports success so a Transform can run
+TransformResult MapStep::execute(std::vector<std::string_view>& inputRow) {
+    TransformResult result;
+
+
+
+    result.success = true;
+    result.stepId = id();
+    result.stepName = name();
+    return result;
+}
+
 }  // namespace dtp

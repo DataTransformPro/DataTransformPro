@@ -6,14 +6,18 @@
 
 #include "model/transform/MapStep.h"
 
+#include "helper/LoadHelper.h"
+
 using namespace dtp;
 
 namespace {
 
 using Ids = std::vector<std::string>;
 
-// MapStep is not movable, so fill an existing step
+// MapStep is not movable, so fill an existing step. Replaces the small.csv columns with known ids
 void addFields(MapStep& step) {
+    step.clearInputFields();
+    step.clearOutputFields();
     for (const char* id : {"in-1", "in-2"}) {
         step.addInputField(FieldSpec(id, id, integerColumn));
     }
@@ -25,7 +29,10 @@ void addFields(MapStep& step) {
 }  // namespace
 
 TEST_CASE("MapStep - new step has no mappings", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+
+    step.map("in-1", "out-1");
+
     addFields(step);
 
     REQUIRE(step.mapping().empty());
@@ -33,7 +40,7 @@ TEST_CASE("MapStep - new step has no mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map one input to many outputs", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
 
     step.map("in-1", "out-2");
@@ -45,7 +52,7 @@ TEST_CASE("MapStep - map one input to many outputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map same output twice is no-op", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
 
     step.map("in-1", "out-1");
@@ -55,7 +62,7 @@ TEST_CASE("MapStep - map same output twice is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map several inputs", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
 
     step.map("in-1", "out-1");
@@ -68,7 +75,7 @@ TEST_CASE("MapStep - map several inputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map output from second input throws", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
 
@@ -79,7 +86,7 @@ TEST_CASE("MapStep - map output from second input throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove mapping frees output for remap", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
 
@@ -91,7 +98,7 @@ TEST_CASE("MapStep - remove mapping frees output for remap", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
     step.map("in-1", "out-2");
@@ -104,7 +111,7 @@ TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove last mapping drops input", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
 
@@ -114,7 +121,7 @@ TEST_CASE("MapStep - remove last mapping drops input", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove unknown mapping is no-op", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
 
@@ -127,7 +134,7 @@ TEST_CASE("MapStep - remove unknown mapping is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove mapping keeps fields", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
 
@@ -138,7 +145,7 @@ TEST_CASE("MapStep - remove mapping keeps fields", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map unknown field throws", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
 
     REQUIRE_THROWS_AS(step.map("missing", "out-1"), std::out_of_range);
@@ -148,7 +155,7 @@ TEST_CASE("MapStep - map unknown field throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input field removes its mappings", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
     step.map("in-2", "out-2");
@@ -161,7 +168,7 @@ TEST_CASE("MapStep - remove input field removes its mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove output field removes its mappings", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
     step.map("in-1", "out-2");
@@ -176,13 +183,13 @@ TEST_CASE("MapStep - remove output field removes its mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - clear fields removes all mappings", "[MapStep]") {
-    MapStep inputCleared("map");
+    MapStep inputCleared("map", loadSmallCsv(), loadSmallCsv());
     addFields(inputCleared);
     inputCleared.map("in-1", "out-1");
     inputCleared.clearInputFields();
     REQUIRE(inputCleared.mapping().empty());
 
-    MapStep outputCleared("map");
+    MapStep outputCleared("map", loadSmallCsv(), loadSmallCsv());
     addFields(outputCleared);
     outputCleared.map("in-1", "out-1");
     outputCleared.clearOutputFields();
@@ -190,7 +197,7 @@ TEST_CASE("MapStep - clear fields removes all mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove via InOutStep removes mappings", "[MapStep]") {
-    MapStep step("map");
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
     addFields(step);
     step.map("in-1", "out-1");
     step.map("in-2", "out-2");

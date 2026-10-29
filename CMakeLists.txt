@@ -447,6 +447,10 @@ set(PROJECT_SOURCES
         src/model/transform/OutStep.h
         src/model/transform/MapStep.cpp
         src/model/transform/MapStep.h
+        src/model/transform/TransformResult.cpp
+        src/model/transform/TransformResult.h
+        src/model/transform/TransformException.cpp
+        src/model/transform/TransformException.h
 )
 
 add_executable(PreferenceFileGenerator

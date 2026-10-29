@@ -1,6 +1,8 @@
 #ifndef DTP_TRANSFORM_H
 #define DTP_TRANSFORM_H
+#include "TransformResult.h"
 #include "TransformStep.h"
+#include "model/dataframe/DataFrame.h"
 
 #include <vector>
 #include <memory>
@@ -11,16 +13,37 @@ namespace dtp {
  * Collection of steps to transform a single data frame into a new dataframe
  */
 class Transform {
-    std::vector<std::unique_ptr<TransformStep>> _steps;
+    Id _id;
+    std::string _name;
+    std::string _description;
+    std::vector<TransformStepPtr> _steps;
+    DataFramePtr _inputFrame;
+    std::filesystem::path _outputFrame;  // batch write to this
 
    public:
-    Transform() = default;
+    Transform(const DataFramePtr& input, const std::filesystem::path& output);
 
     ~Transform() = default;
 
-    void addStep(std::unique_ptr<TransformStep> step);
+    const Id& id() const;
+
+    const std::string& name() const;
+
+    void setName(const std::string& name);
+
+    const std::string& description() const;
+
+    void setDescription(const std::string& description);
+
+    const DataFramePtr& inputFrame() const;
+
+    const std::filesystem::path& outputFrame() const;
+
+    void addStep(TransformStepPtr step);
 
     void removeStep(const Id& step);
+
+    TransformResult execute();
 
     size32 size() const;
 

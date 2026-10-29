@@ -8,4 +8,8 @@ TransformStep::TransformStep(const std::string& name) : _id(generateId("st")), _
 const Id& TransformStep::id() const {
     return _id;
 }
+
+const std::string& TransformStep::name() const {
+    return _name;
+}
 }  // namespace dtp

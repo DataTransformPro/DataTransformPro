@@ -15,7 +15,7 @@ class MapStep : public InOutStep {
     std::unordered_map<Id, std::vector<Id>> _mapping;  // input -> output
 
    public:
-    MapStep(const std::string& name);
+    MapStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
 
     ~MapStep() override = default;
 
@@ -39,6 +39,8 @@ class MapStep : public InOutStep {
 
     // outputs in the order they were mapped, empty if input is not mapped
     std::vector<Id> mappingsFor(const Id& input) const;
+
+    TransformResult execute(std::vector<std::string_view>& inputRow) override;
 
     MapStep(const MapStep&) = delete;
 
