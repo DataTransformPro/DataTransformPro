@@ -18,13 +18,13 @@ using Ids = std::vector<std::string>;
 void addOutputFields(MapStep& step) {
     step.clearOutputFields();
     for (const char* id : {"out-1", "out-2", "out-3"}) {
-        step.addOutputField(FieldSpec(id, id, integerColumn));
+        step.addOutputField(std::make_shared<FieldSpec>(id, id, integerColumn));
     }
 }
 
 // id the ctor gave the small.csv input column at col
 Id inputId(const MapStep& step, size32 col) {
-    return step.inputFields().getFields()[col].id();
+    return step.inputFields().getFields()[col]->id();
 }
 
 }  // namespace

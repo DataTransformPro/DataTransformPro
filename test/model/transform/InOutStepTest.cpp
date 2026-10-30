@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include <algorithm>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -26,7 +27,7 @@ class TestInOutStep : public InOutStep {
 Order order(const DataFrameSpec& spec) {
     Order ids;
     for (const auto& field : spec.getFields()) {
-        ids.push_back(field.id());
+        ids.push_back(field->id());
     }
     return ids;
 }
@@ -34,7 +35,7 @@ Order order(const DataFrameSpec& spec) {
 Order names(const DataFrameSpec& spec) {
     Order result;
     for (const auto& field : spec.getFields()) {
-        result.push_back(field.name());
+        result.push_back(field->name());
     }
     return result;
 }
@@ -58,9 +59,9 @@ TEST_CASE("InOutStep - new step copies dataframe column types", "[InOutStep]") {
 
     for (const DataFrameSpec* spec : {&step.inputFields(), &step.outputFields()}) {
         const auto& fields = spec->getFields();
-        REQUIRE(characterColumn == fields[0].type());
-        REQUIRE(integerColumn == fields[1].type());
-        REQUIRE(realColumn == fields[2].type());
+        REQUIRE(characterColumn == fields[0]->type());
+        REQUIRE(integerColumn == fields[1]->type());
+        REQUIRE(realColumn == fields[2]->type());
     }
 }
 
@@ -86,7 +87,7 @@ TEST_CASE("InOutStep - null output dataframe throws", "[InOutStep]") {
 TEST_CASE("InOutStep - add field appends after dataframe columns", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
 
-    step.addOutputField(FieldSpec("out-1", "extra", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "extra", integerColumn));
 
     REQUIRE(3 == step.inputSize());
     REQUIRE(4 == step.outputSize());
@@ -95,8 +96,8 @@ TEST_CASE("InOutStep - add field appends after dataframe columns", "[InOutStep]"
 
 TEST_CASE("InOutStep - remove input and output fields by id", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    const Id nameId = step.inputFields().getFields()[0].id();
-    const Id ageId = step.outputFields().getFields()[1].id();
+    const Id nameId = step.inputFields().getFields()[0]->id();
+    const Id ageId = step.outputFields().getFields()[1]->id();
 
     step.removeInputField(nameId);
     step.removeOutputField(ageId);
@@ -107,7 +108,7 @@ TEST_CASE("InOutStep - remove input and output fields by id", "[InOutStep]") {
 
 TEST_CASE("InOutStep - remove with unknown id is no-op", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    const Id outputId = step.outputFields().getFields()[0].id();
+    const Id outputId = step.outputFields().getFields()[0]->id();
 
     step.removeInputField(outputId);  // output id, not in input
     step.removeOutputField("missing");
@@ -132,13 +133,71 @@ TEST_CASE("InOutStep - clear input and output separately", "[InOutStep]") {
 TEST_CASE("InOutStep - fields keep insertion order", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
     step.clearOutputFields();
-    step.addOutputField(FieldSpec("c", "c", integerColumn));
-    step.addOutputField(FieldSpec("a", "a", integerColumn));
-    step.addOutputField(FieldSpec("b", "b", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("c", "c", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("a", "a", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("b", "b", integerColumn));
 
     REQUIRE(Order{"c", "a", "b"} == order(step.outputFields()));
-    REQUIRE("a" == step.outputFields().getFields()[1].name());
-    REQUIRE(integerColumn == step.outputFields().getFields()[1].type());
+    REQUIRE("a" == step.outputFields().getFields()[1]->name());
+    REQUIRE(integerColumn == step.outputFields().getFields()[1]->type());
+}
+
+TEST_CASE("InOutStep - field by index", "[InOutStep]") {
+    const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE("age" == step.inputField(1)->name());
+    REQUIRE(integerColumn == step.inputField(1)->type());
+    REQUIRE("value" == step.outputField(2)->name());
+    REQUIRE(step.inputField(0)->id() != step.outputField(0)->id());
+}
+
+TEST_CASE("InOutStep - field by bad index throws", "[InOutStep]") {
+    const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE_THROWS_AS(step.inputField(3), std::out_of_range);
+    REQUIRE_THROWS_AS(step.outputField(3), std::out_of_range);
+}
+
+TEST_CASE("InOutStep - field by name", "[InOutStep]") {
+    const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE(step.inputFields().getFields()[2]->id() == step.inputField("value")->id());
+    REQUIRE(step.outputFields().getFields()[0]->id() == step.outputField("name")->id());
+}
+
+TEST_CASE("InOutStep - field by unknown name throws", "[InOutStep]") {
+    const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE_THROWS_AS(step.inputField("missing"), std::out_of_range);
+    REQUIRE_THROWS_AS(step.outputField("missing"), std::out_of_range);
+}
+
+TEST_CASE("InOutStep - field by duplicate name returns first", "[InOutStep]") {
+    TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+    const Id ageId = step.outputField(1)->id();
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
+
+    REQUIRE(ageId == step.outputField("age")->id());
+}
+
+TEST_CASE("InOutStep - fields by name returns all matches in order", "[InOutStep]") {
+    TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+    const Id ageId = step.outputField(1)->id();
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
+
+    const std::vector<FieldSpecsPtr> matches = step.outputFields("age");
+
+    REQUIRE(2 == matches.size());
+    REQUIRE(ageId == matches[0]->id());
+    REQUIRE("out-1" == matches[1]->id());
+    REQUIRE(1 == step.inputFields("age").size());
+}
+
+TEST_CASE("InOutStep - fields by unknown name is empty", "[InOutStep]") {
+    const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE(step.inputFields("missing").empty());
+    REQUIRE(step.outputFields("missing").empty());
 }
 
 TEST_CASE("InOutStep - is a TransformStep, not copyable/movable", "[InOutStep]") {

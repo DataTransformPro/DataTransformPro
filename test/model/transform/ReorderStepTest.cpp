@@ -18,14 +18,14 @@ using Order = std::vector<std::string>;
 void addOutputFields(ReorderStep& step) {
     step.clearOutputFields();
     for (const char* id : {"a", "b", "c", "d"}) {
-        step.addOutputField(FieldSpec(id, id, integerColumn));
+        step.addOutputField(std::make_shared<FieldSpec>(id, id, integerColumn));
     }
 }
 
 Order ids(const DataFrameSpec& spec) {
     Order result;
     for (const auto& field : spec.getFields()) {
-        result.push_back(field.id());
+        result.push_back(field->id());
     }
     return result;
 }

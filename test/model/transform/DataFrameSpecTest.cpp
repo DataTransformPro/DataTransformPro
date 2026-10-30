@@ -12,9 +12,9 @@ namespace {
 
 DataFrameSpec makeSpec() {
     DataFrameSpec spec("dfs-1", "sales");
-    spec.appendField(FieldSpec("fs-1", "date", dateColumn));
-    spec.appendField(FieldSpec("fs-2", "price", realColumn));
-    spec.appendField(FieldSpec("fs-3", "region", categoryColumn));
+    spec.appendField(std::make_shared<FieldSpec>("fs-1", "date", dateColumn));
+    spec.appendField(std::make_shared<FieldSpec>("fs-2", "price", realColumn));
+    spec.appendField(std::make_shared<FieldSpec>("fs-3", "region", categoryColumn));
     return spec;
 }
 
@@ -23,8 +23,8 @@ void requireSame(const DataFrameSpec& actual, const DataFrameSpec& expected) {
     REQUIRE(expected.name() == actual.name());
     REQUIRE(expected.size() == actual.size());
     for (size32 i = 0; i < expected.size(); ++i) {
-        const FieldSpec& e = expected.getFields()[i];
-        const FieldSpec& a = actual.getFields()[i];
+        const FieldSpec& e = *expected.getFields()[i];
+        const FieldSpec& a = *actual.getFields()[i];
         REQUIRE(e.id() == a.id());
         REQUIRE(e.name() == a.name());
         REQUIRE(e.type() == a.type());
@@ -45,25 +45,25 @@ TEST_CASE("DataFrameSpec - appendField adds to end", "[DataFrameSpec]") {
     const DataFrameSpec spec = makeSpec();
 
     REQUIRE(3 == spec.size());
-    REQUIRE("fs-1" == spec.getFields()[0].id());
-    REQUIRE("fs-2" == spec.getFields()[1].id());
-    REQUIRE("fs-3" == spec.getFields()[2].id());
+    REQUIRE("fs-1" == spec.getFields()[0]->id());
+    REQUIRE("fs-2" == spec.getFields()[1]->id());
+    REQUIRE("fs-3" == spec.getFields()[2]->id());
 }
 
 TEST_CASE("DataFrameSpec - insertField at start, middle and end", "[DataFrameSpec]") {
     DataFrameSpec spec = makeSpec();
 
-    spec.insertField(0, FieldSpec("fs-a", "a", integerColumn));
-    spec.insertField(2, FieldSpec("fs-b", "b", integerColumn));
-    spec.insertField(spec.size(), FieldSpec("fs-c", "c", integerColumn));
+    spec.insertField(0, std::make_shared<FieldSpec>("fs-a", "a", integerColumn));
+    spec.insertField(2, std::make_shared<FieldSpec>("fs-b", "b", integerColumn));
+    spec.insertField(spec.size(), std::make_shared<FieldSpec>("fs-c", "c", integerColumn));
 
     REQUIRE(6 == spec.size());
-    REQUIRE("fs-a" == spec.getFields()[0].id());
-    REQUIRE("fs-1" == spec.getFields()[1].id());
-    REQUIRE("fs-b" == spec.getFields()[2].id());
-    REQUIRE("fs-2" == spec.getFields()[3].id());
-    REQUIRE("fs-3" == spec.getFields()[4].id());
-    REQUIRE("fs-c" == spec.getFields()[5].id());
+    REQUIRE("fs-a" == spec.getFields()[0]->id());
+    REQUIRE("fs-1" == spec.getFields()[1]->id());
+    REQUIRE("fs-b" == spec.getFields()[2]->id());
+    REQUIRE("fs-2" == spec.getFields()[3]->id());
+    REQUIRE("fs-3" == spec.getFields()[4]->id());
+    REQUIRE("fs-c" == spec.getFields()[5]->id());
 }
 
 TEST_CASE("DataFrameSpec - removeField by index", "[DataFrameSpec]") {
@@ -72,8 +72,8 @@ TEST_CASE("DataFrameSpec - removeField by index", "[DataFrameSpec]") {
     spec.removeField(size32{1});
 
     REQUIRE(2 == spec.size());
-    REQUIRE("fs-1" == spec.getFields()[0].id());
-    REQUIRE("fs-3" == spec.getFields()[1].id());
+    REQUIRE("fs-1" == spec.getFields()[0]->id());
+    REQUIRE("fs-3" == spec.getFields()[1]->id());
 }
 
 TEST_CASE("DataFrameSpec - removeField with bad index is no-op", "[DataFrameSpec]") {
@@ -91,8 +91,8 @@ TEST_CASE("DataFrameSpec - insertField past end is no-op", "[DataFrameSpec]") {
     DataFrameSpec spec = makeSpec();
     DataFrameSpec empty("empty");
 
-    spec.insertField(4, FieldSpec("fs-x", "x", integerColumn));
-    empty.insertField(1, FieldSpec("fs-x", "x", integerColumn));
+    spec.insertField(4, std::make_shared<FieldSpec>("fs-x", "x", integerColumn));
+    empty.insertField(1, std::make_shared<FieldSpec>("fs-x", "x", integerColumn));
 
     REQUIRE(3 == spec.size());
     REQUIRE(0 == empty.size());
@@ -101,10 +101,10 @@ TEST_CASE("DataFrameSpec - insertField past end is no-op", "[DataFrameSpec]") {
 TEST_CASE("DataFrameSpec - insertField into empty spec", "[DataFrameSpec]") {
     DataFrameSpec spec("empty");
 
-    spec.insertField(0, FieldSpec("fs-x", "x", integerColumn));
+    spec.insertField(0, std::make_shared<FieldSpec>("fs-x", "x", integerColumn));
 
     REQUIRE(1 == spec.size());
-    REQUIRE("fs-x" == spec.getFields()[0].id());
+    REQUIRE("fs-x" == spec.getFields()[0]->id());
 }
 
 TEST_CASE("DataFrameSpec - removeField by id", "[DataFrameSpec]") {
@@ -113,8 +113,8 @@ TEST_CASE("DataFrameSpec - removeField by id", "[DataFrameSpec]") {
     spec.removeField(Id("fs-1"));
 
     REQUIRE(2 == spec.size());
-    REQUIRE("fs-2" == spec.getFields()[0].id());
-    REQUIRE("fs-3" == spec.getFields()[1].id());
+    REQUIRE("fs-2" == spec.getFields()[0]->id());
+    REQUIRE("fs-3" == spec.getFields()[1]->id());
 }
 
 TEST_CASE("DataFrameSpec - removeField with unknown id is no-op", "[DataFrameSpec]") {
@@ -137,11 +137,11 @@ TEST_CASE("DataFrameSpec - clearFields", "[DataFrameSpec]") {
 TEST_CASE("DataFrameSpec - getField by index", "[DataFrameSpec]") {
     const DataFrameSpec spec = makeSpec();
 
-    const FieldSpec field = spec.getField(size32{1});
+    const FieldSpecsPtr field = spec.getField(size32{1});
 
-    REQUIRE("fs-2" == field.id());
-    REQUIRE("price" == field.name());
-    REQUIRE(realColumn == field.type());
+    REQUIRE("fs-2" == field->id());
+    REQUIRE("price" == field->name());
+    REQUIRE(realColumn == field->type());
 }
 
 TEST_CASE("DataFrameSpec - getField by bad index throws", "[DataFrameSpec]") {
@@ -154,11 +154,11 @@ TEST_CASE("DataFrameSpec - getField by bad index throws", "[DataFrameSpec]") {
 TEST_CASE("DataFrameSpec - getField by id", "[DataFrameSpec]") {
     const DataFrameSpec spec = makeSpec();
 
-    const FieldSpec field = spec.getField(Id("fs-3"));
+    const FieldSpecsPtr field = spec.getField(Id("fs-3"));
 
-    REQUIRE("fs-3" == field.id());
-    REQUIRE("region" == field.name());
-    REQUIRE(categoryColumn == field.type());
+    REQUIRE("fs-3" == field->id());
+    REQUIRE("region" == field->name());
+    REQUIRE(categoryColumn == field->type());
 }
 
 TEST_CASE("DataFrameSpec - getField by unknown id throws", "[DataFrameSpec]") {
@@ -206,14 +206,14 @@ TEST_CASE("DataFrameSpec - copy is independent of source", "[DataFrameSpec]") {
 
     REQUIRE(0 == original.size());
     REQUIRE(2 == copy.size());
-    REQUIRE("fs-1" == copy.getFields()[0].id());
-    REQUIRE("fs-3" == copy.getFields()[1].id());
+    REQUIRE("fs-1" == copy.getFields()[0]->id());
+    REQUIRE("fs-3" == copy.getFields()[1]->id());
 }
 
 TEST_CASE("DataFrameSpec - copy assignment", "[DataFrameSpec]") {
     const DataFrameSpec original = makeSpec();
     DataFrameSpec target("dfs-2", "other");
-    target.appendField(FieldSpec("fs-9", "x", integerColumn));
+    target.appendField(std::make_shared<FieldSpec>("fs-9", "x", integerColumn));
 
     target = original;
 
@@ -244,7 +244,7 @@ TEST_CASE("DataFrameSpec - move assignment", "[DataFrameSpec]") {
     DataFrameSpec original = makeSpec();
     const DataFrameSpec expected(original);
     DataFrameSpec target("dfs-2", "other");
-    target.appendField(FieldSpec("fs-9", "x", integerColumn));
+    target.appendField(std::make_shared<FieldSpec>("fs-9", "x", integerColumn));
 
     target = std::move(original);
 
@@ -274,7 +274,7 @@ TEST_CASE("DataFrameSpec - vector growth keeps values", "[DataFrameSpec]") {
     std::vector<DataFrameSpec> specs;
     for (size32 i = 0; i < 20; ++i) {
         DataFrameSpec spec("dfs-" + std::to_string(i), "frame" + std::to_string(i));
-        spec.appendField(FieldSpec("fs-" + std::to_string(i), "field", integerColumn));
+        spec.appendField(std::make_shared<FieldSpec>("fs-" + std::to_string(i), "field", integerColumn));
         specs.push_back(std::move(spec));
     }
 
@@ -282,6 +282,6 @@ TEST_CASE("DataFrameSpec - vector growth keeps values", "[DataFrameSpec]") {
         REQUIRE("dfs-" + std::to_string(i) == specs[i].id());
         REQUIRE("frame" + std::to_string(i) == specs[i].name());
         REQUIRE(1 == specs[i].size());
-        REQUIRE("fs-" + std::to_string(i) == specs[i].getFields()[0].id());
+        REQUIRE("fs-" + std::to_string(i) == specs[i].getFields()[0]->id());
     }
 }

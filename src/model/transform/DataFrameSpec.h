@@ -14,7 +14,7 @@ namespace dtp {
 class DataFrameSpec {
     Id _id;
     std::string _name;
-    std::vector<FieldSpec> _fields;
+    std::vector<FieldSpecsPtr> _fields;
     
    public:
     DataFrameSpec(const std::string& name);
@@ -23,17 +23,17 @@ class DataFrameSpec {
 
     ~DataFrameSpec() = default;
 
-    void appendField(const FieldSpec& field);
+    void appendField(const FieldSpecsPtr& field);
 
-    void insertField(size32 index, const FieldSpec& field);
+    void insertField(size32 index, const FieldSpecsPtr& field);
 
     void removeField(size32 index);
 
     void removeField(const Id& id);
 
-    FieldSpec getField(size32 index) const;
+    const FieldSpecsPtr& getField(size32 index) const;
 
-    FieldSpec getField(const Id& fieldId) const;
+    const FieldSpecsPtr& getField(const Id& fieldId) const;
 
     void clearFields();
 
@@ -42,7 +42,7 @@ class DataFrameSpec {
     size32 size() const;
 
     // in order
-    const std::vector<FieldSpec>& getFields() const;
+    const std::vector<FieldSpecsPtr>& getFields() const;
 
     DataFrameSpec(const DataFrameSpec& other);
 

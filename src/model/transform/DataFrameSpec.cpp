@@ -47,14 +47,14 @@ const std::string& DataFrameSpec::name() const {
     return _name;
 }
 
-FieldSpec DataFrameSpec::getField(size32 index) const {
+const FieldSpecsPtr& DataFrameSpec::getField(size32 index) const {
     if (index >= _fields.size()) {
         throw std::out_of_range("FieldSpec index out of range");
     }
     return _fields.at(index);
 }
 
-FieldSpec DataFrameSpec::getField(const Id& fieldId) const {
+const FieldSpecsPtr& DataFrameSpec::getField(const Id& fieldId) const {
     const auto it = std::ranges::find(_fields, fieldId, &FieldSpec::id);
     if (it == _fields.end()) {
         throw std::out_of_range("FieldSpec id not found: " + fieldId);
@@ -79,11 +79,11 @@ size32 DataFrameSpec::getPosition(const Id& id) const {
     return static_cast<size32>(std::distance(_fields.begin(), it));
 }
 
-void DataFrameSpec::appendField(const FieldSpec& field) {
+void DataFrameSpec::appendField(const FieldSpecsPtr& field) {
     _fields.push_back(field);
 }
 
-void DataFrameSpec::insertField(size32 index, const FieldSpec& field) {
+void DataFrameSpec::insertField(size32 index, const FieldSpecsPtr& field) {
     if (index > _fields.size()) {
         return;
     }
@@ -98,14 +98,14 @@ void DataFrameSpec::removeField(size32 index) {
 }
 
 void DataFrameSpec::removeField(const Id& id) {
-    std::erase_if(_fields, [id](const auto& item) { return item.id() == id; });
+    std::erase_if(_fields, [id](const auto& item) { return item->id() == id; });
 }
 
 void DataFrameSpec::clearFields() {
     _fields.clear();
 }
 
-const std::vector<FieldSpec>& DataFrameSpec::getFields() const {
+const std::vector<FieldSpecsPtr>& DataFrameSpec::getFields() const {
     return _fields;
 }
 }  // namespace dtp

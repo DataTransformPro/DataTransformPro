@@ -3,6 +3,7 @@
 #include "core/Id.h"
 #include "model/dataframe/Column.h"
 
+#include <memory>
 #include <string>
 
 namespace dtp {
@@ -36,6 +37,8 @@ class FieldSpec {
 
     ColumnType type() const;
 };
+
+using FieldSpecsPtr = std::shared_ptr<FieldSpec>;
 
 }  // namespace dtp
 
