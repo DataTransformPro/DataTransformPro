@@ -39,12 +39,6 @@ Order names(const DataFrameSpec& spec) {
     return result;
 }
 
-// InOutStep is not movable, so clear an existing step. Removes the small.csv columns
-void clearFields(InOutStep& step) {
-    step.clearInputFields();
-    step.clearOutputFields();
-}
-
 }  // namespace
 
 TEST_CASE("InOutStep - new step copies dataframe columns", "[InOutStep]") {
@@ -92,63 +86,34 @@ TEST_CASE("InOutStep - null output dataframe throws", "[InOutStep]") {
 TEST_CASE("InOutStep - add field appends after dataframe columns", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
 
-    step.addInputField(FieldSpec("in-1", "extra", integerColumn));
-
-    REQUIRE(4 == step.inputSize());
-    REQUIRE(3 == step.outputSize());
-    REQUIRE(Order{"name", "age", "value", "extra"} == names(step.inputFields()));
-}
-
-TEST_CASE("InOutStep - remove copied dataframe column by id", "[InOutStep]") {
-    TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    const Id ageId = step.outputFields().getFields()[1].id();
-
-    step.removeOutputField(ageId);
+    step.addOutputField(FieldSpec("out-1", "extra", integerColumn));
 
     REQUIRE(3 == step.inputSize());
-    REQUIRE(Order{"name", "value"} == names(step.outputFields()));
-}
-
-TEST_CASE("InOutStep - add input and output fields", "[InOutStep]") {
-    TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    clearFields(step);
-
-    step.addInputField(FieldSpec("in-1", "a", integerColumn));
-    step.addInputField(FieldSpec("in-2", "b", realColumn));
-    step.addOutputField(FieldSpec("out-1", "c", dateColumn));
-
-    REQUIRE(2 == step.inputSize());
-    REQUIRE(1 == step.outputSize());
-    REQUIRE(Order{"in-1", "in-2"} == order(step.inputFields()));
-    REQUIRE(Order{"out-1"} == order(step.outputFields()));
+    REQUIRE(4 == step.outputSize());
+    REQUIRE(Order{"name", "age", "value", "extra"} == names(step.outputFields()));
 }
 
 TEST_CASE("InOutStep - remove input and output fields by id", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    clearFields(step);
-    step.addInputField(FieldSpec("in-1", "a", integerColumn));
-    step.addInputField(FieldSpec("in-2", "b", realColumn));
-    step.addOutputField(FieldSpec("out-1", "c", dateColumn));
+    const Id nameId = step.inputFields().getFields()[0].id();
+    const Id ageId = step.outputFields().getFields()[1].id();
 
-    step.removeInputField("in-1");
-    step.removeOutputField("out-1");
+    step.removeInputField(nameId);
+    step.removeOutputField(ageId);
 
-    REQUIRE(1 == step.inputSize());
-    REQUIRE(0 == step.outputSize());
-    REQUIRE(Order{"in-2"} == order(step.inputFields()));
+    REQUIRE(Order{"age", "value"} == names(step.inputFields()));
+    REQUIRE(Order{"name", "value"} == names(step.outputFields()));
 }
 
 TEST_CASE("InOutStep - remove with unknown id is no-op", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    clearFields(step);
-    step.addInputField(FieldSpec("in-1", "a", integerColumn));
-    step.addOutputField(FieldSpec("out-1", "c", dateColumn));
+    const Id outputId = step.outputFields().getFields()[0].id();
 
-    step.removeInputField("out-1");  // output id, not in input
+    step.removeInputField(outputId);  // output id, not in input
     step.removeOutputField("missing");
 
-    REQUIRE(Order{"in-1"} == order(step.inputFields()));
-    REQUIRE(Order{"out-1"} == order(step.outputFields()));
+    REQUIRE(Order{"name", "age", "value"} == names(step.inputFields()));
+    REQUIRE(Order{"name", "age", "value"} == names(step.outputFields()));
 }
 
 TEST_CASE("InOutStep - clear input and output separately", "[InOutStep]") {
@@ -166,7 +131,7 @@ TEST_CASE("InOutStep - clear input and output separately", "[InOutStep]") {
 
 TEST_CASE("InOutStep - fields keep insertion order", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    clearFields(step);
+    step.clearOutputFields();
     step.addOutputField(FieldSpec("c", "c", integerColumn));
     step.addOutputField(FieldSpec("a", "a", integerColumn));
     step.addOutputField(FieldSpec("b", "b", integerColumn));

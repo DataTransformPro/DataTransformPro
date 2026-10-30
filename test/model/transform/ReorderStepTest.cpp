@@ -22,12 +22,16 @@ void addOutputFields(ReorderStep& step) {
     }
 }
 
-Order order(const ReorderStep& step) {
-    Order ids;
-    for (const auto& field : step.outputFields().getFields()) {
-        ids.push_back(field.id());
+Order ids(const DataFrameSpec& spec) {
+    Order result;
+    for (const auto& field : spec.getFields()) {
+        result.push_back(field.id());
     }
-    return ids;
+    return result;
+}
+
+Order order(const ReorderStep& step) {
+    return ids(step.outputFields());
 }
 
 }  // namespace
@@ -97,12 +101,12 @@ TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
 TEST_CASE("ReorderStep - move does not change size or input", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
     addOutputFields(step);
-    step.addInputField(FieldSpec("in-1", "x", integerColumn));
+    const Order inputIds = ids(step.inputFields());
 
     step.moveField("a", 2);
 
     REQUIRE(4 == step.outputSize());
-    REQUIRE(4 == step.inputSize());  // 3 small.csv columns + in-1
+    REQUIRE(inputIds == ids(step.inputFields()));
 }
 
 TEST_CASE("ReorderStep - is an InOutStep, not copyable/movable", "[ReorderStep]") {
