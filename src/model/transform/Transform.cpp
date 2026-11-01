@@ -3,8 +3,30 @@
 #include "TransformException.h"
 
 #include <array>
+#include <fstream>
 
 namespace dtp {
+
+namespace {
+// Writes one CSV field (RFC 4180). A field already wrapped in quotes (a raw input cell keeps its
+// quotes) is written as-is, so the output keeps the input's quoting. Otherwise a field containing a
+// comma, quote or line break is wrapped in quotes, and each quote inside it is doubled.
+void writeCsvField(std::ostream& out, std::string_view field) {
+    const bool alreadyQuoted = field.size() >= 2 && field.front() == '"' && field.back() == '"';
+    if (alreadyQuoted || field.find_first_of(",\"\r\n") == std::string_view::npos) {
+        out << field;
+        return;
+    }
+    out << '"';
+    for (const char c : field) {
+        if (c == '"') {
+            out << '"';
+        }
+        out << c;
+    }
+    out << '"';
+}
+}  // namespace
 
 Transform::Transform(const DataFramePtr& input, const std::filesystem::path& output) : _id(generateId("tr")), _inputFrame(input), _outputFrame(output) {
     if (_inputFrame == nullptr) {
@@ -55,8 +77,11 @@ size32 Transform::size() const {
     return _steps.size();
 }
 
-TransformResult Transform::execute() {
+TransformResult Transform::execute() const {
     TransformResult result;
+
+    std::ofstream transformed(_outputFrame.string(), std::ios::out);
+
     try {
         const size64 rows = _inputFrame->rowCount();
 
@@ -68,7 +93,7 @@ TransformResult Transform::execute() {
         // each step's output is the next step's input
         for (size64 i = 0; i < rows; i++) {
             _inputFrame->row(i, row);
-            for (size_t s = 0; s < _steps.size(); s++) {
+            for (size32 s = 0; s < _steps.size(); s++) {
                 std::vector<std::string>& outputRow = outputRows[s % 2];
                 TransformResult stepResult = _steps[s]->execute(row, outputRow);
                 if (!stepResult.success) {
@@ -80,6 +105,15 @@ TransformResult Transform::execute() {
                 // safe to overwrite: the step has finished reading row
                 row.assign(outputRow.begin(), outputRow.end());
             }
+
+            // save the last step's output row to file; row holds views into it
+            for (size32 f = 0; f < row.size(); f++) {
+                if (f > 0) {
+                    transformed << ',';
+                }
+                writeCsvField(transformed, row[f]);
+            }
+            transformed << '\n';
             row.clear();
         }
         result.success = true;
@@ -89,10 +123,10 @@ TransformResult Transform::execute() {
     } catch (std::exception& e) {
         result.success = false;
         result.message = e.what();
-
     } catch (...) {
         result.success = false;
     }
+    transformed.close();
     return result;
 }
 }  // namespace dtp

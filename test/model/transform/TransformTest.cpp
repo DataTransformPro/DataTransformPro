@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <string>
 #include <type_traits>
 
 #include "model/transform/ReorderStep.h"
@@ -18,20 +21,26 @@ DataFramePtr inputFrame() {
     return std::make_shared<DataFrame>(std::filesystem::path(REPO_DIR) / "data" / "small.csv", standardPreferences());
 }
 
-std::filesystem::path outputFrame() {
-    return std::filesystem::path(REPO_DIR) / "temp" / "transformed.csv";
+// each test writes its own file, so one test's execute() never empties another test's output
+std::filesystem::path outputFrame(const std::string& fileName) {
+    return std::filesystem::path(REPO_DIR) / "temp" / fileName;
+}
+
+std::string readFile(const std::filesystem::path& path) {
+    std::ifstream in(path);
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
 }  // namespace
 
 TEST_CASE("Transform - new transform has no steps", "[Transform]") {
-    const Transform transform(inputFrame(), outputFrame());
+    const Transform transform(inputFrame(), outputFrame("transform_no_steps.csv"));
 
     REQUIRE(0 == transform.size());
 }
 
 TEST_CASE("Transform - addStep", "[Transform]") {
-    Transform transform(inputFrame(), outputFrame());
+    Transform transform(inputFrame(), outputFrame("transform_add_step.csv"));
 
     transform.addStep(std::make_unique<MapStep>("first", loadSmallCsv(), loadSmallCsv()));
     transform.addStep(std::make_unique<ReorderStep>("second", loadSmallCsv(), loadSmallCsv()));
@@ -40,7 +49,7 @@ TEST_CASE("Transform - addStep", "[Transform]") {
 }
 
 TEST_CASE("Transform - addStep ignores null", "[Transform]") {
-    Transform transform(inputFrame(), outputFrame());
+    Transform transform(inputFrame(), outputFrame("transform_add_null_step.csv"));
 
     transform.addStep(nullptr);
 
@@ -48,7 +57,7 @@ TEST_CASE("Transform - addStep ignores null", "[Transform]") {
 }
 
 TEST_CASE("Transform - removeStep by id", "[Transform]") {
-    Transform transform(inputFrame(), outputFrame());
+    Transform transform(inputFrame(), outputFrame("transform_remove_step.csv"));
     auto first = std::make_unique<MapStep>("first", loadSmallCsv(), loadSmallCsv());
     auto second = std::make_unique<MapStep>("second", loadSmallCsv(), loadSmallCsv());
     const Id firstId = first->id();
@@ -61,7 +70,7 @@ TEST_CASE("Transform - removeStep by id", "[Transform]") {
 }
 
 TEST_CASE("Transform - removeStep with unknown id is no-op", "[Transform]") {
-    Transform transform(inputFrame(), outputFrame());
+    Transform transform(inputFrame(), outputFrame("transform_remove_unknown_step.csv"));
     transform.addStep(std::make_unique<MapStep>("first", loadSmallCsv(), loadSmallCsv()));
 
     transform.removeStep("missing");
@@ -70,7 +79,7 @@ TEST_CASE("Transform - removeStep with unknown id is no-op", "[Transform]") {
 }
 
 TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
-    Transform transform(loadSmallCsv(), outputFrame());
+    Transform transform(loadSmallCsv(), outputFrame("transform_chained_steps.csv"));
     auto first = std::make_unique<MapStep>("first", loadSmallCsv(), loadSmallCsv());
     first->map(0, 2);
     first->map(2, 0);
@@ -80,10 +89,12 @@ TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
     transform.addStep(std::move(second));
 
     REQUIRE(transform.execute().success);
+    // input quotes are kept as-is in the output
+    REQUIRE(",,\"serge\"\n,,\"kathy\"\n,,\"paul\"\n" == readFile(outputFrame("transform_chained_steps.csv")));
 }
 
 TEST_CASE("Transform - execute feeds step output to next step", "[Transform]") {
-    Transform transform(loadSmallCsv(), outputFrame());
+    Transform transform(loadSmallCsv(), outputFrame("transform_step_output_to_next.csv"));
     // first step narrows each row to 1 value
     auto first = std::make_unique<MapStep>("first", loadSmallCsv(), loadSmallCsv());
     first->clearOutputFields();
