@@ -2,6 +2,8 @@
 
 #include "TransformException.h"
 
+#include <array>
+
 namespace dtp {
 
 Transform::Transform(const DataFramePtr& input, const std::filesystem::path& output) : _id(generateId("tr")), _inputFrame(input), _outputFrame(output) {
@@ -38,7 +40,7 @@ const std::filesystem::path& Transform::outputFrame() const {
     return _outputFrame;
 }
 
-void Transform::addStep(TransformStepPtr step) {
+void Transform::addStep(FunctionStepPtr step) {
     if (!step) {
         return;
     }
@@ -46,7 +48,7 @@ void Transform::addStep(TransformStepPtr step) {
 }
 
 void Transform::removeStep(const Id& step) {
-    std::erase_if(_steps, [&step](const TransformStepPtr& s) { return s->id() == step; });
+    std::erase_if(_steps, [&step](const FunctionStepPtr& s) { return s->id() == step; });
 }
 
 size32 Transform::size() const {
@@ -59,18 +61,24 @@ TransformResult Transform::execute() {
         const size64 rows = _inputFrame->rowCount();
 
         std::vector<std::string_view> row;
+        // a step reads views into one buffer while writing the other, so it never overwrites its own input
+        std::array<std::vector<std::string>, 2> outputRows;
 
-        // process 1 row at a time through the steps, stopping at the first failed step
+        // process 1 row at a time through the steps, stopping at the first failed step.
+        // each step's output is the next step's input
         for (size64 i = 0; i < rows; i++) {
             _inputFrame->row(i, row);
-            for (TransformStepPtr& step : _steps) {
-                TransformResult stepResult = step->execute(row);
+            for (size_t s = 0; s < _steps.size(); s++) {
+                std::vector<std::string>& outputRow = outputRows[s % 2];
+                TransformResult stepResult = _steps[s]->execute(row, outputRow);
                 if (!stepResult.success) {
                     stepResult.transformId = _id;
                     stepResult.transformName = _name;
                     stepResult.row = i + 1;
                     return stepResult;
                 }
+                // safe to overwrite: the step has finished reading row
+                row.assign(outputRow.begin(), outputRow.end());
             }
             row.clear();
         }

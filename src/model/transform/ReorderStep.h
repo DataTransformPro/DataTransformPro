@@ -1,19 +1,43 @@
 #ifndef DTP_REORDERSTEP_H
 #define DTP_REORDERSTEP_H
 #include "InOutStep.h"
-#include "TransformStep.h"
+#include "FunctionStep.h"
+
+#include <vector>
 
 namespace dtp {
 
+/**
+ * Copies input values to the output in a new field order
+ */
 class ReorderStep : public InOutStep {
+    std::vector<size32> _order;  // output position -> input position
+
    public:
     ReorderStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
 
     ~ReorderStep() override = default;
 
+    // moves the output field and its input position together
     void moveField(const Id& id, size32 newPosition);
 
-    TransformResult execute(std::vector<std::string_view>& inputRow) override;
+    // input position for each output position, in output order
+    const std::vector<size32>& inputPositions() const;
+
+    // new output field reads the input at its own position
+    void addOutputField(const FieldSpecsPtr& field) override;
+
+    // also removes the output fields read from this input
+    void removeInputField(const Id& id) override;
+
+    void removeOutputField(const Id& id) override;
+
+    // also clears the output fields, as they have no input left
+    void clearInputFields() override;
+
+    void clearOutputFields() override;
+
+    TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     ReorderStep(const ReorderStep&) = delete;
 

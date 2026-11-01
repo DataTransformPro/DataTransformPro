@@ -431,8 +431,8 @@ set(PROJECT_SOURCES
         src/qt/LogDialog.ui
         src/model/transform/Transform.cpp
         src/model/transform/Transform.h
-        src/model/transform/TransformStep.cpp
-        src/model/transform/TransformStep.h
+        src/model/transform/FunctionStep.cpp
+        src/model/transform/FunctionStep.h
         src/model/transform/DataFrameSpec.cpp
         src/model/transform/DataFrameSpec.h
         src/model/transform/FieldSpec.cpp
@@ -451,6 +451,9 @@ set(PROJECT_SOURCES
         src/model/transform/TransformResult.h
         src/model/transform/TransformException.cpp
         src/model/transform/TransformException.h
+        src/model/transform/NumericFunction.h
+        src/model/transform/StringFunction.cpp
+        src/model/transform/CellFunction.cpp
 )
 
 add_executable(PreferenceFileGenerator
@@ -490,6 +493,8 @@ add_custom_target(check_include_guards
 add_executable(DataTransformPro
         src/main.cpp
         ${PROJECT_SOURCES}
+        src/model/transform/StringFunction.h
+        src/model/transform/CellFunction.h
 )
 
 add_dependencies(DataTransformPro check_include_guards)
@@ -662,7 +667,10 @@ add_executable(UnitTests
         test/model/ScriptTest.cpp
         test/model/transform/FieldSpecTest.cpp
         test/model/transform/DataFrameSpecTest.cpp
-        test/model/transform/TransformStepTest.cpp
+        test/model/transform/FunctionStepTest.cpp
+        test/model/transform/NumericFunctionTest.cpp
+        test/model/transform/StringFunctionTest.cpp
+        test/model/transform/CellFunctionTest.cpp
         test/model/transform/InOutStepTest.cpp
         test/model/transform/InStepTest.cpp
         test/model/transform/OutStepTest.cpp

@@ -1,7 +1,7 @@
 #ifndef DTP_TRANSFORM_H
 #define DTP_TRANSFORM_H
 #include "TransformResult.h"
-#include "TransformStep.h"
+#include "FunctionStep.h"
 #include "model/dataframe/DataFrame.h"
 
 #include <vector>
@@ -16,7 +16,7 @@ class Transform {
     Id _id;
     std::string _name;
     std::string _description;
-    std::vector<TransformStepPtr> _steps;
+    std::vector<FunctionStepPtr> _steps;
     DataFramePtr _inputFrame;
     std::filesystem::path _outputFrame;  // batch write to this
 
@@ -39,7 +39,7 @@ class Transform {
 
     const std::filesystem::path& outputFrame() const;
 
-    void addStep(TransformStepPtr step);
+    void addStep(FunctionStepPtr step);
 
     void removeStep(const Id& step);
 

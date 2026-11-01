@@ -1,7 +1,7 @@
 #ifndef DTP_INOUTSTEP_H
 #define DTP_INOUTSTEP_H
 #include "DataFrameSpec.h"
-#include "TransformStep.h"
+#include "FunctionStep.h"
 #include "model/dataframe/DataFrame.h"
 
 namespace dtp {
@@ -9,7 +9,7 @@ namespace dtp {
 /**
  * interface for all steps which convert an input dataframe to an output dataframe
  */
-class InOutStep : public TransformStep {
+class InOutStep : public FunctionStep {
 protected:
     DataFrameSpec _input;
     DataFrameSpec _output;
@@ -21,7 +21,7 @@ protected:
 
     void addInputField(const FieldSpecsPtr& field);
 
-    void addOutputField(const FieldSpecsPtr& field);
+    virtual void addOutputField(const FieldSpecsPtr& field);
 
     virtual void removeInputField(const Id& id);
 

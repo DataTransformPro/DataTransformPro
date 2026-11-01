@@ -8,25 +8,24 @@
 namespace dtp {
 
 /**
- * Supports one input to many outputs
- *
+ * Maps values between input and outputs, with changing field order
  */
 class MapStep : public InOutStep {
-    std::unordered_map<Id, std::vector<Id>> _mapping;  // input -> output
+    std::unordered_map<size32, std::vector<size32>> _mapping;  // input position -> output positions
 
    public:
     MapStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
 
     ~MapStep() override = default;
 
-    // throws std::out_of_range if input or output is not a field of this step,
-    // std::invalid_argument if output is already mapped from another input
     void map(const Id& input, const Id& output);
 
-    const std::unordered_map<Id, std::vector<Id>>& mapping() const;
+    void map(size32 src, size32 dest);
+
+    const std::unordered_map<size32, std::vector<size32>>& mapping() const;
 
     // no-op if input is not mapped to output
-    void removeMapping(const Id& input, const Id& output);
+    void removeMapping(size32 input, size32 output);
 
     // field removal also removes its mappings
     void removeInputField(const Id& id) override;
@@ -37,10 +36,10 @@ class MapStep : public InOutStep {
 
     void clearOutputFields() override;
 
-    // outputs in the order they were mapped, empty if input is not mapped
-    std::vector<Id> mappingsFor(const Id& input) const;
+    // output positions in the order they were mapped, empty if input is not mapped
+    std::vector<size32> mappingsFor(size32 input) const;
 
-    TransformResult execute(std::vector<std::string_view>& inputRow) override;
+    TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     MapStep(const MapStep&) = delete;
 

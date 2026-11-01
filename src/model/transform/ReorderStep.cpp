@@ -1,14 +1,21 @@
 #include "ReorderStep.h"
 
+#include <algorithm>
+#include <numeric>
+
 namespace dtp {
 
+/**
+ * each output field starts by reading the input field at the same position
+ */
 ReorderStep::ReorderStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output) : InOutStep(name, input, output) {
+    _order.resize(_output.size());
+    std::iota(_order.begin(), _order.end(), 0);
 }
 
 /**
- *
- * @param id reorder output fields
- * @param newPosition
+ * @param id  output field
+ * @param newPosition field's new position
  */
 void ReorderStep::moveField(const Id& id, size32 newPosition) {
     if (newPosition >= _output.size()) {
@@ -21,13 +28,86 @@ void ReorderStep::moveField(const Id& id, size32 newPosition) {
     }
     _output.removeField(oldPos);
     _output.insertField(newPosition, f);
+
+    const size32 inputPosition = _order[oldPos];
+    _order.erase(_order.begin() + oldPos);
+    _order.insert(_order.begin() + newPosition, inputPosition);
 }
-// not yet implemented - reports success so a Transform can run
-TransformResult ReorderStep::execute(std::vector<std::string_view>& inputRow) {
+
+const std::vector<size32>& ReorderStep::inputPositions() const {
+    return _order;
+}
+
+void ReorderStep::addOutputField(const FieldSpecsPtr& field) {
+    InOutStep::addOutputField(field);
+    _order.push_back(static_cast<size32>(_order.size()));
+}
+
+/**
+ * later input positions shift down by one
+ */
+void ReorderStep::removeInputField(const Id& id) {
+    const auto& fields = _input.fields();
+    const auto it = std::ranges::find(fields, id, &FieldSpec::id);
+    if (it == fields.end()) {
+        return;
+    }
+    const auto position = static_cast<size32>(std::distance(fields.begin(), it));
+    InOutStep::removeInputField(id);
+
+    // walk backwards so removing an output field does not move the ones still to check
+    for (size32 i = _order.size(); i-- > 0;) {
+        if (_order[i] == position) {
+            _output.removeField(i);
+            _order.erase(_order.begin() + i);
+        } else if (_order[i] > position) {
+            _order[i]--;
+        }
+    }
+}
+
+void ReorderStep::removeOutputField(const Id& id) {
+    const auto& fields = _output.fields();
+    const auto it = std::ranges::find(fields, id, &FieldSpec::id);
+    if (it == fields.end()) {
+        return;
+    }
+    const auto position = std::distance(fields.begin(), it);
+    InOutStep::removeOutputField(id);
+    _order.erase(_order.begin() + position);
+}
+
+void ReorderStep::clearInputFields() {
+    InOutStep::clearInputFields();
+    clearOutputFields();
+}
+
+void ReorderStep::clearOutputFields() {
+    InOutStep::clearOutputFields();
+    _order.clear();
+}
+
+/**
+ * fails if an input position is beyond the end of inputRow
+ *
+ * @param inputRow values in input field order
+ * @param outputRow resized to the output field count
+ */
+TransformResult ReorderStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
     TransformResult result;
-    result.success = true;
     result.stepId = id();
     result.stepName = name();
+
+    outputRow.resize(_order.size());
+    for (size32 i = 0; i < _order.size(); i++) {
+        if (_order[i] >= inputRow.size()) {
+            result.message = "Input index " + std::to_string(_order[i]) + " is beyond row size " + std::to_string(inputRow.size());
+            return result;
+        }
+        outputRow[i].assign(inputRow[_order[i]]);
+    }
+
+    result.success = true;
     return result;
 }
 }  // namespace dtp

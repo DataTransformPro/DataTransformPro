@@ -17,7 +17,7 @@ std::string dataFrameName(const DataFramePtr& frame, const std::string& role) {
 
 // throws std::out_of_range if no field has the name
 const FieldSpecsPtr& firstByName(const DataFrameSpec& spec, const std::string& name) {
-    const auto& fields = spec.getFields();
+    const auto& fields = spec.fields();
     const auto it = std::ranges::find(fields, name, &FieldSpec::name);
     if (it == fields.end()) {
         throw std::out_of_range("FieldSpec name not found: " + name);
@@ -27,13 +27,13 @@ const FieldSpecsPtr& firstByName(const DataFrameSpec& spec, const std::string& n
 
 std::vector<FieldSpecsPtr> allByName(const DataFrameSpec& spec, const std::string& name) {
     std::vector<FieldSpecsPtr> result;
-    std::ranges::copy_if(spec.getFields(), std::back_inserter(result), [&name](const FieldSpecsPtr& field) { return field->name() == name; });
+    std::ranges::copy_if(spec.fields(), std::back_inserter(result), [&name](const FieldSpecsPtr& field) { return field->name() == name; });
     return result;
 }
 }  // namespace
 
 InOutStep::InOutStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output)
-    : TransformStep(name), _input(DataFrameSpec(dataFrameName(input, "input"))), _output(DataFrameSpec(dataFrameName(output, "output"))) {
+    : FunctionStep(name), _input(DataFrameSpec(dataFrameName(input, "input"))), _output(DataFrameSpec(dataFrameName(output, "output"))) {
 
     addFields(input, _input);
     addFields(output, _output);

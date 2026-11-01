@@ -105,7 +105,16 @@ void DataFrameSpec::clearFields() {
     _fields.clear();
 }
 
-const std::vector<FieldSpecsPtr>& DataFrameSpec::getFields() const {
+const std::vector<FieldSpecsPtr>& DataFrameSpec::fields() const {
     return _fields;
+}
+
+std::vector<std::string> DataFrameSpec::fieldNames() const {
+    std::vector<std::string> names;
+
+    for (FieldSpecsPtr field : _fields) {
+        names.push_back(field->name());
+    }
+    return names;
 }
 }  // namespace dtp

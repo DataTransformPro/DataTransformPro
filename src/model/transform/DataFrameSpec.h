@@ -42,7 +42,9 @@ class DataFrameSpec {
     size32 size() const;
 
     // in order
-    const std::vector<FieldSpecsPtr>& getFields() const;
+    const std::vector<FieldSpecsPtr>& fields() const;
+
+    std::vector<std::string> fieldNames() const;
 
     DataFrameSpec(const DataFrameSpec& other);
 

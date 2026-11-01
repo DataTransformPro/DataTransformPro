@@ -12,19 +12,16 @@ using namespace dtp;
 
 namespace {
 
-using Ids = std::vector<std::string>;
-
-// MapStep is not movable, so fill an existing step. Replaces the small.csv output columns with known ids
-void addOutputFields(MapStep& step) {
-    step.clearOutputFields();
-    for (const char* id : {"out-1", "out-2", "out-3"}) {
-        step.addOutputField(std::make_shared<FieldSpec>(id, id, integerColumn));
-    }
-}
+using Positions = std::vector<size32>;
 
 // id the ctor gave the small.csv input column at col
 Id inputId(const MapStep& step, size32 col) {
-    return step.inputFields().getFields()[col]->id();
+    return step.inputFields().fields()[col]->id();
+}
+
+// id the ctor gave the small.csv output column at col
+Id outputId(const MapStep& step, size32 col) {
+    return step.outputFields().fields()[col]->id();
 }
 
 }  // namespace
@@ -33,84 +30,84 @@ TEST_CASE("MapStep - new step has no mappings", "[MapStep]") {
     const MapStep step("map", loadSmallCsv(), loadSmallCsv());
 
     REQUIRE(step.mapping().empty());
-    REQUIRE(step.mappingsFor(inputId(step, 0)).empty());
+    REQUIRE(step.mappingsFor(0).empty());
 }
 
-TEST_CASE("MapStep - map same output twice is no-op", "[MapStep]") {
+TEST_CASE("MapStep - basic mapping by id", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
 
-    step.map(nameId, "out-1");
-    step.map(nameId, "out-1");
+    const DataFrameSpec& in = step.inputFields();
+    const DataFrameSpec& out = step.outputFields();
+    step.map(in.getField(0)->id(), out.getField(1)->id());
 
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(nameId));
+    REQUIRE(Positions{1} == step.mappingsFor(0));
 }
 
-TEST_CASE("MapStep - map several inputs", "[MapStep]") {
+TEST_CASE("MapStep - basic mapping by index", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    const Id ageId = inputId(step, 1);
 
-    step.map(nameId, "out-1");
-    step.map(ageId, "out-3");
-    step.map(ageId, "out-2");
+    step.map(2, 0);
 
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(nameId));
-    REQUIRE(Ids{"out-3", "out-2"} == step.mappingsFor(ageId));
-    REQUIRE(step.mappingsFor(inputId(step, 2)).empty());
-    REQUIRE(2 == step.mapping().size());
+    REQUIRE(Positions{0} == step.mappingsFor(2));
+    REQUIRE(1 == step.mapping().size());
+}
+
+TEST_CASE("MapStep - map index out of bounds throws", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE_THROWS_AS(step.map(3, 0), std::invalid_argument);
+    REQUIRE_THROWS_AS(step.map(0, 3), std::invalid_argument);
+    REQUIRE(step.mapping().empty());
+}
+
+TEST_CASE("MapStep - map same pair twice is no-op", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+
+    step.map(0, 1);
+    step.map(0, 1);
+
+    REQUIRE(Positions{1} == step.mappingsFor(0));
 }
 
 TEST_CASE("MapStep - map output from second input throws", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    const Id ageId = inputId(step, 1);
-    step.map(nameId, "out-1");
+    step.map(inputId(step, 0), outputId(step, 0));
 
-    REQUIRE_THROWS_AS(step.map(ageId, "out-1"), std::invalid_argument);
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(nameId));
-    REQUIRE(step.mappingsFor(ageId).empty());
+    REQUIRE_THROWS_AS(step.map(inputId(step, 1), outputId(step, 0)), std::invalid_argument);
+    REQUIRE_THROWS_AS(step.map(1, 0), std::invalid_argument);
+    REQUIRE(Positions{0} == step.mappingsFor(0));
+    REQUIRE(step.mappingsFor(1).empty());
     REQUIRE(1 == step.mapping().size());
 }
 
 TEST_CASE("MapStep - remove mapping frees output for remap", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    const Id ageId = inputId(step, 1);
-    step.map(nameId, "out-1");
+    step.map(0, 0);
 
-    step.removeMapping(nameId, "out-1");
-    step.map(ageId, "out-1");
+    step.removeMapping(0, 0);
+    step.map(1, 0);
 
-    REQUIRE(step.mappingsFor(nameId).empty());
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(ageId));
+    REQUIRE(step.mappingsFor(0).empty());
+    REQUIRE(Positions{0} == step.mappingsFor(1));
 }
 
 TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    step.map(nameId, "out-1");
-    step.map(nameId, "out-2");
-    step.map(nameId, "out-3");
+    step.map(0, 0);
+    step.map(0, 1);
+    step.map(0, 2);
 
-    step.removeMapping(nameId, "out-2");
+    step.removeMapping(0, 1);
 
-    REQUIRE(Ids{"out-1", "out-3"} == step.mappingsFor(nameId));
+    REQUIRE(Positions{0, 2} == step.mappingsFor(0));
     REQUIRE(1 == step.mapping().size());
 }
 
 TEST_CASE("MapStep - remove last mapping drops input, keeps fields", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    step.map(nameId, "out-1");
+    step.map(0, 0);
 
-    step.removeMapping(nameId, "out-1");
+    step.removeMapping(0, 0);
 
     REQUIRE(step.mapping().empty());
     REQUIRE(3 == step.inputSize());
@@ -119,87 +116,150 @@ TEST_CASE("MapStep - remove last mapping drops input, keeps fields", "[MapStep]"
 
 TEST_CASE("MapStep - remove unknown mapping is no-op", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    step.map(nameId, "out-1");
+    step.map(0, 0);
 
-    step.removeMapping(inputId(step, 1), "out-1");
-    step.removeMapping(nameId, "out-2");
-    step.removeMapping("missing", "missing");
+    step.removeMapping(1, 0);
+    step.removeMapping(0, 1);
+    step.removeMapping(99, 99);
 
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(nameId));
+    REQUIRE(Positions{0} == step.mappingsFor(0));
     REQUIRE(1 == step.mapping().size());
 }
 
 TEST_CASE("MapStep - map unknown field throws", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
     const Id nameId = inputId(step, 0);
+    const Id outId = outputId(step, 0);
 
-    REQUIRE_THROWS_AS(step.map("missing", "out-1"), std::out_of_range);
+    REQUIRE_THROWS_AS(step.map("missing", outId), std::out_of_range);
     REQUIRE_THROWS_AS(step.map(nameId, "missing"), std::out_of_range);
-    REQUIRE_THROWS_AS(step.map("out-1", nameId), std::out_of_range);
+    REQUIRE_THROWS_AS(step.map(outId, nameId), std::out_of_range);
     REQUIRE(step.mapping().empty());
 }
 
 TEST_CASE("MapStep - remove input field removes its mappings", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    const Id ageId = inputId(step, 1);
-    step.map(nameId, "out-1");
-    step.map(ageId, "out-2");
+    step.map(0, 0);
+    step.map(1, 1);
 
-    step.removeInputField(nameId);
+    step.removeInputField(inputId(step, 0));
 
-    REQUIRE(step.mappingsFor(nameId).empty());
-    REQUIRE(Ids{"out-2"} == step.mappingsFor(ageId));
+    // input 1 shifts down to 0
+    REQUIRE(Positions{1} == step.mappingsFor(0));
+    REQUIRE(step.mappingsFor(1).empty());
     REQUIRE(1 == step.mapping().size());
+}
+
+TEST_CASE("MapStep - remove input field shifts later inputs", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(0, 0);
+    step.map(2, 2);
+
+    step.removeInputField(inputId(step, 1));
+
+    REQUIRE(Positions{0} == step.mappingsFor(0));
+    REQUIRE(Positions{2} == step.mappingsFor(1));
+    REQUIRE(step.mappingsFor(2).empty());
 }
 
 TEST_CASE("MapStep - remove output field removes its mappings", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    const Id ageId = inputId(step, 1);
-    step.map(nameId, "out-1");
-    step.map(nameId, "out-2");
-    step.map(ageId, "out-3");
+    step.map(0, 0);
+    step.map(0, 1);
+    step.map(1, 2);
+    const Id out2 = outputId(step, 1);
+    const Id out3 = outputId(step, 2);
 
-    step.removeOutputField("out-2");
-    step.removeOutputField("out-3");
+    step.removeOutputField(out2);
+    step.removeOutputField(out3);
 
-    REQUIRE(Ids{"out-1"} == step.mappingsFor(nameId));
-    REQUIRE(step.mappingsFor(ageId).empty());
+    REQUIRE(Positions{0} == step.mappingsFor(0));
+    REQUIRE(step.mappingsFor(1).empty());
+    REQUIRE(1 == step.mapping().size());
+}
+
+TEST_CASE("MapStep - remove output field shifts later outputs", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(0, 0);
+    step.map(1, 2);
+
+    step.removeOutputField(outputId(step, 1));
+
+    REQUIRE(Positions{0} == step.mappingsFor(0));
+    REQUIRE(Positions{1} == step.mappingsFor(1));
+}
+
+TEST_CASE("MapStep - remove unknown field keeps mappings", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(0, 0);
+
+    step.removeInputField("missing");
+    step.removeOutputField("missing");
+
+    REQUIRE(Positions{0} == step.mappingsFor(0));
     REQUIRE(1 == step.mapping().size());
 }
 
 TEST_CASE("MapStep - clear fields removes all mappings", "[MapStep]") {
     MapStep inputCleared("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(inputCleared);
-    inputCleared.map(inputId(inputCleared, 0), "out-1");
+    inputCleared.map(0, 0);
     inputCleared.clearInputFields();
     REQUIRE(inputCleared.mapping().empty());
 
     MapStep outputCleared("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(outputCleared);
-    outputCleared.map(inputId(outputCleared, 0), "out-1");
+    outputCleared.map(0, 0);
     outputCleared.clearOutputFields();
     REQUIRE(outputCleared.mapping().empty());
 }
 
 TEST_CASE("MapStep - remove via InOutStep removes mappings", "[MapStep]") {
     MapStep step("map", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
-    const Id nameId = inputId(step, 0);
-    step.map(nameId, "out-1");
-    step.map(inputId(step, 1), "out-2");
+    step.map(0, 0);
+    step.map(1, 1);
 
     InOutStep& base = step;
-    base.removeInputField(nameId);
-    base.removeOutputField("out-2");
+    base.removeInputField(inputId(step, 0));
+    base.removeOutputField(outputId(step, 1));
 
     REQUIRE(step.mapping().empty());
+}
+
+TEST_CASE("MapStep - execute copies mapped values", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(2, 0);
+    step.map(0, 1);
+    step.map(0, 2);
+    std::vector<std::string_view> input{"a", "b", "c"};
+    std::vector<std::string> output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE(result.success);
+    REQUIRE(step.id() == result.stepId);
+    REQUIRE(std::vector<std::string>{"c", "a", "a"} == output);
+}
+
+TEST_CASE("MapStep - execute leaves unmapped outputs empty", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(1, 1);
+    std::vector<std::string_view> input{"a", "b", "c"};
+    std::vector<std::string> output{"old-1", "old-2", "old-3", "old-4"};
+
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"", "b", ""} == output);
+}
+
+TEST_CASE("MapStep - execute fails on short input row", "[MapStep]") {
+    MapStep step("map", loadSmallCsv(), loadSmallCsv());
+    step.map(2, 0);
+    std::vector<std::string_view> input{"a"};
+    std::vector<std::string> output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE_FALSE(result.success);
+    REQUIRE_FALSE(result.message.empty());
+    REQUIRE(step.name() == result.stepName);
 }
 
 TEST_CASE("MapStep - is an InOutStep, not copyable/movable", "[MapStep]") {

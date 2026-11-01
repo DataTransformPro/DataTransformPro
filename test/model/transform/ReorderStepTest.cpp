@@ -13,18 +13,12 @@ using namespace dtp;
 namespace {
 
 using Order = std::vector<std::string>;
-
-// ReorderStep is not movable, so fill an existing step. Replaces the small.csv columns with known ids
-void addOutputFields(ReorderStep& step) {
-    step.clearOutputFields();
-    for (const char* id : {"a", "b", "c", "d"}) {
-        step.addOutputField(std::make_shared<FieldSpec>(id, id, integerColumn));
-    }
-}
+using Positions = std::vector<size32>;
+using Values = std::vector<std::string>;
 
 Order ids(const DataFrameSpec& spec) {
     Order result;
-    for (const auto& field : spec.getFields()) {
+    for (const auto& field : spec.fields()) {
         result.push_back(field->id());
     }
     return result;
@@ -38,75 +32,160 @@ Order order(const ReorderStep& step) {
 
 TEST_CASE("ReorderStep - move field forward", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("a", 2);
+    step.moveField(start[0], 1);
 
-    REQUIRE(Order{"b", "c", "a", "d"} == order(step));
+    REQUIRE(Order{start[1], start[0], start[2]} == order(step));
 }
 
 TEST_CASE("ReorderStep - move first field to last", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("a", 3);
+    step.moveField(start[0], 2);
 
-    REQUIRE(Order{"b", "c", "d", "a"} == order(step));
+    REQUIRE(Order{start[1], start[2], start[0]} == order(step));
 }
 
 TEST_CASE("ReorderStep - move field backward", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("d", 1);
+    step.moveField(start[2], 1);
 
-    REQUIRE(Order{"a", "d", "b", "c"} == order(step));
+    REQUIRE(Order{start[0], start[2], start[1]} == order(step));
 }
 
 TEST_CASE("ReorderStep - move last field to first", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("d", 0);
+    step.moveField(start[2], 0);
 
-    REQUIRE(Order{"d", "a", "b", "c"} == order(step));
+    REQUIRE(Order{start[2], start[0], start[1]} == order(step));
 }
 
 TEST_CASE("ReorderStep - move to same position is no-op", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("b", 1);
+    step.moveField(start[1], 1);
 
-    REQUIRE(Order{"a", "b", "c", "d"} == order(step));
+    REQUIRE(start == order(step));
 }
 
 TEST_CASE("ReorderStep - move past end is no-op", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
-    step.moveField("a", 4);
+    step.moveField(start[0], 3);
 
-    REQUIRE(Order{"a", "b", "c", "d"} == order(step));
+    REQUIRE(start == order(step));
 }
 
 TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
+    const Order start = order(step);
 
     REQUIRE_THROWS_AS(step.moveField("missing", 1), std::out_of_range);
-    REQUIRE(Order{"a", "b", "c", "d"} == order(step));
+    REQUIRE(start == order(step));
 }
 
 TEST_CASE("ReorderStep - move does not change size or input", "[ReorderStep]") {
     ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
-    addOutputFields(step);
     const Order inputIds = ids(step.inputFields());
 
-    step.moveField("a", 2);
+    step.moveField(step.outputField(0)->id(), 2);
 
-    REQUIRE(4 == step.outputSize());
+    REQUIRE(3 == step.outputSize());
     REQUIRE(inputIds == ids(step.inputFields()));
+}
+
+TEST_CASE("ReorderStep - new step keeps input order", "[ReorderStep]") {
+    const ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+
+    REQUIRE(Positions{0, 1, 2} == step.inputPositions());
+}
+
+TEST_CASE("ReorderStep - move field moves its input position", "[ReorderStep]") {
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+    const Order start = order(step);
+
+    step.moveField(start[0], 2);
+    step.moveField(start[2], 0);
+
+    REQUIRE(Order{start[2], start[1], start[0]} == order(step));
+    REQUIRE(Positions{2, 1, 0} == step.inputPositions());
+}
+
+TEST_CASE("ReorderStep - remove output field drops its position", "[ReorderStep]") {
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+    const Order start = order(step);
+    step.moveField(start[0], 2);
+
+    step.removeOutputField(start[2]);
+    step.removeOutputField("missing");
+
+    REQUIRE(Order{start[1], start[0]} == order(step));
+    REQUIRE(Positions{1, 0} == step.inputPositions());
+}
+
+TEST_CASE("ReorderStep - remove input field removes its output", "[ReorderStep]") {
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+    step.moveField(step.outputField(0)->id(), 2);
+    const Id ageOutput = step.outputField(0)->id();
+    const Id nameOutput = step.outputField(2)->id();
+
+    // input 1 (age) is read by output 0; input 2 shifts down to 1
+    step.removeInputField(step.inputField(1)->id());
+
+    REQUIRE(Order{step.outputField(0)->id(), nameOutput} == order(step));
+    REQUIRE(ageOutput != step.outputField(0)->id());
+    REQUIRE(Positions{1, 0} == step.inputPositions());
+    REQUIRE(2 == step.inputSize());
+
+    step.removeInputField("missing");
+    REQUIRE(Positions{1, 0} == step.inputPositions());
+}
+
+TEST_CASE("ReorderStep - clear fields clears positions", "[ReorderStep]") {
+    ReorderStep inputCleared("reorder", loadSmallCsv(), loadSmallCsv());
+    inputCleared.clearInputFields();
+    REQUIRE(inputCleared.inputPositions().empty());
+    REQUIRE(0 == inputCleared.outputSize());
+
+    ReorderStep outputCleared("reorder", loadSmallCsv(), loadSmallCsv());
+    outputCleared.clearOutputFields();
+    REQUIRE(outputCleared.inputPositions().empty());
+    REQUIRE(3 == outputCleared.inputSize());
+}
+
+TEST_CASE("ReorderStep - execute copies values in new order", "[ReorderStep]") {
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+    step.moveField(step.outputField(0)->id(), 2);
+    std::vector<std::string_view> input{"1", "2", "3"};
+
+    // TODO should output contain old-4 value as well
+    Values output{"old-1", "old-2", "old-3", "old-4"};
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE(result.success);
+    REQUIRE(step.id() == result.stepId);
+    REQUIRE(Values{"2", "3", "1"} == output);
+}
+
+TEST_CASE("ReorderStep - execute fails on short input row", "[ReorderStep]") {
+    ReorderStep step("reorder", loadSmallCsv(), loadSmallCsv());
+    std::vector<std::string_view> input{"1", "2"};
+    Values output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE_FALSE(result.success);
+    REQUIRE_FALSE(result.message.empty());
+    REQUIRE(step.name() == result.stepName);
 }
 
 TEST_CASE("ReorderStep - is an InOutStep, not copyable/movable", "[ReorderStep]") {

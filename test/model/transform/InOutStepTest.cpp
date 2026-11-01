@@ -21,12 +21,12 @@ class TestInOutStep : public InOutStep {
    public:
     using InOutStep::InOutStep;
 
-    TransformResult execute(std::vector<std::string_view>& inputRow) override { return {}; }
+    TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override { return {}; }
 };
 
 Order order(const DataFrameSpec& spec) {
     Order ids;
-    for (const auto& field : spec.getFields()) {
+    for (const auto& field : spec.fields()) {
         ids.push_back(field->id());
     }
     return ids;
@@ -34,7 +34,7 @@ Order order(const DataFrameSpec& spec) {
 
 Order names(const DataFrameSpec& spec) {
     Order result;
-    for (const auto& field : spec.getFields()) {
+    for (const auto& field : spec.fields()) {
         result.push_back(field->name());
     }
     return result;
@@ -58,7 +58,7 @@ TEST_CASE("InOutStep - new step copies dataframe column types", "[InOutStep]") {
     const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
 
     for (const DataFrameSpec* spec : {&step.inputFields(), &step.outputFields()}) {
-        const auto& fields = spec->getFields();
+        const auto& fields = spec->fields();
         REQUIRE(characterColumn == fields[0]->type());
         REQUIRE(integerColumn == fields[1]->type());
         REQUIRE(realColumn == fields[2]->type());
@@ -96,8 +96,8 @@ TEST_CASE("InOutStep - add field appends after dataframe columns", "[InOutStep]"
 
 TEST_CASE("InOutStep - remove input and output fields by id", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    const Id nameId = step.inputFields().getFields()[0]->id();
-    const Id ageId = step.outputFields().getFields()[1]->id();
+    const Id nameId = step.inputFields().fields()[0]->id();
+    const Id ageId = step.outputFields().fields()[1]->id();
 
     step.removeInputField(nameId);
     step.removeOutputField(ageId);
@@ -108,7 +108,7 @@ TEST_CASE("InOutStep - remove input and output fields by id", "[InOutStep]") {
 
 TEST_CASE("InOutStep - remove with unknown id is no-op", "[InOutStep]") {
     TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
-    const Id outputId = step.outputFields().getFields()[0]->id();
+    const Id outputId = step.outputFields().fields()[0]->id();
 
     step.removeInputField(outputId);  // output id, not in input
     step.removeOutputField("missing");
@@ -138,8 +138,8 @@ TEST_CASE("InOutStep - fields keep insertion order", "[InOutStep]") {
     step.addOutputField(std::make_shared<FieldSpec>("b", "b", integerColumn));
 
     REQUIRE(Order{"c", "a", "b"} == order(step.outputFields()));
-    REQUIRE("a" == step.outputFields().getFields()[1]->name());
-    REQUIRE(integerColumn == step.outputFields().getFields()[1]->type());
+    REQUIRE("a" == step.outputFields().fields()[1]->name());
+    REQUIRE(integerColumn == step.outputFields().fields()[1]->type());
 }
 
 TEST_CASE("InOutStep - field by index", "[InOutStep]") {
@@ -161,8 +161,8 @@ TEST_CASE("InOutStep - field by bad index throws", "[InOutStep]") {
 TEST_CASE("InOutStep - field by name", "[InOutStep]") {
     const TestInOutStep step("inout", loadSmallCsv(), loadSmallCsv());
 
-    REQUIRE(step.inputFields().getFields()[2]->id() == step.inputField("value")->id());
-    REQUIRE(step.outputFields().getFields()[0]->id() == step.outputField("name")->id());
+    REQUIRE(step.inputFields().fields()[2]->id() == step.inputField("value")->id());
+    REQUIRE(step.outputFields().fields()[0]->id() == step.outputField("name")->id());
 }
 
 TEST_CASE("InOutStep - field by unknown name throws", "[InOutStep]") {
@@ -200,8 +200,8 @@ TEST_CASE("InOutStep - fields by unknown name is empty", "[InOutStep]") {
     REQUIRE(step.outputFields("missing").empty());
 }
 
-TEST_CASE("InOutStep - is a TransformStep, not copyable/movable", "[InOutStep]") {
-    REQUIRE(std::is_base_of_v<TransformStep, InOutStep>);
+TEST_CASE("InOutStep - is a FunctionStep, not copyable/movable", "[InOutStep]") {
+    REQUIRE(std::is_base_of_v<FunctionStep, InOutStep>);
     REQUIRE_FALSE(std::is_copy_constructible_v<InOutStep>);
     REQUIRE_FALSE(std::is_copy_assignable_v<InOutStep>);
     REQUIRE_FALSE(std::is_move_constructible_v<InOutStep>);
