@@ -8,11 +8,6 @@
 
 #include <QListWidget>
 
-namespace {
-const QString REORDER_STEP = "Reorder Fields";
-const QString TRANSFORM_STEP = "Transform Values";
-
-}
 namespace dtp {
 TransformBuildTab::TransformBuildTab(QWidget* parent) : QFrame(parent), _ui(new Ui::TransformBuildTab) {
     _ui->setupUi(this);

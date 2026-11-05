@@ -6,6 +6,10 @@
 
 namespace dtp {
 
+// the step types a user can drop on the model
+inline const QString REORDER_STEP = "Reorder Fields";
+inline const QString TRANSFORM_STEP = "Transform Values";
+
 /**
  * Model used in Transform Builder Tab. User defining transform
  */
@@ -24,6 +28,16 @@ class TransformQtModel : public QAbstractTableModel {
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
 
     QVariant data(const QModelIndex& index, int role) const override;
+
+    Qt::ItemFlags flags(const QModelIndex& index) const override;
+
+    Qt::DropActions supportedDropActions() const override;
+
+    // each dropped step type name appends a new step to the end of the transform, wherever the drop lands
+    bool dropMimeData(const QMimeData* data, Qt::DropAction action, int row, int column, const QModelIndex& parent) override;
+
+    // appends to the end of the transform
+    void addStep(const FunctionStepPtr& step);
 
     TransformQtModel(const TransformQtModel&) = delete;
 

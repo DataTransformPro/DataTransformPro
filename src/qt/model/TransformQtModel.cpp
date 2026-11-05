@@ -1,11 +1,34 @@
 #include "TransformQtModel.h"
 
+#include "io/Directory.h"
+#include "model/transform/MapStep.h"
+#include "model/transform/ReorderStep.h"
+
+#include <QDataStream>
+#include <QMimeData>
+#include <spdlog/sinks/basic_file_sink.h>
+
 namespace dtp {
+
+static auto logger = spdlog::basic_logger_mt("TransformQtModel", LOG_FILE());
 
 static const size32 COLUMN_STEP_NUMBER = 0;
 static const size32 COLUMN_STEP_NAME = 1;
 static const size32 COLUMN_STEP_STATUS = 2;
 static const size32 COLUMN_STEP_DEBUG_STATUS = 3;
+
+namespace {
+// a new step reads and writes the fields of the transform's input frame. Null if name is not a step type
+FunctionStepPtr createStep(const QString& name, const DataFramePtr& frame) {
+    if (name == REORDER_STEP) {
+        return std::make_shared<ReorderStep>(name.toStdString(), frame, frame);
+    }
+    if (name == TRANSFORM_STEP) {
+        return std::make_shared<MapStep>(name.toStdString(), frame, frame);
+    }
+    return nullptr;
+}
+}  // namespace
 
 TransformQtModel::TransformQtModel(TransformPtr transform) : _transform(transform) {
     if (!transform) {
@@ -64,5 +87,54 @@ QVariant TransformQtModel::data(const QModelIndex& index, int role) const {
         }
     }
     return QVariant();
+}
+
+Qt::ItemFlags TransformQtModel::flags(const QModelIndex& index) const {
+    return QAbstractTableModel::flags(index) | Qt::ItemIsDropEnabled;
+}
+
+Qt::DropActions TransformQtModel::supportedDropActions() const {
+    return Qt::CopyAction;
+}
+
+bool TransformQtModel::dropMimeData(const QMimeData* data, Qt::DropAction action, int, int, const QModelIndex&) {
+    if (!data || action != Qt::CopyAction) {
+        return false;
+    }
+    QByteArray encoded = data->data(mimeTypes().constFirst());
+    QDataStream stream(&encoded, QIODevice::ReadOnly);
+
+    bool added = false;
+    while (!stream.atEnd()) {
+        int sourceRow = 0;
+        int sourceColumn = 0;
+        QMap<int, QVariant> roles;
+        stream >> sourceRow >> sourceColumn >> roles;
+
+        const QString name = roles.value(Qt::DisplayRole).toString();
+        try {
+            const FunctionStepPtr step = createStep(name, _transform->inputFrame());
+            if (!step) {
+                logger->warn("Ignored drop of unknown step type: {}", name.toStdString());
+                continue;
+            }
+            addStep(step);
+            added = true;
+        } catch (const std::exception& e) {
+            // an exception must not cross the Qt event loop
+            logger->error("Could not create step {}: {}", name.toStdString(), e.what());
+        }
+    }
+    return added;
+}
+
+void TransformQtModel::addStep(const FunctionStepPtr& step) {
+    if (!step) {
+        return;
+    }
+    const int row = rowCount(QModelIndex());
+    beginInsertRows(QModelIndex(), row, row);
+    _transform->addStep(step);
+    endInsertRows();
 }
 }  // namespace dtp

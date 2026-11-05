@@ -759,6 +759,7 @@ add_executable(UnitTests
         test/helper/PreferenceHelper.cpp
         test/helper/PreferenceHelper.h
         test/qt/model/MemoryMapModelTest.cpp
+        test/qt/model/TransformQtModelTest.cpp
         test/model/dataframe/MemoryMapTest.cpp
         test/model/dataframe/CsvQuotingTest.cpp
         test/plugin/PluginLibraryTest.cpp

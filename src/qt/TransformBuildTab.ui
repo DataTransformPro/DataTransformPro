@@ -40,7 +40,10 @@
           </size>
          </property>
          <property name="dragDropMode">
-          <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
+          <enum>QAbstractItemView::DragDropMode::DragOnly</enum>
+         </property>
+         <property name="defaultDropAction">
+          <enum>Qt::DropAction::CopyAction</enum>
          </property>
         </widget>
        </item>
@@ -60,8 +63,11 @@
        </item>
        <item>
         <widget class="QTableView" name="transformView">
+         <property name="showDropIndicator" stdset="0">
+          <bool>false</bool>
+         </property>
          <property name="dragDropMode">
-          <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
+          <enum>QAbstractItemView::DragDropMode::DropOnly</enum>
          </property>
         </widget>
        </item>
