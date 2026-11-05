@@ -22,6 +22,17 @@ namespace dtp {
  */
 class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     Q_OBJECT
+    DataFramePtr _dataframe;
+    UserPreferenceListPtr _preferences;
+    ThemePtr _theme;
+    size32 _modelRows = 0;
+    size32 _rowsToLoad = 20000;
+    bool _editable = false;
+    mutable std::vector<QVariant> _cachedHeaders;
+    // indexed directly by ColumnType (max value NAColumn == 64) - avoids constructing/hashing a
+    // std::string on every cell repaint, unlike a map keyed by the PREF_FIELD_COLOUR_* constants.
+    std::array<QColor, NAColumn + 1> _cachedColumnColors;
+    QColor _rowNumberColor;
 
    public:
     DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
@@ -46,9 +57,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     Qt::ItemFlags flags(const QModelIndex& index) const override;
 
-    const DataFramePtr& dataFrame() const {
-        return _dataframe;
-    }
+    const DataFramePtr& dataFrame() const;
 
     DataFrameQtModel(const DataFrameQtModel&) = delete;
 
@@ -62,20 +71,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
    private:
     void refreshColors();
-
-    DataFramePtr _dataframe;
-    UserPreferenceListPtr _preferences;
-    ThemePtr _theme;
-    size32 _modelRows = 0;
-    size32 _rowsToLoad = 20000;
-    bool _editable = false;
-    mutable std::vector<QVariant> _cachedHeaders;
-    // indexed directly by ColumnType (max value NAColumn == 64) - avoids constructing/hashing a
-    // std::string on every cell repaint, unlike a map keyed by the PREF_FIELD_COLOUR_* constants.
-    std::array<QColor, NAColumn + 1> _cachedColumnColors;
-    QColor _rowNumberColor;
 };
-
 }  // namespace dtp
 
 #endif

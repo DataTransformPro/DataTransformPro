@@ -34,6 +34,13 @@ Transform::Transform(const DataFramePtr& input, const std::filesystem::path& out
     }
 }
 
+FunctionStepPtr Transform::step(size32 index) {
+    if (index >= _steps.size()) {
+        throw std::runtime_error("Transform step index out of bounds");
+    }
+    return _steps.at(index);
+}
+
 const Id& Transform::id() const {
     return _id;
 }

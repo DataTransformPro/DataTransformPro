@@ -1,0 +1,42 @@
+
+#ifndef DTP_TRANSFORMBUILDTAB_H
+#define DTP_TRANSFORMBUILDTAB_H
+
+#include "model/transform/Transform.h"
+
+#include <QFrame>
+
+namespace dtp {
+QT_BEGIN_NAMESPACE
+
+namespace Ui {
+class TransformBuildTab;
+}
+
+QT_END_NAMESPACE
+
+class TransformQtModel;
+
+/**
+ * design and build a single transform
+ */
+class TransformBuildTab : public QFrame {
+    Q_OBJECT
+    TransformPtr _transform;
+    Ui::TransformBuildTab* _ui;
+
+   public:
+    explicit TransformBuildTab(QWidget* parent = nullptr);
+    ~TransformBuildTab() override;
+
+    // shows the steps of transform. Does not take ownership of model, which must outlive this tab
+    void setTransform(const TransformPtr& transform, TransformQtModel* model);
+
+   private:
+    void initStepList();
+
+    void initTransformView();
+};
+}  // namespace dtp
+
+#endif  // DTP_TRANSFORMBUILDTAB_H

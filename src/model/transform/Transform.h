@@ -41,6 +41,8 @@ class Transform {
 
     void addStep(FunctionStepPtr step);
 
+    FunctionStepPtr step(size32 index);
+
     void removeStep(const Id& step);
 
     TransformResult execute() const;
@@ -55,6 +57,8 @@ class Transform {
 
     Transform& operator=(Transform&&) = delete;
 };
+
+using TransformPtr = std::shared_ptr<Transform>;
 
 }  // namespace dtp
 

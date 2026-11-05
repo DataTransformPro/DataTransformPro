@@ -114,6 +114,10 @@ int DataFrameQtModel::columnCount(const QModelIndex& parent) const {
     return _dataframe->columnCount() + 1;
 }
 
+const DataFramePtr& DataFrameQtModel::dataFrame() const {
+    return _dataframe;
+}
+
 QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
     if (!index.isValid()) return QVariant();
 
@@ -143,7 +147,7 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
 
     // first Row number column center aligned
     if (role == Qt::TextAlignmentRole) {
-        if (index.column() == dtp::ROWNUMBER_COLUMN) {
+        if (index.column() == ROWNUMBER_COLUMN) {
             return Qt::AlignCenter;
         }
     }

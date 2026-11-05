@@ -42,7 +42,7 @@ class FunctionStep {
     FunctionStep& operator=(FunctionStep&&) = delete;
 };
 
-using FunctionStepPtr = std::unique_ptr<FunctionStep>;
+using FunctionStepPtr = std::shared_ptr<FunctionStep>;
 }  // namespace dtp
 
 #endif

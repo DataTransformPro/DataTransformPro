@@ -12,5 +12,6 @@
     <file>light.qss</file>
     <file>minus-icon.png</file>
     <file>plus-icon.png</file>
+    <file>pencil.png</file>
   </qresource>
 </RCC>

@@ -14,9 +14,9 @@ dtp::DataFrameTab* createDataFrameTab(const char* tabTitle, const dtp::DataFrame
 
 // TODO fix this
 // this is copied from FileController::addDataFrameUI(DataFrameLoaderPtr loader)
-dtp::DataFrameTab* createDataFrameTab(const std::string& tabTitle, const dtp::DataFramePtr& df) {
+static dtp::DataFrameTab* createDataFrameTab(const std::string& tabTitle, const dtp::DataFramePtr& df, const dtp::UserPreferenceListPtr& userPreferenceList) {
     dtp::DataFrameTab* dft = new dtp::DataFrameTab(tabTitle);
-    dtp::DataFrameQtModel* model = new dtp::DataFrameQtModel(df, dtp::defaultTheme());
+    dtp::DataFrameQtModel* model = new dtp::DataFrameQtModel(df, userPreferenceList, dtp::defaultTheme());
     dtp::DataFrameQtSortModel* sortedModel = new dtp::DataFrameQtSortModel();
     sortedModel->setSourceModel(model);
     sortedModel->setSortRole(Qt::InitialSortOrderRole);
