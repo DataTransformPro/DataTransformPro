@@ -557,6 +557,12 @@ add_executable(RunTransformBuildTabDialog
         ${PROJECT_SOURCES}
 )
 
+add_executable(RunMapStepDialog
+        test/dialog/runMapStepDialog.cpp
+        test/dialog/DialogRunnerHelper.h
+        ${PROJECT_SOURCES}
+)
+
 add_executable(Regression
         ${PROJECT_SOURCES}
         test/regression/helper/TestResultCollector.h
@@ -646,6 +652,14 @@ target_link_libraries(RunTransformBuildTabDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunMapStepDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 # Add the resource to your target (replace <your_target> with your actual executable/library name)
 target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -662,6 +676,8 @@ target_sources(RunChoosePluginDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunRenameDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunTransformBuildTabDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunMapStepDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 # TESTING
 FetchContent_Declare(
@@ -840,7 +856,8 @@ if(WIN32)
     # Ninja pool serializes their link (+ POST_BUILD) steps to avoid Windows sharing violations
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
     foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
-            RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog)
+            RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog
+            RunMapStepDialog)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
                         --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw

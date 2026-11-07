@@ -32,7 +32,11 @@
         </widget>
        </item>
        <item>
-        <widget class="QListWidget" name="inputFields"/>
+        <widget class="QListWidget" name="inputFields">
+         <property name="dragDropMode">
+          <enum>QAbstractItemView::DragDropMode::NoDragDrop</enum>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>
@@ -52,14 +56,18 @@
         </widget>
        </item>
        <item>
-        <widget class="QListWidget" name="outputFields"/>
+        <widget class="QListWidget" name="outputFields">
+         <property name="dragDropMode">
+          <enum>QAbstractItemView::DragDropMode::NoDragDrop</enum>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>
     </layout>
    </item>
    <item>
-    <widget class="QFrame" name="frame">
+    <widget class="QFrame" name="buttonFrame">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
        <horstretch>0</horstretch>
@@ -121,5 +129,38 @@
   </layout>
  </widget>
  <resources/>
- <connections/>
+ <connections>
+  <connection>
+   <sender>saveButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MapStepDialog</receiver>
+   <slot>accept()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>673</x>
+     <y>539</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>431</x>
+     <y>286</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>cancelButton</sender>
+   <signal>clicked()</signal>
+   <receiver>MapStepDialog</receiver>
+   <slot>reject()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>787</x>
+     <y>539</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>431</x>
+     <y>286</y>
+    </hint>
+   </hints>
+  </connection>
+ </connections>
 </ui>
