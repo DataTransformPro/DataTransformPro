@@ -7,6 +7,8 @@
 #include "qt/model/TransformQtModel.h"
 
 #include <QListWidget>
+#include <QTableView>
+#include <iostream>
 
 namespace dtp {
 TransformBuildTab::TransformBuildTab(QWidget* parent) : QFrame(parent), _ui(new Ui::TransformBuildTab) {
@@ -32,6 +34,7 @@ void TransformBuildTab::setTransform(const TransformPtr& transform, TransformQtM
     _transform = transform;
     _ui->transformName->setText(QString("Transform: %1").arg(QString::fromStdString(transform->name())));
     _ui->transformView->setModel(model);
+
 }
 
 void TransformBuildTab::initStepList() {
@@ -41,6 +44,26 @@ void TransformBuildTab::initStepList() {
 }
 
 void TransformBuildTab::initTransformView() {
+    QTableView* view = _ui->transformView;
+    view->setSelectionBehavior(QAbstractItemView::SelectRows);
+    // a double-click opens a dialog, never an in-place editor
+    view->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    connect(view, &QAbstractItemView::doubleClicked, this, &TransformBuildTab::onStepDoubleClicked);
+}
+
+void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) {
+    if (!index.isValid()) {
+        return;
+    }
+    const int row = index.row();
+    QItemSelectionModel* model = _ui->transformView->selectionModel();
+    if (model && model->hasSelection()) {
+        QModelIndexList sel = model->selectedRows();
+        if (!sel.isEmpty()) {
+            const QModelIndex selected = sel.first();
+            const FunctionStepPtr step = _transform->step(selected.row());
+        }
+    }
 }
 
 }  // namespace dtp

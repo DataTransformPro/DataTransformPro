@@ -459,6 +459,9 @@ set(PROJECT_SOURCES
         src/qt/TransformBuildTab.ui
         src/qt/model/TransformQtModel.cpp
         src/qt/model/TransformQtModel.h
+        src/qt/MapStepDialog.cpp
+        src/qt/MapStepDialog.h
+        src/qt/MapStepDialog.ui
 )
 
 add_executable(PreferenceFileGenerator

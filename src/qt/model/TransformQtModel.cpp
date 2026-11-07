@@ -52,7 +52,6 @@ QVariant TransformQtModel::headerData(int section, Qt::Orientation orientation, 
         return QVariant();
     }
 
-
     if (role != Qt::DisplayRole || orientation != Qt::Horizontal) {
         return QAbstractTableModel::headerData(section, orientation, role);
     }
@@ -74,7 +73,7 @@ QVariant TransformQtModel::data(const QModelIndex& index, int role) const {
     if (role == Qt::DisplayRole) {
         switch (index.column()) {
             case COLUMN_STEP_NUMBER:
-                return QString::number(index.row());
+                return QString::number(index.row() + 1);
             case COLUMN_STEP_NAME: {
                 FunctionStepPtr step = _transform->step(index.row());
                 return QString::fromStdString(step->name());

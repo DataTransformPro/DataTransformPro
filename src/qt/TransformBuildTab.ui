@@ -69,6 +69,12 @@
          <property name="dragDropMode">
           <enum>QAbstractItemView::DragDropMode::DropOnly</enum>
          </property>
+         <property name="selectionMode">
+          <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
+         </property>
+         <property name="selectionBehavior">
+          <enum>QAbstractItemView::SelectionBehavior::SelectRows</enum>
+         </property>
         </widget>
        </item>
       </layout>

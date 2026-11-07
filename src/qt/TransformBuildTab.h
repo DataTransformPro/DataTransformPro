@@ -32,6 +32,10 @@ class TransformBuildTab : public QFrame {
     // shows the steps of transform. Does not take ownership of model, which must outlive this tab
     void setTransform(const TransformPtr& transform, TransformQtModel* model);
 
+   private slots:
+    // a row in the transform view was double-clicked. Opens the step for that row
+    void onStepDoubleClicked(const QModelIndex& index);
+
    private:
     void initStepList();
 
