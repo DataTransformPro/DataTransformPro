@@ -4,8 +4,10 @@
 #include "model/transform/MapStep.h"
 
 #include <QDialog>
+#include <QLine>
 #include <QPoint>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -49,12 +51,16 @@ class MapStepDialog : public QDialog {
    protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void contextMenuEvent(QContextMenuEvent* event) override;
 
    private:
     bool createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
     void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
     void fitListWidths() const;
     void paintLinks(QPainter& painter) const;
+    std::optional<QLine> linkLine(const FieldLink& link) const;
+    std::optional<FieldLink> linkAt(const QPoint& pos) const;
+    void deleteLink(const FieldLink& link);
     QListWidget* listForViewport(const QObject* viewport) const;
     QPoint anchorPoint(const QListWidget* list, const QListWidgetItem* item) const;
     void finishDrag(const QPoint& globalPos);

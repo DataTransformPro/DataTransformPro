@@ -2,6 +2,8 @@
 
 #include "MapStepDialog.h"
 #include <QApplication>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScrollBar>
@@ -15,14 +17,28 @@
 namespace dtp {
 
 namespace {
+
+constexpr int linkWidth = 4;
+// a right click this many pixels or less from the centre of a link selects it
+constexpr double linkHitDistance = linkWidth / 2.0 + 1.0;
+
+double distanceToSegment(const QPointF& point, const QLineF& line) {
+    const QPointF direction = line.p2() - line.p1();
+    const double lengthSquared = QPointF::dotProduct(direction, direction);
+    if (lengthSquared == 0.0) {
+        return QLineF(point, line.p1()).length();
+    }
+    const double t = std::clamp(QPointF::dotProduct(point - line.p1(), direction) / lengthSquared, 0.0, 1.0);
+    return QLineF(point, line.p1() + t * direction).length();
+}
+
 /**
  * Transparent widget that covers the whole dialog. Mouse events pass through it.
  * Painting is delegated to the owning dialog.
  */
 class LinkOverlay : public QWidget {
    public:
-    LinkOverlay(QWidget* parent, std::function<void(QPainter&)> paintFn)
-        : QWidget(parent), _paintFn(std::move(paintFn)) {
+    LinkOverlay(QWidget* parent, std::function<void(QPainter&)> paintFn) : QWidget(parent), _paintFn(std::move(paintFn)) {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_NoSystemBackground);
     }
@@ -60,26 +76,26 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
 }
 
 void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) {
-
-    for (size32 i=0; i< input.size(); i++) {
+    for (size32 i = 0; i < input.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
         FieldSpecsPtr field = input.getField(i);
-        //store field Id from dataframe in data
+        // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
         _ui->inputFields->addItem(item);
     }
 
-    for (size32 i=0; i< output.size(); i++) {
+    for (size32 i = 0; i < output.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
         FieldSpecsPtr field = output.getField(i);
-        //store field Id from dataframe in data
+        // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
         _ui->outputFields->addItem(item);
     }
     fitListWidths();
 }
+
 /**
  * Make each field list only as wide as its longest field, plus 20 pixels.
  * Call this after the fields are added.
@@ -216,21 +232,83 @@ void MapStepDialog::resetDrag() {
     }
 }
 
-void MapStepDialog::paintLinks(QPainter& painter) const {
-    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)),
-                          _ui->inputFields->viewport()->size());
-    const QRect outputArea(_ui->outputFields->viewport()->mapTo(this, QPoint(0, 0)),
-                           _ui->outputFields->viewport()->size());
+/**
+ * Line (in dialog coordinates) drawn for a link.
+ *
+ * @return empty if one of the link's fields is scrolled out of view
+ */
+std::optional<QLine> MapStepDialog::linkLine(const FieldLink& link) const {
+    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
+    const QRect outputArea(_ui->outputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->outputFields->viewport()->size());
 
-    painter.setPen(QPen(palette().color(QPalette::Highlight), 2));
-    for (const auto& [inputItem, outputItem] : _links) {
-        const QPoint from = anchorPoint(_ui->inputFields, inputItem);
-        const QPoint to = anchorPoint(_ui->outputFields, outputItem);
-        // skip links whose fields are scrolled out of view
-        if (!inputArea.contains(from) || !outputArea.contains(to)) {
+    const QPoint from = anchorPoint(_ui->inputFields, link.first);
+    const QPoint to = anchorPoint(_ui->outputFields, link.second);
+    if (!inputArea.contains(from) || !outputArea.contains(to)) {
+        return std::nullopt;
+    }
+    return QLine(from, to);
+}
+
+/**
+ * Visible link nearest to pos (dialog coordinates).
+ *
+ * @return empty if no visible link is within linkHitDistance of pos
+ */
+std::optional<FieldLink> MapStepDialog::linkAt(const QPoint& pos) const {
+    std::optional<FieldLink> nearest;
+    double nearestDistance = linkHitDistance;
+    for (const FieldLink& link : _links) {
+        const std::optional<QLine> line = linkLine(link);
+        if (!line) {
             continue;
         }
-        painter.drawLine(from, to);
+        const double distance = distanceToSegment(QPointF(pos), QLineF(*line));
+        if (distance <= nearestDistance) {
+            nearest = link;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+
+void MapStepDialog::deleteLink(const FieldLink& link) {
+    removeMapping(link.first, link.second);
+    std::erase(_links, link);
+    _overlay->update();
+}
+
+/**
+ * Right click on a link (or 1 pixel next to it) shows a menu to delete the link or add a transform.
+ * Right clicks in the field lists also come here, because the lists do not use them.
+ */
+void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
+    if (_dragging) {
+        return;
+    }
+    const std::optional<FieldLink> link = linkAt(event->pos());
+    if (!link) {
+        QDialog::contextMenuEvent(event);
+        return;
+    }
+
+    QMenu menu(this);
+    const QAction* deleteAction = menu.addAction(tr("Delete mapping"));
+    const QAction* addTransformAction = menu.addAction(tr("Add transform"));
+    const QAction* chosen = menu.exec(event->globalPos());
+    if (chosen == deleteAction) {
+        deleteLink(*link);
+    } else if (chosen == addTransformAction) {
+        // TODO: not implemented yet
+    }
+}
+
+void MapStepDialog::paintLinks(QPainter& painter) const {
+    painter.setPen(QPen(palette().color(QPalette::Highlight), linkWidth));
+    for (const FieldLink& link : _links) {
+        // skip links whose fields are scrolled out of view
+        if (const std::optional<QLine> line = linkLine(link)) {
+            painter.drawLine(*line);
+        }
     }
 
     if (_dragging && _dragItem != nullptr) {
