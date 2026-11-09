@@ -34,9 +34,9 @@ void MapStep::removeMapping(size32 input, size32 output) {
  * @param input id of an input field
  * @param output id of an output field, mapped from at most one input
  */
-void MapStep::map(const Id& input, const Id& output) {
+bool MapStep::map(const Id& input, const Id& output) {
     // throws std::out_of_range for unknown fields
-    map(_input.getPosition(input), _output.getPosition(output));
+    return map(_input.getPosition(input), _output.getPosition(output));
 }
 
 /**
@@ -44,31 +44,35 @@ void MapStep::map(const Id& input, const Id& output) {
  * @param src position of an input field
  * @param dest position of an output field, mapped from at most one input
  */
-void MapStep::map(size32 src, size32 dest) {
+bool MapStep::map(size32 src, size32 dest) {
     if (!canMap(src, dest)) {
-        return;
+        return false;
     }
     _mapping.push_back({.input = src, .function = std::nullopt, .output = dest});
+    return true;
 }
 
 /**
- * no-op if src is already mapped to dest; the existing function is kept
+ * no-op if dest is already mapped; the existing mapping and its function are kept
+ *
+ * @return false if dest is already mapped (from src or another input)
  *
  * @param src position of an input field
  * @param func applied to the input value before it is written to dest
  * @param dest position of an output field, mapped from at most one input
  */
-void MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
+bool MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
     if (!canMap(src, dest)) {
-        return;
+        return false;
     }
     _mapping.push_back({.input = src, .function = std::move(func), .output = dest});
+    return true;
 }
 
 /**
- * throws std::invalid_argument for out of bounds positions, or if dest is mapped from another input
+ * throws std::invalid_argument for out of bounds positions
  *
- * @return false if src is already mapped to dest
+ * @return false if dest is already mapped (from src or another input)
  */
 bool MapStep::canMap(size32 src, size32 dest) const {
     if (src >= _input.size()) {
@@ -80,13 +84,7 @@ bool MapStep::canMap(size32 src, size32 dest) const {
     }
 
     const auto it = std::ranges::find(_mapping, dest, &SingleTransform::output);
-    if (it == _mapping.end()) {
-        return true;
-    }
-    if (it->input == src) {
-        return false;
-    }
-    return false;
+    return it == _mapping.end();
 }
 
 /**

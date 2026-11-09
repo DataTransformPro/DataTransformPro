@@ -196,12 +196,14 @@ void MapStepDialog::finishDrag(const QPoint& globalPos) {
     }
 
     const FieldLink link = fromInput ? FieldLink{sourceItem, targetItem} : FieldLink{targetItem, sourceItem};
-    if (std::ranges::find(_links, link) != _links.end()) {
-        return;
+    if (createMapping(link.first, link.second)) {
+        _links.push_back(link);
+    } else {
+        // linking already linked fields again removes the link; no-op if the output is linked to another input
+        removeMapping(link.first, link.second);
+        std::erase(_links, link);
     }
-    _links.push_back(link);
     _overlay->update();
-    createMapping(link.first, link.second);
 }
 
 void MapStepDialog::resetDrag() {
@@ -239,13 +241,22 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
 
 /**
  * Create a mapping between an input field and an output field.
+ *
+ * @return false if the output field is already mapped (from this or another input field)
  */
-void MapStepDialog::createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
+bool MapStepDialog::createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
     QString sourceField = inputField->text();
     QString destField = outputField->text();
     Id sourceId = inputField->data(Qt::UserRole).toString().toStdString();
     Id destId = outputField->data(Qt::UserRole).toString().toStdString();
-    _mapStep->map(sourceId, destId);
+    const bool created = _mapStep->map(sourceId, destId);
     std::cout << sourceId << " -> " << destId << std::endl;
+    return created;
+}
+
+void MapStepDialog::removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
+    const Id sourceId = inputField->data(Qt::UserRole).toString().toStdString();
+    const Id destId = outputField->data(Qt::UserRole).toString().toStdString();
+    _mapStep->removeMapping(_mapStep->inputFields().getPosition(sourceId), _mapStep->outputFields().getPosition(destId));
 }
 }  // namespace dtp

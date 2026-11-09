@@ -51,7 +51,8 @@ class MapStepDialog : public QDialog {
     void resizeEvent(QResizeEvent* event) override;
 
    private:
-    void createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
+    bool createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
+    void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
     void fitListWidths() const;
     void paintLinks(QPainter& painter) const;
     QListWidget* listForViewport(const QObject* viewport) const;

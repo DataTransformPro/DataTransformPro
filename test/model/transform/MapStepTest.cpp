@@ -64,18 +64,19 @@ TEST_CASE("MapStep - map index out of bounds throws", "[MapStep]") {
 TEST_CASE("MapStep - map same pair twice is no-op", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
-    step.map(0, 1);
-    step.map(0, 1);
+    REQUIRE(step.map(0, 1));
+    REQUIRE_FALSE(step.map(0, 1));
+    REQUIRE_FALSE(step.map(inputId(step, 0), outputId(step, 1)));
 
     REQUIRE(Positions{1} == step.mappingsFor(0));
 }
 
-TEST_CASE("MapStep - map output from second input throws", "[MapStep]") {
+TEST_CASE("MapStep - map output from second input is no-op", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(inputId(step, 0), outputId(step, 0));
 
-    REQUIRE_THROWS_AS(step.map(inputId(step, 1), outputId(step, 0)), std::invalid_argument);
-    REQUIRE_THROWS_AS(step.map(1, 0), std::invalid_argument);
+    REQUIRE_FALSE(step.map(inputId(step, 1), outputId(step, 0)));
+    REQUIRE_FALSE(step.map(1, 0));
     REQUIRE(Positions{0} == step.mappingsFor(0));
     REQUIRE(step.mappingsFor(1).empty());
     REQUIRE(1 == step.mapping().size());
@@ -287,27 +288,29 @@ TEST_CASE("MapStep - mapTransform index out of bounds throws", "[MapStep]") {
     REQUIRE(step.mapping().empty());
 }
 
-TEST_CASE("MapStep - mapTransform output from second input throws", "[MapStep]") {
+TEST_CASE("MapStep - mapTransform output from second input is no-op", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
-    REQUIRE_THROWS_AS(step.mapTransform(1, makeAppend("!"), 0), std::invalid_argument);
+    REQUIRE_FALSE(step.mapTransform(1, makeAppend("!"), 0));
+    REQUIRE(Positions{0} == step.mappingsFor(0));
     REQUIRE(step.mappingsFor(1).empty());
     REQUIRE(1 == step.mapping().size());
 }
 
-TEST_CASE("MapStep - map output already transformed throws", "[MapStep]") {
+TEST_CASE("MapStep - map output already transformed is no-op", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapTransform(0, makeAppend("!"), 0);
 
-    REQUIRE_THROWS_AS(step.map(1, 0), std::invalid_argument);
+    REQUIRE_FALSE(step.map(1, 0));
+    REQUIRE(Positions{0} == step.mappingsFor(0));
     REQUIRE(1 == step.mapping().size());
 }
 
 TEST_CASE("MapStep - mapTransform same pair keeps first function", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
-    step.mapTransform(0, makeAppend("!"), 0);
-    step.mapTransform(0, makeAppend("?"), 0);
+    REQUIRE(step.mapTransform(0, makeAppend("!"), 0));
+    REQUIRE_FALSE(step.mapTransform(0, makeAppend("?"), 0));
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output;
 

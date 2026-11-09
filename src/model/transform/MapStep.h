@@ -20,7 +20,7 @@ struct SingleTransform {
 class MapStep : public InOutStep {
     std::vector<SingleTransform> _mapping;  // input position -> output position with optional transform
 
-    // throws if src/dest are out of bounds or dest is mapped from another input; false if src -> dest exists
+    // throws if src/dest are out of bounds; false if dest is already mapped (from src or another input)
     bool canMap(size32 src, size32 dest) const;
 
    public:
@@ -28,11 +28,14 @@ class MapStep : public InOutStep {
 
     ~MapStep() override = default;
 
-    void map(const Id& input, const Id& output);
+    // false if output is already mapped (from input or another input)
+    bool map(const Id& input, const Id& output);
 
-    void map(size32 src, size32 dest);
+    // false if dest is already mapped (from src or another input)
+    bool map(size32 src, size32 dest);
 
-    void mapTransform(size32 src, CellFunction func, size32 dest);
+    // false if dest is already mapped (from src or another input)
+    bool mapTransform(size32 src, CellFunction func, size32 dest);
 
     // one entry per input -> output pair, in the order they were mapped
     const std::vector<SingleTransform>& mapping() const;
