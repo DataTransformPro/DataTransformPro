@@ -6,9 +6,6 @@
 
 namespace dtp {
 
-MapStep::MapStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output) : InOutStep(name, input, output) {
-}
-
 namespace {
 
 // position of the field with id, or empty if spec has no such field
@@ -22,6 +19,11 @@ std::optional<size32> findPosition(const DataFrameSpec& spec, const Id& id) {
 }
 
 }  // namespace
+
+MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, input, output) {
+}
+
+
 
 /**
  * also drops the input if it is left with no outputs

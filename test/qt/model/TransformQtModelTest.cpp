@@ -94,7 +94,7 @@ TEST_CASE("TransformQtModel - rejects unknown step and move action", "[Transform
 TEST_CASE("TransformBuildTab - drag from step list appends and shows", "[TransformQtModel]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const TransformPtr transform = smallTransform();
-    transform->addStep(std::make_shared<ReorderStep>("first", loadSmallCsv(), loadSmallCsv()));
+    transform->addStep(std::make_shared<ReorderStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
     TransformQtModel model(transform);
     TransformBuildTab tab;
     tab.setTransform(transform, &model);

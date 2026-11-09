@@ -15,7 +15,7 @@ protected:
     DataFrameSpec _output;
 
    public:
-    InOutStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
+    InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
 
     ~InOutStep() override = default;
 
@@ -60,10 +60,10 @@ protected:
     InOutStep& operator=(const InOutStep&) = delete;
 
     InOutStep& operator=(InOutStep&&) = delete;
-
-private:
-    static void addFields(const DataFramePtr& df, DataFrameSpec& spec);
 };
+
+// spec with a new FieldSpec for each column of frame
+DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame);
 
 }  // namespace dtp
 

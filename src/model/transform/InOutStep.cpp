@@ -7,14 +7,6 @@
 namespace dtp {
 
 namespace {
-// runs in the member init list, so the null check must happen before the dereference
-std::string dataFrameName(const DataFramePtr& frame, const std::string& role) {
-    if (frame == nullptr) {
-        throw std::invalid_argument("InOutStep requires a valid " + role + " Dataframe");
-    }
-    return frame->name();
-}
-
 // throws std::out_of_range if no field has the name
 const FieldSpecsPtr& firstByName(const DataFrameSpec& spec, const std::string& name) {
     const auto& fields = spec.fields();
@@ -32,24 +24,27 @@ std::vector<FieldSpecsPtr> allByName(const DataFrameSpec& spec, const std::strin
 }
 }  // namespace
 
-InOutStep::InOutStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output)
-    : FunctionStep(name), _input(DataFrameSpec(dataFrameName(input, "input"))), _output(DataFrameSpec(dataFrameName(output, "output"))) {
-
-    addFields(input, _input);
-    addFields(output, _output);
+/**
+ * each call makes new FieldSpecs, so 2 specs made from the same frame have different field ids
+ *
+ * @throws std::invalid_argument if frame is null or has no metadata
+ */
+DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
+    if (frame == nullptr) {
+        throw std::invalid_argument("makeDataFrameSpec requires a valid Dataframe");
+    }
+    if (!frame->metadata()) {
+        throw std::invalid_argument("makeDataFrameSpec needs a dataframe with valid metadata");
+    }
+    DataFrameSpec spec(frame->name());
+    for (size32 col = 0; col < frame->columnCount(); ++col) {
+        spec.appendField(std::make_shared<FieldSpec>(frame->columnName(col), frame->metadata()->columnType(col)));
+    }
+    return spec;
 }
 
-void InOutStep::addFields(const DataFramePtr& df, DataFrameSpec& spec) {
-
-    for (size32 col = 0; col < df->columnCount(); ++col) {
-        const std::string& name = df->columnName(col);
-        if (df->metadata()) {
-            spec.appendField(std::make_shared<FieldSpec>(name, df->metadata()->columnType(col)));
-        }
-        else {
-            throw std::invalid_argument("InOutStep::addFields needs a dataframe with valid metadata");
-        }
-    }
+InOutStep::InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output)
+    : FunctionStep(name), _input(input), _output(output) {
 }
 
 /**

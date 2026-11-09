@@ -14,7 +14,7 @@ class MapStep : public InOutStep {
     std::unordered_map<size32, std::vector<size32>> _mapping;  // input position -> output positions
 
    public:
-    MapStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
+    MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
 
     ~MapStep() override = default;
 
@@ -48,8 +48,10 @@ class MapStep : public InOutStep {
     MapStep& operator=(const MapStep&) = delete;
 
     MapStep& operator=(MapStep&&) = delete;
+
 };
 
+using MapStepPtr = std::shared_ptr<MapStep>;
 }  // namespace dtp
 
 #endif

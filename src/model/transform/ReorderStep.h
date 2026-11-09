@@ -14,7 +14,7 @@ class ReorderStep : public InOutStep {
     std::vector<size32> _order;  // output position -> input position
 
    public:
-    ReorderStep(const std::string& name, const DataFramePtr& input, const DataFramePtr& output);
+    ReorderStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
 
     ~ReorderStep() override = default;
 

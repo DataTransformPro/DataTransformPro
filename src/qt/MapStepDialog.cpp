@@ -10,6 +10,8 @@
 #include "ui_MapStepDialog.h"
 #include "widget/DialogHelper.h"
 
+#include <iostream>
+
 namespace dtp {
 
 namespace {
@@ -37,8 +39,9 @@ class LinkOverlay : public QWidget {
 };
 }  // namespace
 
-MapStepDialog::MapStepDialog(QWidget* parent) : QDialog(parent), _ui(new Ui::MapStepDialog) {
+MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) : QDialog(parent), _ui(new Ui::MapStepDialog) {
     _ui->setupUi(this);
+    _mapStep = std::make_shared<MapStep>("Map", input, output);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
 
     // fields are linked by drawing a line, never by moving items between the 2 lists.
@@ -53,31 +56,35 @@ MapStepDialog::MapStepDialog(QWidget* parent) : QDialog(parent), _ui(new Ui::Map
     _overlay = std::make_unique<LinkOverlay>(this, [this](QPainter& painter) { paintLinks(painter); });
     _overlay->setGeometry(rect());
     _overlay->raise();
+    initializeFields(input, output);
 }
 
-/**
- * delete this after proper init code is doen
- */
-void MapStepDialog::testSetup() {
-    _ui->inputFields->addItem("id");
-    _ui->inputFields->addItem("name");
-    _ui->inputFields->addItem("age");
-    _ui->inputFields->addItem("color");
+void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) {
 
-    _ui->outputFields->addItem("identifier");
-    _ui->outputFields->addItem("surname");
-    _ui->outputFields->addItem("carColor");
-    _ui->outputFields->addItem("starsign");
-    _ui->outputFields->addItem("balance");
+    for (size32 i=0; i< input.size(); i++) {
+        QListWidgetItem* item = new QListWidgetItem();
+        FieldSpecsPtr field = input.getField(i);
+        //store field Id from dataframe in data
+        item->setText(QString::fromStdString(field->name()));
+        item->setData(Qt::UserRole, QString::fromStdString(field->id()));
+        _ui->inputFields->addItem(item);
+    }
 
+    for (size32 i=0; i< output.size(); i++) {
+        QListWidgetItem* item = new QListWidgetItem();
+        FieldSpecsPtr field = output.getField(i);
+        //store field Id from dataframe in data
+        item->setText(QString::fromStdString(field->name()));
+        item->setData(Qt::UserRole, QString::fromStdString(field->id()));
+        _ui->outputFields->addItem(item);
+    }
     fitListWidths();
 }
-
 /**
  * Make each field list only as wide as its longest field, plus 20 pixels.
  * Call this after the fields are added.
  */
-void MapStepDialog::fitListWidths() {
+void MapStepDialog::fitListWidths() const {
     constexpr int extraWidth = 20;
     for (QListWidget* list : {_ui->inputFields, _ui->outputFields}) {
         const int width = list->sizeHintForColumn(0) + 2 * list->frameWidth() + extraWidth;
@@ -232,10 +239,13 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
 
 /**
  * Create a mapping between an input field and an output field.
- * TODO: implement
  */
-void MapStepDialog::createMapping(QListWidgetItem* inputField, QListWidgetItem* outputField) {
-    Q_UNUSED(inputField);
-    Q_UNUSED(outputField);
+void MapStepDialog::createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
+    QString sourceField = inputField->text();
+    QString destField = outputField->text();
+    Id sourceId = inputField->data(Qt::UserRole).toString().toStdString();
+    Id destId = outputField->data(Qt::UserRole).toString().toStdString();
+    _mapStep->map(sourceId, destId);
+    std::cout << sourceId << " -> " << destId << std::endl;
 }
 }  // namespace dtp

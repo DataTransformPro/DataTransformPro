@@ -1,6 +1,7 @@
 #include <iostream>
 #include <qapplication.h>
 #include "qt/MapStepDialog.h"
+#include "model/transform/DataFrameSpec.h"
 #include "system/CrashHelper.h"
 #include "DialogRunnerHelper.h"
 
@@ -13,10 +14,17 @@ int main(int argc, char* argv[]) {
 
     loadStyleSheet(app, ":/image/light.qss");
 
-    MapStepDialog dialog;
-    dialog.setWindowTitle("Map Step");
+    DataFrameSpec input("input");
+    for (const char* name : {"id", "name", "age", "color"}) {
+        input.appendField(std::make_shared<FieldSpec>(name, characterColumn));
+    }
+    DataFrameSpec output("output");
+    for (const char* name : {"identifier", "surname", "carColor", "starsign", "balance"}) {
+        output.appendField(std::make_shared<FieldSpec>(name, characterColumn));
+    }
 
-    dialog.testSetup();
+    MapStepDialog dialog(input, output);
+    dialog.setWindowTitle("Map Step");
 
     if (dialog.exec() == QDialog::Accepted) {
         std::cout << "Accepted" << std::endl;
