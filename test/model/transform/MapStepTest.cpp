@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "model/transform/CellFunction.h"
 #include "model/transform/MapStep.h"
 
 #include "helper/LoadHelper.h"
@@ -100,10 +101,10 @@ TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
     step.removeMapping(0, 1);
 
     REQUIRE(Positions{0, 2} == step.mappingsFor(0));
-    REQUIRE(1 == step.mapping().size());
+    REQUIRE(2 == step.mapping().size());
 }
 
-TEST_CASE("MapStep - remove last mapping drops input, keeps fields", "[MapStep]") {
+TEST_CASE("MapStep - remove last mapping keeps fields", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
@@ -260,6 +261,97 @@ TEST_CASE("MapStep - execute fails on short input row", "[MapStep]") {
     REQUIRE_FALSE(result.success);
     REQUIRE_FALSE(result.message.empty());
     REQUIRE(step.name() == result.stepName);
+}
+
+TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(2, 0);
+    step.mapTransform(0, makeAppend("!"), 1);
+
+    const std::vector<SingleTransform>& mapping = step.mapping();
+
+    REQUIRE(2 == mapping.size());
+    REQUIRE(2 == mapping[0].input);
+    REQUIRE(0 == mapping[0].output);
+    REQUIRE_FALSE(mapping[0].function.has_value());
+    REQUIRE(0 == mapping[1].input);
+    REQUIRE(1 == mapping[1].output);
+    REQUIRE(mapping[1].function.has_value());
+}
+
+TEST_CASE("MapStep - mapTransform index out of bounds throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE_THROWS_AS(step.mapTransform(3, makeAppend("!"), 0), std::invalid_argument);
+    REQUIRE_THROWS_AS(step.mapTransform(0, makeAppend("!"), 3), std::invalid_argument);
+    REQUIRE(step.mapping().empty());
+}
+
+TEST_CASE("MapStep - mapTransform output from second input throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(0, 0);
+
+    REQUIRE_THROWS_AS(step.mapTransform(1, makeAppend("!"), 0), std::invalid_argument);
+    REQUIRE(step.mappingsFor(1).empty());
+    REQUIRE(1 == step.mapping().size());
+}
+
+TEST_CASE("MapStep - map output already transformed throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapTransform(0, makeAppend("!"), 0);
+
+    REQUIRE_THROWS_AS(step.map(1, 0), std::invalid_argument);
+    REQUIRE(1 == step.mapping().size());
+}
+
+TEST_CASE("MapStep - mapTransform same pair keeps first function", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapTransform(0, makeAppend("!"), 0);
+    step.mapTransform(0, makeAppend("?"), 0);
+    std::vector<std::string_view> input{"a", "b", "c"};
+    std::vector<std::string> output;
+
+    REQUIRE(1 == step.mapping().size());
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"a!", "", ""} == output);
+}
+
+TEST_CASE("MapStep - execute applies transform functions", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapTransform(0, makeAppend("!"), 0);
+    step.mapTransform(0, makePrepend(">"), 1);
+    step.map(2, 2);
+    std::vector<std::string_view> input{"a", "b", "c"};
+    std::vector<std::string> output;
+
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"a!", ">a", "c"} == output);
+}
+
+TEST_CASE("MapStep - execute fails when a transform throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapTransform(0, makeToInteger(), 0);
+    std::vector<std::string_view> input{"abc", "b", "c"};
+    std::vector<std::string> output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE_FALSE(result.success);
+    REQUIRE_FALSE(result.message.empty());
+}
+
+TEST_CASE("MapStep - remove input field keeps transform", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(0, 0);
+    step.mapTransform(1, makeAppend("!"), 1);
+
+    step.removeInputField(inputId(step, 0));
+    std::vector<std::string_view> input{"b", "c"};
+    std::vector<std::string> output;
+
+    REQUIRE(Positions{1} == step.mappingsFor(0));
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"", "b!", ""} == output);
 }
 
 TEST_CASE("MapStep - is an InOutStep, not copyable/movable", "[MapStep]") {

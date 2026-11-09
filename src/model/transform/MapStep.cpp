@@ -25,18 +25,8 @@ MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const Data
 
 
 
-/**
- * also drops the input if it is left with no outputs
- */
 void MapStep::removeMapping(size32 input, size32 output) {
-    const auto it = _mapping.find(input);
-    if (it == _mapping.end()) {
-        return;
-    }
-    std::erase(it->second, output);
-    if (it->second.empty()) {
-        _mapping.erase(it);
-    }
+    std::erase_if(_mapping, [input, output](const SingleTransform& tf) { return tf.input == input && tf.output == output; });
 }
 
 /**
@@ -55,6 +45,32 @@ void MapStep::map(const Id& input, const Id& output) {
  * @param dest position of an output field, mapped from at most one input
  */
 void MapStep::map(size32 src, size32 dest) {
+    if (!canMap(src, dest)) {
+        return;
+    }
+    _mapping.push_back({.input = src, .function = std::nullopt, .output = dest});
+}
+
+/**
+ * no-op if src is already mapped to dest; the existing function is kept
+ *
+ * @param src position of an input field
+ * @param func applied to the input value before it is written to dest
+ * @param dest position of an output field, mapped from at most one input
+ */
+void MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
+    if (!canMap(src, dest)) {
+        return;
+    }
+    _mapping.push_back({.input = src, .function = std::move(func), .output = dest});
+}
+
+/**
+ * throws std::invalid_argument for out of bounds positions, or if dest is mapped from another input
+ *
+ * @return false if src is already mapped to dest
+ */
+bool MapStep::canMap(size32 src, size32 dest) const {
     if (src >= _input.size()) {
         throw std::invalid_argument("Input index " + std::to_string(src) + " is out of bounds");
     }
@@ -63,16 +79,14 @@ void MapStep::map(size32 src, size32 dest) {
         throw std::invalid_argument("Output index " + std::to_string(dest) + " is out of bounds");
     }
 
-    for (const auto& [mappedInput, outputs] : _mapping) {
-        if (std::ranges::find(outputs, dest) == outputs.end()) {
-            continue;
-        }
-        if (mappedInput == src) {
-            return;
-        }
-        throw std::invalid_argument("Output " + std::to_string(dest) + " already mapped from " + std::to_string(mappedInput));
+    const auto it = std::ranges::find(_mapping, dest, &SingleTransform::output);
+    if (it == _mapping.end()) {
+        return true;
     }
-    _mapping[src].push_back(dest);
+    if (it->input == src) {
+        return false;
+    }
+    return false;
 }
 
 /**
@@ -84,17 +98,16 @@ void MapStep::removeInputField(const Id& id) {
     if (!position) {
         return;
     }
-    _mapping.erase(*position);
-
-    std::unordered_map<size32, std::vector<size32>> shifted;
-    for (auto& [input, outputs] : _mapping) {
-        shifted[input > *position ? input - 1 : input] = std::move(outputs);
+    std::erase_if(_mapping, [&position](const SingleTransform& tf) { return tf.input == *position; });
+    for (SingleTransform& tf : _mapping) {
+        if (tf.input > *position) {
+            tf.input--;
+        }
     }
-    _mapping = std::move(shifted);
 }
 
 /**
- * also drops any input left with no outputs; later output positions shift down by one
+ * later output positions shift down by one
  */
 void MapStep::removeOutputField(const Id& id) {
     const std::optional<size32> position = findPosition(_output, id);
@@ -102,15 +115,12 @@ void MapStep::removeOutputField(const Id& id) {
     if (!position) {
         return;
     }
-    std::erase_if(_mapping, [&position](auto& entry) {
-        std::erase(entry.second, *position);
-        for (size32& output : entry.second) {
-            if (output > *position) {
-                output--;
-            }
+    std::erase_if(_mapping, [&position](const SingleTransform& tf) { return tf.output == *position; });
+    for (SingleTransform& tf : _mapping) {
+        if (tf.output > *position) {
+            tf.output--;
         }
-        return entry.second.empty();
-    });
+    }
 }
 
 void MapStep::clearInputFields() {
@@ -123,20 +133,23 @@ void MapStep::clearOutputFields() {
     _mapping.clear();
 }
 
-const std::unordered_map<size32, std::vector<size32>>& MapStep::mapping() const {
+const std::vector<SingleTransform>& MapStep::mapping() const {
     return _mapping;
 }
 
 std::vector<size32> MapStep::mappingsFor(size32 input) const {
-    const auto it = _mapping.find(input);
-    if (it == _mapping.end()) {
-        return {};
+    std::vector<size32> outputs;
+    for (const SingleTransform& tf : _mapping) {
+        if (tf.input == input) {
+            outputs.push_back(tf.output);
+        }
     }
-    return it->second;
+    return outputs;
 }
 /**
- * copies each mapped input value to its output positions. Unmapped outputs are empty.
- * fails if a mapped input position is beyond the end of inputRow
+ * copies each mapped input value to its output position, applying the mapping's function if it has one.
+ * Unmapped outputs are empty.
+ * fails if a mapped input position is beyond the end of inputRow, or if a function throws
  *
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count; strings are reused to keep their capacity
@@ -151,13 +164,20 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
         value.clear();
     }
 
-    for (const auto& [input, outputs] : _mapping) {
-        if (input >= inputRow.size()) {
-            result.message = "Input index " + std::to_string(input) + " is beyond row size " + std::to_string(inputRow.size());
+    for (const SingleTransform& tf : _mapping) {
+        if (tf.input >= inputRow.size()) {
+            result.message = "Input index " + std::to_string(tf.input) + " is beyond row size " + std::to_string(inputRow.size());
             return result;
         }
-        for (const size32 output : outputs) {
-            outputRow[output].assign(inputRow[input]);
+        if (!tf.function) {
+            outputRow[tf.output].assign(inputRow[tf.input]);
+            continue;
+        }
+        try {
+            outputRow[tf.output] = (*tf.function)(inputRow[tf.input]);
+        } catch (const std::exception& e) {
+            result.message = "Input index " + std::to_string(tf.input) + " to output " + std::to_string(tf.output) + ": " + e.what();
+            return result;
         }
     }
 

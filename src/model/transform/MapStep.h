@@ -2,16 +2,26 @@
 #define DTP_MAPSTEP_H
 #include "InOutStep.h"
 
-#include <unordered_map>
+#include <optional>
 #include <vector>
 
 namespace dtp {
 
+
+
+struct SingleTransform {
+    size32 input;
+    std::optional<CellFunction> function; //optional
+    size32 output;
+};
 /**
  * Maps values between input and outputs, with changing field order
  */
 class MapStep : public InOutStep {
-    std::unordered_map<size32, std::vector<size32>> _mapping;  // input position -> output positions
+    std::vector<SingleTransform> _mapping;  // input position -> output position with optional transform
+
+    // throws if src/dest are out of bounds or dest is mapped from another input; false if src -> dest exists
+    bool canMap(size32 src, size32 dest) const;
 
    public:
     MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
@@ -22,7 +32,10 @@ class MapStep : public InOutStep {
 
     void map(size32 src, size32 dest);
 
-    const std::unordered_map<size32, std::vector<size32>>& mapping() const;
+    void mapTransform(size32 src, CellFunction func, size32 dest);
+
+    // one entry per input -> output pair, in the order they were mapped
+    const std::vector<SingleTransform>& mapping() const;
 
     // no-op if input is not mapped to output
     void removeMapping(size32 input, size32 output);
