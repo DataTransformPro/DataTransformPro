@@ -86,13 +86,13 @@ bool isEmpty(std::string_view input) {
     return input.empty();
 }
 
-std::string trimFront(std::string_view input) {
+std::string trimStart(std::string_view input) {
     std::string result(input);
     strutil::ltrim(result);
     return result;
 }
 
-std::string trimBack(std::string_view input) {
+std::string trimEnd(std::string_view input) {
     std::string result(input);
     strutil::rtrim(result);
     return result;

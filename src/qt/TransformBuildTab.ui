@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>dtp::TransformBuildTab</class>
- <widget class="QFrame" name="dtp::TransformBuildTab">
+ <class>TransformBuildTab</class>
+ <widget class="QFrame" name="TransformBuildTab">
   <property name="windowModality">
    <enum>Qt::WindowModality::NonModal</enum>
   </property>

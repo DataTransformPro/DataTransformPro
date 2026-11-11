@@ -6,7 +6,6 @@
 
 #include <QFrame>
 
-namespace dtp {
 QT_BEGIN_NAMESPACE
 
 namespace Ui {
@@ -14,6 +13,8 @@ class TransformBuildTab;
 }
 
 QT_END_NAMESPACE
+
+namespace dtp {
 
 class TransformQtModel;
 

@@ -13,5 +13,13 @@
     <file>minus-icon.png</file>
     <file>plus-icon.png</file>
     <file>pencil.png</file>
+    <file>log2.png</file>
+    <file>log10.png</file>
+    <file>sqrt.png</file>
+    <file>plus.png</file>
+    <file>minus.png</file>
+    <file>mult.png</file>
+    <file>div.png</file>
+    <file>exponential.png</file>
   </qresource>
 </RCC>

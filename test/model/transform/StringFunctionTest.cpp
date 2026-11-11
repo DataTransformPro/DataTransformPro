@@ -100,8 +100,8 @@ TEST_CASE("StringFunction - length and isEmpty", "[StringFunction]") {
 }
 
 TEST_CASE("StringFunction - trim", "[StringFunction]") {
-    REQUIRE("abc  " == trimFront(" \t abc  "));
-    REQUIRE(" \t abc" == trimBack(" \t abc  \n"));
+    REQUIRE("abc  " == trimStart(" \t abc  "));
+    REQUIRE(" \t abc" == trimEnd(" \t abc  \n"));
     REQUIRE("a b" == trim("  a b \r\n"));
     REQUIRE("" == trim("   "));
     REQUIRE("" == trim(""));

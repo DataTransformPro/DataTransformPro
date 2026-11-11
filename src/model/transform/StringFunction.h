@@ -43,9 +43,9 @@ size32 length(std::string_view input);
 bool isEmpty(std::string_view input);
 
 // whitespace removal
-std::string trimFront(std::string_view input);
+std::string trimStart(std::string_view input);
 
-std::string trimBack(std::string_view input);
+std::string trimEnd(std::string_view input);
 
 std::string trim(std::string_view input);
 
