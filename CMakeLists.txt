@@ -860,6 +860,9 @@ target_link_libraries(UnitTests PRIVATE
 
 target_include_directories(UnitTests PRIVATE ${CMAKE_SOURCE_DIR}/test)
 
+# WorkspaceTree tests compare node icons with the :/image resources
+target_sources(UnitTests PRIVATE ${IMAGE_QRC_SRCS})
+
 # Enable testing and add the oldtest to CTest
 enable_testing()
 include(Catch)

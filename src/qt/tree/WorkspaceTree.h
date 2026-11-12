@@ -33,6 +33,8 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     WorkspaceTreeItemRawPtr _transforms = nullptr;
     // item currently open in the inline editor (workspace or group), null when not editing
     WorkspaceTreeItemRawPtr _editing = nullptr;
+    // true when the current theme background is dark - nodes then use the *_dark icons
+    bool _darkIcons = false;
 
    public:
     explicit WorkspaceTree(QWidget* parent = nullptr);
@@ -151,6 +153,9 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
    private:
     void initTree();
+
+    // sets the icon of every node to match _darkIcons
+    void updateIcons() const;
 
     // adds a report leaf without sorting or selecting it
     WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;

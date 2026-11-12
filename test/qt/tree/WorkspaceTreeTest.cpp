@@ -6,12 +6,14 @@
 #include "../../helper/PreferenceHelper.h"
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
+#include "default/DefaultTheme.h"
 #include "model/FileGroup.h"
 #include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
 #include "model/Script.h"
 #include "model/ScriptMessage.h"
+#include "model/ThemeUpdatedMessage.h"
 #include "model/Workspace.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -29,6 +31,42 @@ DataFramePtr makeDataFrame(const std::string& name) {
 
 WorkspacePtr makeWorkspace(const std::string& name) {
     return std::make_shared<Workspace>(generateId("w"), name);
+}
+
+// true if the node shows the :/image/<name>[_dark].png icon - QIcon keeps no file name, so compare pixels
+bool hasIcon(const QTreeWidgetItem* item, const std::string& name, bool dark) {
+    const std::string resource = ":/image/" + name + (dark ? "_dark" : "") + ".png";
+    const QImage expected = QIcon(QString::fromStdString(resource)).pixmap(16, 16).toImage();
+    return item != nullptr && !expected.isNull() && item->icon(0).pixmap(16, 16).toImage() == expected;
+}
+
+void publishTheme(const ThemePtr& theme) {
+    ThemeUpdatedMessage msg(theme);
+    PubSub::instance()->publish(msg);
+}
+
+// one node of every type: dataframe, group with a dataframe, report, script
+void addOneOfEachNode(WorkspaceTree& tree) {
+    const DataFramePtr df = makeDataFrame("orders");
+    tree.addDataFrame(df);
+    tree.addGroup(std::make_shared<FileGroup>("Group A"), false);
+    WorkspaceTree::addDataFrameToGroup(df, dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0)));
+    tree.addReport(df, std::make_shared<QTextDocument>("report"));
+    tree.addScript(df, std::make_shared<QTextDocument>("script"));
+}
+
+// every node shows the light or dark icon for its type
+void requireIcons(const WorkspaceTree& tree, bool dark) {
+    REQUIRE(hasIcon(tree.rootItem(), "workspace", dark));
+    REQUIRE(hasIcon(tree.dataFramesItem(), "dataframes", dark));
+    REQUIRE(hasIcon(tree.dataFramesItem()->child(0), "dataframe", dark));
+    REQUIRE(hasIcon(tree.groupsItem(), "groups", dark));
+    REQUIRE(hasIcon(tree.groupsItem()->child(0), "group", dark));
+    REQUIRE(hasIcon(tree.groupsItem()->child(0)->child(0), "dataframe", dark));
+    REQUIRE(hasIcon(tree.reportsItem(), "reports", dark));
+    REQUIRE(hasIcon(tree.reportsItem()->child(0), "report", dark));
+    REQUIRE(hasIcon(tree.scriptsItem(), "scripts", dark));
+    REQUIRE(hasIcon(tree.scriptsItem()->child(0), "script", dark));
 }
 
 }  // namespace
@@ -1006,4 +1044,28 @@ TEST_CASE("WorkspaceTree RenameMessage relabels and re-sorts only that node", "[
     PubSub::instance()->publish(scriptMsg);
     REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders.py");
     REQUIRE(tree.reportsItem()->child(1)->text(0) == "zebra");
+}
+
+TEST_CASE("WorkspaceTree theme change swaps light and dark node icons", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    addOneOfEachNode(tree);
+    requireIcons(tree, false);  // light until a theme message arrives
+
+    publishTheme(darkTheme());
+    requireIcons(tree, true);
+
+    publishTheme(defaultTheme());
+    requireIcons(tree, false);
+}
+
+TEST_CASE("WorkspaceTree nodes added under dark theme use dark icons", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    publishTheme(darkTheme());
+    addOneOfEachNode(tree);
+
+    requireIcons(tree, true);
 }
