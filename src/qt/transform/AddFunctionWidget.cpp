@@ -97,7 +97,7 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
 
 // store field Id from the spec in data
 void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec) {
-    for (const FieldSpecsPtr& field : spec.fields()) {
+    for (const FieldSpecPtr& field : spec.fields()) {
         combo->addItem(QString::fromStdString(field->name()), QString::fromStdString(field->id()));
     }
     combo->setCurrentIndex(-1);

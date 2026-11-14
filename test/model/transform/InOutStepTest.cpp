@@ -185,7 +185,7 @@ TEST_CASE("InOutStep - fields by name returns all matches in order", "[InOutStep
     const Id ageId = step.outputField(1)->id();
     step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
 
-    const std::vector<FieldSpecsPtr> matches = step.outputFields("age");
+    const std::vector<FieldSpecPtr> matches = step.outputFields("age");
 
     REQUIRE(2 == matches.size());
     REQUIRE(ageId == matches[0]->id());

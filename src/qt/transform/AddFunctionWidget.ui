@@ -251,15 +251,19 @@
          <height>32</height>
         </size>
        </property>
+       <property name="font">
+        <font>
+         <bold>true</bold>
+        </font>
+       </property>
        <property name="toolTip">
         <string>log10</string>
        </property>
        <property name="styleSheet">
         <string notr="true">padding: 1px;</string>
        </property>
-       <property name="icon">
-        <iconset resource="../../../image/image.qrc">
-         <normaloff>:/image/log10.png</normaloff>:/image/log10.png</iconset>
+       <property name="text">
+        <string>log10</string>
        </property>
        <property name="iconSize">
         <size>
@@ -283,15 +287,19 @@
          <height>32</height>
         </size>
        </property>
+       <property name="font">
+        <font>
+         <bold>true</bold>
+        </font>
+       </property>
        <property name="toolTip">
         <string>log2</string>
        </property>
        <property name="styleSheet">
         <string notr="true">padding: 3px;</string>
        </property>
-       <property name="icon">
-        <iconset resource="../../../image/image.qrc">
-         <normaloff>:/image/log2.png</normaloff>:/image/log2.png</iconset>
+       <property name="text">
+        <string>log2</string>
        </property>
        <property name="iconSize">
         <size>

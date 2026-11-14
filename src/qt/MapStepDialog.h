@@ -33,6 +33,8 @@ namespace dtp {
 class MapStepDialog : public QDialog {
     Q_OBJECT
     MapStepPtr _mapStep;
+    DataFrameSpec _input;
+    DataFrameSpec _output;
     Ui::MapStepDialog* _ui;
     std::unique_ptr<QWidget> _overlay;  // transparent widget on top of the dialog that draws the links
     std::vector<FieldLink> _links;

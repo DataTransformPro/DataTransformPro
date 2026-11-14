@@ -137,7 +137,7 @@ TEST_CASE("DataFrameSpec - clearFields", "[DataFrameSpec]") {
 TEST_CASE("DataFrameSpec - getField by index", "[DataFrameSpec]") {
     const DataFrameSpec spec = makeSpec();
 
-    const FieldSpecsPtr field = spec.getField(size32{1});
+    const FieldSpecPtr field = spec.getField(size32{1});
 
     REQUIRE("fs-2" == field->id());
     REQUIRE("price" == field->name());
@@ -154,7 +154,7 @@ TEST_CASE("DataFrameSpec - getField by bad index throws", "[DataFrameSpec]") {
 TEST_CASE("DataFrameSpec - getField by id", "[DataFrameSpec]") {
     const DataFrameSpec spec = makeSpec();
 
-    const FieldSpecsPtr field = spec.getField(Id("fs-3"));
+    const FieldSpecPtr field = spec.getField(Id("fs-3"));
 
     REQUIRE("fs-3" == field->id());
     REQUIRE("region" == field->name());

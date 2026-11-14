@@ -8,7 +8,7 @@ namespace dtp {
 
 namespace {
 // throws std::out_of_range if no field has the name
-const FieldSpecsPtr& firstByName(const DataFrameSpec& spec, const std::string& name) {
+const FieldSpecPtr& firstByName(const DataFrameSpec& spec, const std::string& name) {
     const auto& fields = spec.fields();
     const auto it = std::ranges::find(fields, name, &FieldSpec::name);
     if (it == fields.end()) {
@@ -17,9 +17,9 @@ const FieldSpecsPtr& firstByName(const DataFrameSpec& spec, const std::string& n
     return *it;
 }
 
-std::vector<FieldSpecsPtr> allByName(const DataFrameSpec& spec, const std::string& name) {
-    std::vector<FieldSpecsPtr> result;
-    std::ranges::copy_if(spec.fields(), std::back_inserter(result), [&name](const FieldSpecsPtr& field) { return field->name() == name; });
+std::vector<FieldSpecPtr> allByName(const DataFrameSpec& spec, const std::string& name) {
+    std::vector<FieldSpecPtr> result;
+    std::ranges::copy_if(spec.fields(), std::back_inserter(result), [&name](const FieldSpecPtr& field) { return field->name() == name; });
     return result;
 }
 }  // namespace
@@ -51,7 +51,7 @@ InOutStep::InOutStep(const std::string& name, const DataFrameSpec& input, const 
  * Allows 1+ fields with same name - the csv could have that
  * @param field
  */
-void InOutStep::addInputField(const FieldSpecsPtr& field) {
+void InOutStep::addInputField(const FieldSpecPtr& field) {
     _input.appendField(field);
 }
 
@@ -59,7 +59,7 @@ void InOutStep::addInputField(const FieldSpecsPtr& field) {
  * Allows 1+ fields with same name - the csv could have that
  * @param field
  */
-void InOutStep::addOutputField(const FieldSpecsPtr& field) {
+void InOutStep::addOutputField(const FieldSpecPtr& field) {
     _output.appendField(field);
 }
 
@@ -95,11 +95,11 @@ const DataFrameSpec& InOutStep::outputFields() const {
     return _output;
 }
 
-const FieldSpecsPtr& InOutStep::inputField(size32 index) const {
+const FieldSpecPtr& InOutStep::inputField(size32 index) const {
     return _input.getField(index);
 }
 
-const FieldSpecsPtr& InOutStep::outputField(size32 index) const {
+const FieldSpecPtr& InOutStep::outputField(size32 index) const {
     return _output.getField(index);
 }
 
@@ -107,7 +107,7 @@ const FieldSpecsPtr& InOutStep::outputField(size32 index) const {
  * @param name
  * @return first match if multiple names exist
  */
-const FieldSpecsPtr& InOutStep::inputField(const std::string& name) const {
+const FieldSpecPtr& InOutStep::inputField(const std::string& name) const {
     return firstByName(_input, name);
 }
 
@@ -115,7 +115,7 @@ const FieldSpecsPtr& InOutStep::inputField(const std::string& name) const {
  * @param name
  * @return first match if multiple names exist
  */
-const FieldSpecsPtr& InOutStep::outputField(const std::string& name) const {
+const FieldSpecPtr& InOutStep::outputField(const std::string& name) const {
     return firstByName(_output, name);
 }
 
@@ -124,11 +124,11 @@ const FieldSpecsPtr& InOutStep::outputField(const std::string& name) const {
  * @param name
  * @return all matches
  */
-std::vector<FieldSpecsPtr> InOutStep::inputFields(const std::string& name) const {
+std::vector<FieldSpecPtr> InOutStep::inputFields(const std::string& name) const {
     return allByName(_input, name);
 }
 
-std::vector<FieldSpecsPtr> InOutStep::outputFields(const std::string& name) const {
+std::vector<FieldSpecPtr> InOutStep::outputFields(const std::string& name) const {
     return allByName(_output, name);
 }
 }  // namespace dtp

@@ -21,7 +21,7 @@ void ReorderStep::moveField(const Id& id, size32 newPosition) {
     if (newPosition >= _output.size()) {
         return;
     }
-    const FieldSpecsPtr f = _output.getField(id);
+    const FieldSpecPtr f = _output.getField(id);
     const size32 oldPos = _output.getPosition(f->id());
     if (oldPos == newPosition) {
         return;
@@ -38,7 +38,7 @@ const std::vector<size32>& ReorderStep::inputPositions() const {
     return _order;
 }
 
-void ReorderStep::addOutputField(const FieldSpecsPtr& field) {
+void ReorderStep::addOutputField(const FieldSpecPtr& field) {
     InOutStep::addOutputField(field);
     _order.push_back(static_cast<size32>(_order.size()));
 }

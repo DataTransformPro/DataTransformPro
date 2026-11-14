@@ -23,7 +23,10 @@ int main(int argc, char* argv[]) {
         output.appendField(std::make_shared<FieldSpec>(name, realColumn));
     }
 
-    FunctionDialog dialog(input, output);
+    FieldSpecPtr inputField = input.getField(0);
+    FieldSpecPtr outputField = input.getField(1);
+    // as if the link from the first input field to the first output field was chosen
+    FunctionDialog dialog(input, output, inputField, outputField);
     dialog.setWindowTitle("Function");
 
     if (dialog.exec() == QDialog::Accepted) {

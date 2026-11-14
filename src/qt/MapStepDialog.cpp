@@ -1,6 +1,9 @@
 // You may need to build the project (run Qt uic code generator) to get "ui_MapStepDialog.h" resolved
 
 #include "MapStepDialog.h"
+
+#include "FunctionDialog.h"
+
 #include <QApplication>
 #include <QContextMenuEvent>
 #include <QMenu>
@@ -55,7 +58,7 @@ class LinkOverlay : public QWidget {
 };
 }  // namespace
 
-MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) : QDialog(parent), _ui(new Ui::MapStepDialog) {
+MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) : QDialog(parent), _input(input), _output(output), _ui(new Ui::MapStepDialog) {
     _ui->setupUi(this);
     _mapStep = std::make_shared<MapStep>("Map", input, output);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
@@ -78,7 +81,7 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
 void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) {
     for (size32 i = 0; i < input.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
-        FieldSpecsPtr field = input.getField(i);
+        FieldSpecPtr field = input.getField(i);
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
@@ -87,7 +90,7 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
 
     for (size32 i = 0; i < output.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
-        FieldSpecsPtr field = output.getField(i);
+        FieldSpecPtr field = output.getField(i);
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
@@ -298,7 +301,16 @@ void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
     if (chosen == deleteAction) {
         deleteLink(*link);
     } else if (chosen == addTransformAction) {
-        // TODO: not implemented yet
+        // field Ids are stored in Qt::UserRole by initializeFields()
+        const Id inFieldId = link->first->data(Qt::UserRole).toString().toStdString();
+        const Id outFieldId = link->second->data(Qt::UserRole).toString().toStdString();
+        const FieldSpecPtr inField = _input.getField(inFieldId);
+        const FieldSpecPtr outField = _output.getField(outFieldId);
+        FunctionDialog fg(_input, _output, inField, outField, this);
+
+        if (fg.exec()) {
+
+        }
     }
 }
 

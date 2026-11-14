@@ -38,7 +38,7 @@ class FieldSpec {
     ColumnType type() const;
 };
 
-using FieldSpecsPtr = std::shared_ptr<FieldSpec>;
+using FieldSpecPtr = std::shared_ptr<FieldSpec>;
 
 }  // namespace dtp
 

@@ -19,9 +19,9 @@ protected:
 
     ~InOutStep() override = default;
 
-    void addInputField(const FieldSpecsPtr& field);
+    void addInputField(const FieldSpecPtr& field);
 
-    virtual void addOutputField(const FieldSpecsPtr& field);
+    virtual void addOutputField(const FieldSpecPtr& field);
 
     virtual void removeInputField(const Id& id);
 
@@ -35,17 +35,17 @@ protected:
 
     virtual void clearOutputFields();
 
-    const FieldSpecsPtr& inputField(size32 index) const;
+    const FieldSpecPtr& inputField(size32 index) const;
 
-    const FieldSpecsPtr& outputField(size32 index) const;
+    const FieldSpecPtr& outputField(size32 index) const;
 
-    const FieldSpecsPtr& inputField(const std::string& name) const;
+    const FieldSpecPtr& inputField(const std::string& name) const;
 
-    const FieldSpecsPtr& outputField(const std::string& name) const;
+    const FieldSpecPtr& outputField(const std::string& name) const;
 
-    std::vector<FieldSpecsPtr> inputFields(const std::string& name) const;
+    std::vector<FieldSpecPtr> inputFields(const std::string& name) const;
 
-    std::vector<FieldSpecsPtr> outputFields(const std::string& name) const;
+    std::vector<FieldSpecPtr> outputFields(const std::string& name) const;
 
     // returned in order
     const DataFrameSpec& inputFields() const;

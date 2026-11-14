@@ -75,6 +75,11 @@
            </item>
            <item>
             <property name="text">
+             <string>formula</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
              <string>increment</string>
             </property>
            </item>
@@ -217,6 +222,20 @@
        <property name="frameShadow">
         <enum>QFrame::Shadow::Raised</enum>
        </property>
+       <layout class="QVBoxLayout" name="detailLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+       </layout>
       </widget>
      </item>
     </layout>

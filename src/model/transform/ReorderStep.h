@@ -25,7 +25,7 @@ class ReorderStep : public InOutStep {
     const std::vector<size32>& inputPositions() const;
 
     // new output field reads the input at its own position
-    void addOutputField(const FieldSpecsPtr& field) override;
+    void addOutputField(const FieldSpecPtr& field) override;
 
     // also removes the output fields read from this input
     void removeInputField(const Id& id) override;

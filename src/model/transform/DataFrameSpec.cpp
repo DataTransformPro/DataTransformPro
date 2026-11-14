@@ -47,14 +47,14 @@ const std::string& DataFrameSpec::name() const {
     return _name;
 }
 
-const FieldSpecsPtr& DataFrameSpec::getField(size32 index) const {
+const FieldSpecPtr& DataFrameSpec::getField(size32 index) const {
     if (index >= _fields.size()) {
         throw std::out_of_range("FieldSpec index out of range");
     }
     return _fields.at(index);
 }
 
-const FieldSpecsPtr& DataFrameSpec::getField(const Id& fieldId) const {
+const FieldSpecPtr& DataFrameSpec::getField(const Id& fieldId) const {
     const auto it = std::ranges::find(_fields, fieldId, &FieldSpec::id);
     if (it == _fields.end()) {
         throw std::out_of_range("FieldSpec id not found: " + fieldId);
@@ -79,11 +79,11 @@ size32 DataFrameSpec::getPosition(const Id& id) const {
     return static_cast<size32>(std::distance(_fields.begin(), it));
 }
 
-void DataFrameSpec::appendField(const FieldSpecsPtr& field) {
+void DataFrameSpec::appendField(const FieldSpecPtr& field) {
     _fields.push_back(field);
 }
 
-void DataFrameSpec::insertField(size32 index, const FieldSpecsPtr& field) {
+void DataFrameSpec::insertField(size32 index, const FieldSpecPtr& field) {
     if (index > _fields.size()) {
         return;
     }
@@ -105,14 +105,14 @@ void DataFrameSpec::clearFields() {
     _fields.clear();
 }
 
-const std::vector<FieldSpecsPtr>& DataFrameSpec::fields() const {
+const std::vector<FieldSpecPtr>& DataFrameSpec::fields() const {
     return _fields;
 }
 
 std::vector<std::string> DataFrameSpec::fieldNames() const {
     std::vector<std::string> names;
 
-    for (FieldSpecsPtr field : _fields) {
+    for (FieldSpecPtr field : _fields) {
         names.push_back(field->name());
     }
     return names;
