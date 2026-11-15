@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>AddFunctionWidget</class>
- <widget class="QWidget" name="AddFunctionWidget">
+ <class>AddFormulaWidget</class>
+ <widget class="QWidget" name="AddFormulaWidget">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>AddFunctionWidget</string>
+   <string>AddFormulaWidget</string>
   </property>
   <layout class="QGridLayout" name="gridLayout" rowstretch="0,0,0,0,0,1" columnstretch="1,1,1">
    <item row="0" column="0" colspan="3">

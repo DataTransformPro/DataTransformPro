@@ -1,5 +1,6 @@
 
 #include "ComboHelper.h"
+#include "model/transform/DataFrameSpec.h"
 
 #include <qfontdatabase.h>
 #include <QLineEdit>
@@ -39,6 +40,13 @@ void resizeToFitContents(QComboBox* combo) {
     int maxItemWidth = 0;
     for (int i = 0; i < combo->count(); ++i) maxItemWidth = (std::max)(maxItemWidth, fm.horizontalAdvance(combo->itemText(i)));
     combo->setMaximumWidth(maxItemWidth + 40);  // padding for dropdown arrow/frame
+}
+
+void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec) {
+    for (const FieldSpecPtr& field : spec.fields()) {
+        combo->addItem(QString::fromStdString(field->name()), QString::fromStdString(field->id()));
+    }
+    combo->setCurrentIndex(-1);
 }
 }  // namespace combo
 

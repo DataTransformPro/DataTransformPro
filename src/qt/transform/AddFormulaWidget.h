@@ -1,5 +1,5 @@
-#ifndef DTP_ADDFUNCTIONWIDGET_H
-#define DTP_ADDFUNCTIONWIDGET_H
+#ifndef DTP_ADDFORMULAWIDGET_H
+#define DTP_ADDFORMULAWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
 
@@ -10,7 +10,7 @@
 QT_BEGIN_NAMESPACE
 
 namespace Ui {
-class AddFunctionWidget;
+class AddFormulaWidget;
 }
 
 QT_END_NAMESPACE
@@ -21,20 +21,20 @@ namespace dtp {
  * expression editor for the "add" function: pick an output field, then build
  * "out.field = token token ..." from input fields, constants, operators and functions.
  */
-class AddFunctionWidget : public QWidget {
+class AddFormulaWidget : public QWidget {
     Q_OBJECT
-    std::unique_ptr<Ui::AddFunctionWidget> _ui;
+    std::unique_ptr<Ui::AddFormulaWidget> _ui;
     DataFrameSpec _input;
     DataFrameSpec _output;
 
    public:
-    AddFunctionWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
-    ~AddFunctionWidget() override;
+    AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    ~AddFormulaWidget() override;
 
-    AddFunctionWidget(const AddFunctionWidget&) = delete;
-    AddFunctionWidget& operator=(const AddFunctionWidget&) = delete;
-    AddFunctionWidget(AddFunctionWidget&&) = delete;
-    AddFunctionWidget& operator=(AddFunctionWidget&&) = delete;
+    AddFormulaWidget(const AddFormulaWidget&) = delete;
+    AddFormulaWidget& operator=(const AddFormulaWidget&) = delete;
+    AddFormulaWidget(AddFormulaWidget&&) = delete;
+    AddFormulaWidget& operator=(AddFormulaWidget&&) = delete;
 
    private:
     void populateFieldCombos() const;
@@ -45,4 +45,4 @@ class AddFunctionWidget : public QWidget {
 };
 }  // namespace dtp
 
-#endif  // DTP_ADDFUNCTIONWIDGET_H
+#endif  // DTP_ADDFORMULAWIDGET_H

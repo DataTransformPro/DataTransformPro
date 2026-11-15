@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>StringFunctionDialog</class>
- <widget class="QDialog" name="StringFunctionDialog">
+ <class>AddStringFunctionWidget</class>
+ <widget class="QWidget" name="AddStringFunctionWidget">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>StringFunctionDialog</string>
+   <string>AddStringFunctionWidget</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>
@@ -54,6 +54,19 @@
         </widget>
        </item>
       </layout>
+     </item>
+     <item>
+      <spacer name="fieldSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
      <item>
       <layout class="QVBoxLayout" name="outputLayout">
@@ -157,6 +170,76 @@
           <height>16777215</height>
          </size>
         </property>
+        <item>
+         <property name="text">
+          <string>append</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>capitalize</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>concatenate</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>isEmpty</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>length</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>lowercase</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>prepend</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>replace</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>stripChar</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>substring</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>trim</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>trimEnd</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>trimStart</string>
+         </property>
+        </item>
+        <item>
+         <property name="text">
+          <string>uppercase</string>
+         </property>
+        </item>
        </widget>
       </item>
       <item>
@@ -191,101 +274,8 @@
      </property>
     </widget>
    </item>
-   <item>
-    <widget class="QFrame" name="buttonFrame">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::Shape::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Raised</enum>
-     </property>
-     <layout class="QHBoxLayout" name="buttonLayout">
-      <item>
-       <spacer name="buttonSpacer">
-        <property name="orientation">
-         <enum>Qt::Orientation::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item>
-       <widget class="QPushButton" name="saveButton">
-        <property name="minimumSize">
-         <size>
-          <width>100</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="text">
-         <string>Save</string>
-        </property>
-        <property name="default">
-         <bool>true</bool>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QPushButton" name="cancelButton">
-        <property name="minimumSize">
-         <size>
-          <width>100</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="text">
-         <string>Cancel</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
   </layout>
  </widget>
  <resources/>
- <connections>
-  <connection>
-   <sender>saveButton</sender>
-   <signal>clicked()</signal>
-   <receiver>StringFunctionDialog</receiver>
-   <slot>accept()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>439</x>
-     <y>425</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>379</x>
-     <y>235</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>cancelButton</sender>
-   <signal>clicked()</signal>
-   <receiver>StringFunctionDialog</receiver>
-   <slot>reject()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>569</x>
-     <y>425</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>379</x>
-     <y>235</y>
-    </hint>
-   </hints>
-  </connection>
- </connections>
+ <connections/>
 </ui>

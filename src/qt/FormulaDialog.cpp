@@ -5,10 +5,11 @@
 #include "ui_FormulaDialog.h"
 #include "widget/DialogHelper.h"
 
-#include "transform/AddFunctionWidget.h"
+#include "transform/AddFormulaWidget.h"
 
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
+#include "transform/AddStringFunctionWidget.h"
 
 static auto logger = spdlog::basic_logger_mt("FormulaDialog", dtp::LOG_FILE());
 
@@ -47,10 +48,12 @@ void FormulaDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
  */
 void FormulaDialog::populateFormulaFunction() const {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
-    ui->detailLayout->addWidget(new AddFunctionWidget(_input, _output, ui->detailFrame));
+    ui->detailLayout->addWidget(new AddFormulaWidget(_input, _output, ui->detailFrame));
 }
 
 void FormulaDialog::populateStringFunction() const {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
+    //TODO
+    //ui->detailLayout->addWidget(new AddStringFunctionWidget(_input, _output, ui->detailFrame));
 }
 }  // namespace dtp

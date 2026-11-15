@@ -1,5 +1,6 @@
-#include "AddFunctionWidget.h"
-#include "ui_AddFunctionWidget.h"
+#include "AddFormulaWidget.h"
+#include "qt/widget/ComboHelper.h"
+#include "ui_AddFormulaWidget.h"
 
 #include <QComboBox>
 #include <QDoubleValidator>
@@ -94,21 +95,13 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
     }
     operand->setText(QString("%1(%2)").arg(function, operand->text()));
 }
-
-// store field Id from the spec in data
-void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec) {
-    for (const FieldSpecPtr& field : spec.fields()) {
-        combo->addItem(QString::fromStdString(field->name()), QString::fromStdString(field->id()));
-    }
-    combo->setCurrentIndex(-1);
-}
 }  // namespace
 
-// layout (expression_tab.svg, see AddFunctionWidget.ui): 3 columns - left | gap | right
+// layout (expression_tab.svg, see AddFormulaWidget.ui): 3 columns - left | gap | right
 // row 0: title, row 1: input combo + output combo, rows 2-3: operators + constant,
 // row 4: preview, row 5: spare
-AddFunctionWidget::AddFunctionWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _ui(std::make_unique<Ui::AddFunctionWidget>()), _input(input), _output(output) {
+AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
+    : QWidget(parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
     _ui->setupUi(this);
     populateFieldCombos();
     connectOperatorButtons();
@@ -119,21 +112,21 @@ AddFunctionWidget::AddFunctionWidget(const DataFrameSpec& input, const DataFrame
 
     _ui->constantEdit->setValidator(new QDoubleValidator(_ui->constantEdit));
 
-    connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &AddFunctionWidget::onOutputFieldChanged);
-    connect(_ui->inputCombo, &QComboBox::activated, this, &AddFunctionWidget::onInputFieldActivated);
-    connect(_ui->addButton, &QPushButton::clicked, this, &AddFunctionWidget::onAddConstant);
+    connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &AddFormulaWidget::onOutputFieldChanged);
+    connect(_ui->inputCombo, &QComboBox::activated, this, &AddFormulaWidget::onInputFieldActivated);
+    connect(_ui->addButton, &QPushButton::clicked, this, &AddFormulaWidget::onAddConstant);
 }
 
-// out of line so ~unique_ptr<Ui::AddFunctionWidget> sees the complete type
-AddFunctionWidget::~AddFunctionWidget() = default;
+// out of line so ~unique_ptr<Ui::AddFormulaWidget> sees the complete type
+AddFormulaWidget::~AddFormulaWidget() = default;
 
-void AddFunctionWidget::populateFieldCombos() const {
-    populateFieldCombo(_ui->inputCombo, _input);
-    populateFieldCombo(_ui->outputCombo, _output);
+void AddFormulaWidget::populateFieldCombos() const {
+    combo::populateFieldCombo(_ui->inputCombo, _input);
+    combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
 // operator and function buttons are in the .ui file. The tooltip is the operator or function name.
-void AddFunctionWidget::connectOperatorButtons() {
+void AddFormulaWidget::connectOperatorButtons() {
     QHBoxLayout* tokens = _ui->tokenLayout;
     for (QPushButton* button : {_ui->plusButton, _ui->minusButton, _ui->divideButton, _ui->multiplyButton, _ui->powerButton}) {
         const QString op = button->toolTip();
@@ -145,7 +138,7 @@ void AddFunctionWidget::connectOperatorButtons() {
     }
 }
 
-void AddFunctionWidget::onOutputFieldChanged(const int index) const {
+void AddFormulaWidget::onOutputFieldChanged(const int index) const {
     _ui->outLabel->setVisible(index >= 0);
     _ui->equalsLabel->setVisible(index >= 0);
     if (index >= 0) {
@@ -154,7 +147,7 @@ void AddFunctionWidget::onOutputFieldChanged(const int index) const {
 }
 
 // each input selection appends a field. Reset so the same field can be selected again.
-void AddFunctionWidget::onInputFieldActivated(const int index) const {
+void AddFormulaWidget::onInputFieldActivated(const int index) const {
     if (index < 0) {
         return;
     }
@@ -164,7 +157,7 @@ void AddFunctionWidget::onInputFieldActivated(const int index) const {
     _ui->inputCombo->setCurrentIndex(-1);
 }
 
-void AddFunctionWidget::onAddConstant() const {
+void AddFormulaWidget::onAddConstant() const {
     if (!_ui->constantEdit->hasAcceptableInput()) {
         return;
     }

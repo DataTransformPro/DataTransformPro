@@ -465,12 +465,12 @@ set(PROJECT_SOURCES
         src/qt/FormulaDialog.cpp
         src/qt/FormulaDialog.h
         src/qt/FormulaDialog.ui
-        src/qt/transform/AddFunctionWidget.cpp
-        src/qt/transform/AddFunctionWidget.h
-        src/qt/transform/AddFunctionWidget.ui
-        src/qt/StringFunctionDialog.cpp
-        src/qt/StringFunctionDialog.h
-        src/qt/StringFunctionDialog.ui
+        src/qt/transform/AddFormulaWidget.cpp
+        src/qt/transform/AddFormulaWidget.h
+        src/qt/transform/AddFormulaWidget.ui
+        src/qt/transform/AddStringFunctionWidget.cpp
+        src/qt/transform/AddStringFunctionWidget.h
+        src/qt/transform/AddStringFunctionWidget.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -574,6 +574,12 @@ add_executable(RunMapStepDialog
 
 add_executable(RunFormulaDialog
         test/dialog/runFormulaDialog.cpp
+        test/dialog/DialogRunnerHelper.h
+        ${PROJECT_SOURCES}
+)
+
+add_executable(RunAddStringFunctionWidget
+        test/dialog/runAddStringFunctionWidget.cpp
         test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
@@ -683,6 +689,14 @@ target_link_libraries(RunFormulaDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunAddStringFunctionWidget
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 # Add the resource to your target (replace <your_target> with your actual executable/library name)
 target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -703,6 +717,8 @@ target_sources(RunTransformBuildTabDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunMapStepDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunFormulaDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunAddStringFunctionWidget PRIVATE ${IMAGE_QRC_SRCS})
 
 # TESTING
 FetchContent_Declare(
@@ -885,7 +901,7 @@ if(WIN32)
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
     foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
             RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog
-            RunMapStepDialog RunFormulaDialog)
+            RunMapStepDialog RunFormulaDialog RunAddStringFunctionWidget)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
                         --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw

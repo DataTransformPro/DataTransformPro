@@ -9,6 +9,8 @@
 
 namespace dtp {
 
+class DataFrameSpec;
+
 namespace combo {
 
 // given the raw text the user typed, returns the {displayText, itemData} pair to insert.
@@ -26,6 +28,9 @@ void addCustomItemHandler(const QWidget* parent, QComboBox* combo, const CustomI
 
 // make combo just wide enough to fit its contents
 void resizeToFitContents(QComboBox* combo);
+
+// add one item per field in spec: field name as text, field Id as data. Nothing is selected.
+void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec);
 }  // namespace combo
 
 }  // namespace dtp
