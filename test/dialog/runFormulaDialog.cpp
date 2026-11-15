@@ -1,13 +1,13 @@
 #include <iostream>
 #include <qapplication.h>
-#include "qt/FunctionDialog.h"
+#include "qt/FormulaDialog.h"
 #include "model/transform/DataFrameSpec.h"
 #include "system/CrashHelper.h"
 #include "DialogRunnerHelper.h"
 
 using namespace dtp;
 
-// shows a FunctionDialog as a standalone window
+// shows a FormulaDialog as a standalone window
 int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     FieldSpecPtr inputField = input.getField(0);
     FieldSpecPtr outputField = input.getField(1);
     // as if the link from the first input field to the first output field was chosen
-    FunctionDialog dialog(input, output, inputField, outputField);
+    FormulaDialog dialog(input, output, inputField, outputField);
     dialog.setWindowTitle("Function");
 
     if (dialog.exec() == QDialog::Accepted) {

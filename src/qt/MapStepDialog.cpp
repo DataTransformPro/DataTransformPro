@@ -2,7 +2,7 @@
 
 #include "MapStepDialog.h"
 
-#include "FunctionDialog.h"
+#include "FormulaDialog.h"
 
 #include <QApplication>
 #include <QContextMenuEvent>
@@ -306,7 +306,7 @@ void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
         const Id outFieldId = link->second->data(Qt::UserRole).toString().toStdString();
         const FieldSpecPtr inField = _input.getField(inFieldId);
         const FieldSpecPtr outField = _output.getField(outFieldId);
-        FunctionDialog fg(_input, _output, inField, outField, this);
+        FormulaDialog fg(_input, _output, inField, outField, this);
 
         if (fg.exec()) {
 

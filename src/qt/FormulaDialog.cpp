@@ -1,8 +1,8 @@
 
-// You may need to build the project (run Qt uic code generator) to get "ui_FunctionDialog.h" resolved
+// You may need to build the project (run Qt uic code generator) to get "ui_FormulaDialog.h" resolved
 
-#include "FunctionDialog.h"
-#include "ui_FunctionDialog.h"
+#include "FormulaDialog.h"
+#include "ui_FormulaDialog.h"
 #include "widget/DialogHelper.h"
 
 #include "transform/AddFunctionWidget.h"
@@ -10,24 +10,24 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
-static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
+static auto logger = spdlog::basic_logger_mt("FormulaDialog", dtp::LOG_FILE());
 
 namespace dtp {
 
-FunctionDialog::FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+FormulaDialog::FormulaDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
                                QWidget* parent)
-    : QDialog(parent), ui(new Ui::FunctionDialog), _input(input), _output(output), _inField(inField), _outField(outField) {
+    : QDialog(parent), ui(new Ui::FormulaDialog), _input(input), _output(output), _inField(inField), _outField(outField) {
     ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, ui->buttonFrame, {ui->saveButton, ui->cancelButton});
     ui->functionTree->expandToDepth(0);
-    connect(ui->functionTree, &QTreeWidget::currentItemChanged, this, &FunctionDialog::onFunctionTreeItemChanged);
+    connect(ui->functionTree, &QTreeWidget::currentItemChanged, this, &FormulaDialog::onFunctionTreeItemChanged);
 }
 
-FunctionDialog::~FunctionDialog() {
+FormulaDialog::~FormulaDialog() {
     delete ui;
 }
 
-void FunctionDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
+void FormulaDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
     if (current == nullptr || current->childCount() > 0) {
         // only leaf nodes are actually functions we need to process
         return;
@@ -45,12 +45,12 @@ void FunctionDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
  * fill detailFrame
  * do not throw exceptions from slot
  */
-void FunctionDialog::populateFormulaFunction() const {
+void FormulaDialog::populateFormulaFunction() const {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
     ui->detailLayout->addWidget(new AddFunctionWidget(_input, _output, ui->detailFrame));
 }
 
-void FunctionDialog::populateStringFunction() const {
+void FormulaDialog::populateStringFunction() const {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
 }
 }  // namespace dtp
