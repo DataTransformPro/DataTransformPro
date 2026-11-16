@@ -1,6 +1,6 @@
 
-#ifndef DTP_FORMULADIALOG_H
-#define DTP_FORMULADIALOG_H
+#ifndef DTP_FUNCTIONDIALOG_H
+#define DTP_FUNCTIONDIALOG_H
 
 #include "model/transform/FieldSpec.h"
 #include "model/transform/DataFrameSpec.h"
@@ -11,32 +11,32 @@ class QTreeWidgetItem;
 QT_BEGIN_NAMESPACE
 
 namespace Ui {
-class FormulaDialog;
+class FunctionDialog;
 }
 
 QT_END_NAMESPACE
 
 namespace dtp {
 
-class FormulaDialog : public QDialog {
+class FunctionDialog : public QDialog {
     Q_OBJECT
-    Ui::FormulaDialog* ui;
+    Ui::FunctionDialog* ui;
     DataFrameSpec _input;
     DataFrameSpec _output;
     FieldSpecPtr _inField;
     FieldSpecPtr _outField;
 
    public:
-    FormulaDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+    FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
                    QWidget* parent = nullptr);
-    ~FormulaDialog() override;
+    ~FunctionDialog() override;
 
    private:
     void onFunctionTreeItemChanged(QTreeWidgetItem* current) const;
 
     void populateFormulaFunction() const;
-    void populateStringFunction() const;
+    void populateStringFunction(const QString& function) const;
 };
 }  // namespace dtp
 
-#endif  // DTP_FORMULADIALOG_H
+#endif  // DTP_FUNCTIONDIALOG_H

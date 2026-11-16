@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>FormulaDialog</class>
- <widget class="QDialog" name="FormulaDialog">
+ <class>FunctionDialog</class>
+ <widget class="QDialog" name="FunctionDialog">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>FormulaDialog</string>
+   <string>FunctionDialog</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
@@ -295,7 +295,7 @@
   <connection>
    <sender>saveButton</sender>
    <signal>clicked()</signal>
-   <receiver>FormulaDialog</receiver>
+   <receiver>FunctionDialog</receiver>
    <slot>accept()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -311,7 +311,7 @@
   <connection>
    <sender>cancelButton</sender>
    <signal>clicked()</signal>
-   <receiver>FormulaDialog</receiver>
+   <receiver>FunctionDialog</receiver>
    <slot>reject()</slot>
    <hints>
     <hint type="sourcelabel">

@@ -1,0 +1,45 @@
+
+#ifndef DTP_APPENDWIDGET_H
+#define DTP_APPENDWIDGET_H
+
+#include "model/transform/DataFrameSpec.h"
+
+#include <QWidget>
+
+QT_BEGIN_NAMESPACE
+
+namespace Ui {
+class AppendWidget;
+}
+
+QT_END_NAMESPACE
+
+namespace dtp {
+
+
+enum class AppendMode {
+    Prepend,
+    Append
+};
+
+class AppendWidget : public QWidget {
+    Q_OBJECT
+    Ui::AppendWidget* _ui;
+    DataFrameSpec _input;
+    DataFrameSpec _output;
+    QString _value;  // append or prepend
+    AppendMode _mode;
+
+   public:
+    explicit AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    ~AppendWidget() override;
+
+    public slots:
+    void setValue();
+
+   private:
+    void populateFieldWidgets() const;
+};
+}  // namespace dtp
+
+#endif  // DTP_APPENDWIDGET_H
