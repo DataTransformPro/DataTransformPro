@@ -11,6 +11,7 @@
 #include "spdlog/sinks/basic_file_sink.h"
 #include "transform/AppendWidget.h"
 #include "transform/FunctionNames.h"
+#include "transform/UnaryFunctionWidget.h"
 
 static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
 
@@ -59,11 +60,11 @@ void FunctionDialog::populateStringFunction(const QString& function) const {
 
     if (function == FUNC_APPEND) {
         ui->detailLayout->addWidget(new AppendWidget(AppendMode::Append, _input, _output, ui->detailFrame));
-    }
-    else if (function == FUNC_PREPEND) {
+    } else if (function == FUNC_PREPEND) {
         ui->detailLayout->addWidget(new AppendWidget(AppendMode::Prepend, _input, _output, ui->detailFrame));
+    } else if (function == FUNC_CAPITALIZE || function == FUNC_LOWERCASE || function == FUNC_UPPERCASE || function == FUNC_TRIM ||
+               function == FUNC_TRIM_START || function == FUNC_TRIM_END || function == FUNC_LENGTH || function == FUNC_IS_EMPTY) {
+        ui->detailLayout->addWidget(new UnaryFunctionWidget(_input, _output, ui->detailFrame));
     }
-
-    //ui->detailLayout->addWidget(new AddStringFunctionWidget(_input, _output, ui->detailFrame));
 }
 }  // namespace dtp
