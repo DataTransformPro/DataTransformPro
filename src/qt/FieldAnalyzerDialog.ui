@@ -151,7 +151,7 @@
             <property name="minimumSize">
              <size>
               <width>80</width>
-              <height>26</height>
+              <height>0</height>
              </size>
             </property>
            </widget>
@@ -299,7 +299,7 @@
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>26</height>
+           <height>0</height>
           </size>
          </property>
         </widget>
@@ -316,7 +316,7 @@
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>26</height>
+           <height>0</height>
           </size>
          </property>
         </widget>
