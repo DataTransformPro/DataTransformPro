@@ -23,6 +23,8 @@ QColorDialog {
 QComboBox {
 	color:rgb(81,72,65);
 	background: #ffffff;
+    min-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
+    max-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
 }
 QComboBox:editable {
 	selection-color:rgb(81,72,65);
@@ -50,6 +52,10 @@ QLabel,QLineEdit {
 QLineEdit {
 	background-color:rgb(255,255,255);
 	selection-background-color:rgb(236,116,64);
+	font-family: Consolas;
+	font-size: 13pt;
+    min-height: 1.8em;
+    max-height: 1.8em;
 }
 QMenuBar {
 	color:rgb(223,219,210);

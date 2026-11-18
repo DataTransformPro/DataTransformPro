@@ -144,11 +144,23 @@ QPushButton::menu-indicator  {
 }
 
 /*
+ * LineEdit
+ */
+QLineEdit {
+    font-family: Consolas;
+    font-size: 13pt;
+    min-height: 1.8em;
+    max-height: 1.8em;
+}
+
+/*
  * ComboBox
  */
 QComboBox {
     border-radius: 2px;
     min-width: 3em;
+    min-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
+    max-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
     padding: 0px 1px 2px 3px;
 }
 QComboBox:!editable {
