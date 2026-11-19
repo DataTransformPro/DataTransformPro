@@ -1,5 +1,6 @@
 #include "AddFormulaWidget.h"
 #include "qt/widget/ComboHelper.h"
+#include "qt/widget/DialogHelper.h"
 #include "ui_AddFormulaWidget.h"
 
 #include <QComboBox>
@@ -103,6 +104,9 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
 AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
     : QWidget(parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
+    connect(_ui->saveButton, &QPushButton::clicked, this, &AddFormulaWidget::save);
+    connect(_ui->cancelButton, &QPushButton::clicked, this, &AddFormulaWidget::cancel);
     populateFieldCombos();
     connectOperatorButtons();
 
@@ -163,5 +167,11 @@ void AddFormulaWidget::onAddConstant() const {
     }
     appendOperand(_ui->tokenLayout, createOperandLabel(_ui->constantEdit->text(), _ui->tokenLayout));
     _ui->constantEdit->clear();
+}
+
+void AddFormulaWidget::save() {
+}
+
+void AddFormulaWidget::cancel() {
 }
 }  // namespace dtp

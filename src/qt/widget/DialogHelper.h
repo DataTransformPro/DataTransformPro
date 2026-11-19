@@ -21,7 +21,7 @@ constexpr int BUTTON_MIN_WIDTH = 60;
 // DIALOG_EDGE_MARGIN on the left/right/bottom (top margin untouched), the frame's layout gets
 // BUTTON_SPACING between items, and every button gets the same fixed width - the widest
 // button's natural width, but at least BUTTON_MIN_WIDTH - so no button text is clipped
-void applyButtonFrameLayout(const QDialog* dialog, const QFrame* buttonFrame, std::initializer_list<QPushButton*> buttons);
+void applyButtonFrameLayout(const QWidget* dialog, const QFrame* buttonFrame, std::initializer_list<QPushButton*> buttons);
 }  // namespace dialog
 
 }  // namespace dtp

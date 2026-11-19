@@ -8,7 +8,7 @@ namespace dtp {
 
 namespace dialog {
 
-void applyButtonFrameLayout(const QDialog* dialog, const QFrame* buttonFrame, std::initializer_list<QPushButton*> buttons) {
+void applyButtonFrameLayout(const QWidget* dialog, const QFrame* buttonFrame, std::initializer_list<QPushButton*> buttons) {
     if (dialog != nullptr && dialog->layout() != nullptr) {
         const QMargins margins = dialog->layout()->contentsMargins();
         dialog->layout()->setContentsMargins(DIALOG_EDGE_MARGIN, margins.top(), DIALOG_EDGE_MARGIN, DIALOG_EDGE_MARGIN);

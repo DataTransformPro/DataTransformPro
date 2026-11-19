@@ -20,7 +20,8 @@ class UnaryFunctionWidget : public QWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
-    Ui::UnaryFunctionWidget* ui;
+    Ui::UnaryFunctionWidget* _ui;
+
    public:
     explicit UnaryFunctionWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
     ~UnaryFunctionWidget() override;
@@ -29,6 +30,8 @@ class UnaryFunctionWidget : public QWidget {
 
    public slots:
     void setFunction(int index);
+    void save();
+    void cancel();
     void populateFieldWidgets() const;
 };
 }  // namespace dtp

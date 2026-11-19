@@ -4,6 +4,7 @@
 #include "AppendWidget.h"
 #include "ui_AppendWidget.h"
 #include "qt/widget/ComboHelper.h"
+#include "qt/widget/DialogHelper.h"
 
 #include <qlistwidget.h>
 
@@ -11,6 +12,9 @@ namespace dtp {
 AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
     : _input(input), _output(output), _mode(mode), QWidget(parent), _ui(new Ui::AppendWidget) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
+    connect(_ui->saveButton, &QPushButton::clicked, this, &AppendWidget::save);
+    connect(_ui->cancelButton, &QPushButton::clicked, this, &AppendWidget::cancel);
     populateFieldWidgets();
     switch (mode) {
         case AppendMode::Append:
@@ -35,5 +39,11 @@ void AppendWidget::populateFieldWidgets() const {
 
 void AppendWidget::setValue() {
     _value = _ui->valueEdit->text();
+}
+
+void AppendWidget::save() {
+}
+
+void AppendWidget::cancel() {
 }
 }  // namespace dtp

@@ -10,6 +10,7 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 #include "transform/AppendWidget.h"
+#include "transform/ConcatWidget.h"
 #include "transform/FunctionNames.h"
 #include "transform/UnaryFunctionWidget.h"
 
@@ -21,7 +22,7 @@ FunctionDialog::FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& 
                                QWidget* parent)
     : QDialog(parent), ui(new Ui::FunctionDialog), _input(input), _output(output), _inField(inField), _outField(outField) {
     ui->setupUi(this);
-    dialog::applyButtonFrameLayout(this, ui->buttonFrame, {ui->saveButton, ui->cancelButton});
+    dialog::applyButtonFrameLayout(this, ui->buttonFrame, {ui->cancelButton});
     ui->functionTree->expandToDepth(0);
     connect(ui->functionTree, &QTreeWidget::currentItemChanged, this, &FunctionDialog::onFunctionTreeItemChanged);
 }
@@ -40,7 +41,7 @@ void FunctionDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
         populateFormulaFunction();
     }
 
-    else if (parent == "string") {
+    else if (parent == PARENT_STRING_FUNC) {
         QString function = current->text(0).toLower();
         populateStringFunction(function);
     }
@@ -65,6 +66,8 @@ void FunctionDialog::populateStringFunction(const QString& function) const {
     } else if (function == FUNC_CAPITALIZE || function == FUNC_LOWERCASE || function == FUNC_UPPERCASE || function == FUNC_TRIM ||
                function == FUNC_TRIM_START || function == FUNC_TRIM_END || function == FUNC_LENGTH || function == FUNC_IS_EMPTY) {
         ui->detailLayout->addWidget(new UnaryFunctionWidget(_input, _output, ui->detailFrame));
+    } else if (function == FUNC_CONCATENATE) {
+        ui->detailLayout->addWidget(new ConcatWidget(_input, _output, ui->detailFrame));
     }
 }
 }  // namespace dtp

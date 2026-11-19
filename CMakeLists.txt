@@ -475,6 +475,9 @@ set(PROJECT_SOURCES
         src/qt/transform/UnaryFunctionWidget.cpp
         src/qt/transform/UnaryFunctionWidget.h
         src/qt/transform/UnaryFunctionWidget.ui
+        src/qt/transform/ConcatWidget.cpp
+        src/qt/transform/ConcatWidget.h
+        src/qt/transform/ConcatWidget.ui
 )
 
 add_executable(PreferenceFileGenerator

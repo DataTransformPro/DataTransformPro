@@ -4,27 +4,37 @@
 #include "UnaryFunctionWidget.h"
 #include "ui_UnaryFunctionWidget.h"
 #include "qt/widget/ComboHelper.h"
+#include "qt/widget/DialogHelper.h"
 
 namespace dtp {
 UnaryFunctionWidget::UnaryFunctionWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _input(input), _output(output), ui(new Ui::UnaryFunctionWidget) {
-    ui->setupUi(this);
+    : QWidget(parent), _input(input), _output(output), _ui(new Ui::UnaryFunctionWidget) {
+    _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
+    connect(_ui->saveButton, &QPushButton::clicked, this, &UnaryFunctionWidget::save);
+    connect(_ui->cancelButton, &QPushButton::clicked, this, &UnaryFunctionWidget::cancel);
     populateFieldWidgets();
 }
 
 UnaryFunctionWidget::~UnaryFunctionWidget() {
-    delete ui;
+    delete _ui;
 }
 
 QString UnaryFunctionWidget::functionName() {
-    return ui->functionCombo->currentText();
+    return _ui->functionCombo->currentText();
 }
 
 void UnaryFunctionWidget::populateFieldWidgets() const {
-    combo::populateFieldCombo(ui->inputCombo, _input);
-    combo::populateFieldCombo(ui->outputCombo, _output);
+    combo::populateFieldCombo(_ui->inputCombo, _input);
+    combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
 void UnaryFunctionWidget::setFunction(int index) {
+}
+
+void UnaryFunctionWidget::save() {
+}
+
+void UnaryFunctionWidget::cancel() {
 }
 }  // namespace dtp

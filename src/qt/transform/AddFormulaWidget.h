@@ -36,6 +36,10 @@ class AddFormulaWidget : public QWidget {
     AddFormulaWidget(AddFormulaWidget&&) = delete;
     AddFormulaWidget& operator=(AddFormulaWidget&&) = delete;
 
+   public slots:
+    void save();
+    void cancel();
+
    private:
     void populateFieldCombos() const;
     void connectOperatorButtons();

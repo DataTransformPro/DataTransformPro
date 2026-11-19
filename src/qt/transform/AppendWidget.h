@@ -36,6 +36,8 @@ class AppendWidget : public QWidget {
 
     public slots:
     void setValue();
+    void save();
+    void cancel();
 
    private:
     void populateFieldWidgets() const;
