@@ -31,6 +31,8 @@ void resizeToFitContents(QComboBox* combo);
 
 // add one item per field in spec: field name as text, field Id as data. Nothing is selected.
 void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec);
+
+void selectItem(QComboBox* combo, const QString& item);
 }  // namespace combo
 
 }  // namespace dtp

@@ -23,7 +23,7 @@ class UnaryFunctionWidget : public QWidget {
     Ui::UnaryFunctionWidget* _ui;
 
    public:
-    explicit UnaryFunctionWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
     ~UnaryFunctionWidget() override;
 
     QString functionName();

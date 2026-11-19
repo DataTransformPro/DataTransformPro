@@ -48,6 +48,18 @@ void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec) {
     }
     combo->setCurrentIndex(-1);
 }
+
+/**
+ * case insensitive match
+ * @param combo
+ * @param item
+ */
+void selectItem(QComboBox* combo, const QString& item) {
+    int index = combo->findText(item, Qt::MatchFixedString); // Case-insensitive
+    if (index != -1) {
+        combo->setCurrentIndex(index);
+    }
+}
 }  // namespace combo
 
 }  // namespace dtp

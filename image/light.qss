@@ -552,6 +552,10 @@ QComboBox#inputCombo, QComboBox#outputCombo {
     min-width: 150px;
     max-width: 300px;
 }
+QComboBox#functionCombo {
+    min-width: 150px;
+    max-width: 220px;
+}
 QSpinBox {
     min-height: 1.5em;
     max-height: 1.5em;
