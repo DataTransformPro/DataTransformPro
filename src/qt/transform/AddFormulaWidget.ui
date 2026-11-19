@@ -466,12 +466,6 @@
    </item>
    <item row="0" column="0" colspan="3" alignment="Qt::AlignmentFlag::AlignHCenter">
     <widget class="QLabel" name="title">
-     <property name="font">
-      <font>
-       <pointsize>14</pointsize>
-       <bold>true</bold>
-      </font>
-     </property>
      <property name="text">
       <string>Create a Numeric Formula</string>
      </property>

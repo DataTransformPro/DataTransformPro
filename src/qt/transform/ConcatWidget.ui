@@ -16,12 +16,6 @@
   <layout class="QVBoxLayout" name="verticalLayout">
    <item alignment="Qt::AlignmentFlag::AlignHCenter">
     <widget class="QLabel" name="title">
-     <property name="font">
-      <font>
-       <pointsize>14</pointsize>
-       <bold>true</bold>
-      </font>
-     </property>
      <property name="text">
       <string>Concatenate Input Fields Into Single Field</string>
      </property>
@@ -59,14 +53,7 @@
         </widget>
        </item>
        <item>
-        <widget class="QComboBox" name="comboBox">
-         <property name="minimumSize">
-          <size>
-           <width>130</width>
-           <height>0</height>
-          </size>
-         </property>
-        </widget>
+        <widget class="QComboBox" name="outputCombo"/>
        </item>
        <item>
         <spacer name="verticalSpacer">

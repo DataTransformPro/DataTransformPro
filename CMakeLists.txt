@@ -478,6 +478,9 @@ set(PROJECT_SOURCES
         src/qt/transform/ConcatWidget.cpp
         src/qt/transform/ConcatWidget.h
         src/qt/transform/ConcatWidget.ui
+        src/qt/transform/ReplaceWidget.cpp
+        src/qt/transform/ReplaceWidget.h
+        src/qt/transform/ReplaceWidget.ui
 )
 
 add_executable(PreferenceFileGenerator

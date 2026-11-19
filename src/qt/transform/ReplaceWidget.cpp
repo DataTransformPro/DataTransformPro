@@ -1,0 +1,103 @@
+
+// You may need to build the project (run Qt uic code generator) to get "ui_ReplaceWidget.h" resolved
+
+#include "ReplaceWidget.h"
+#include "ui_ReplaceWidget.h"
+#include "qt/widget/DialogHelper.h"
+
+#include <QCheckBox>
+#include <QRegularExpression>
+
+namespace dtp {
+namespace {
+// Expands \\N back-references (N = 0..99) in replacement, matching QString::replace(QRegularExpression, ...).
+QString expandBackReferences(const QString& replacement, const QRegularExpressionMatch& found) {
+    QString expanded;
+    const qsizetype size = replacement.size();
+    for (qsizetype i = 0; i < size; ++i) {
+        if (replacement[i] != u'\\' || i + 1 >= size || !replacement[i + 1].isDigit()) {
+            expanded += replacement[i];
+            continue;
+        }
+        int group = replacement[i + 1].digitValue();
+        qsizetype digits = 1;
+        if (i + 2 < size && replacement[i + 2].isDigit()) {
+            const int twoDigitGroup = group * 10 + replacement[i + 2].digitValue();
+            if (twoDigitGroup <= found.lastCapturedIndex()) {
+                group = twoDigitGroup;
+                digits = 2;
+            }
+        }
+        if (group <= found.lastCapturedIndex()) {
+            expanded += found.captured(group);
+        }
+        i += digits;
+    }
+    return expanded;
+}
+}  // namespace
+
+ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
+    : QWidget(parent), _input(input), _output(output), _ui(new Ui::ReplaceWidget) {
+    _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
+    connect(_ui->saveButton, &QPushButton::clicked, this, &ReplaceWidget::save);
+    connect(_ui->cancelButton, &QPushButton::clicked, this, &ReplaceWidget::cancel);
+    connect(_ui->testButton, &QPushButton::clicked, this, &ReplaceWidget::runTest);
+    connect(_ui->regexCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setUseRegex);
+    connect(_ui->allMatchesCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setReplaceAll);
+}
+
+ReplaceWidget::~ReplaceWidget() {
+    delete _ui;
+}
+
+void ReplaceWidget::save() {
+}
+
+void ReplaceWidget::cancel() {
+}
+
+void ReplaceWidget::runTest() {
+    const QString sample = _ui->sampleText->text();
+    const QString match = _ui->matchText->text();
+    const QString replace = _ui->replaceText->text();
+
+    if (match.isEmpty()) {
+        _ui->resultText->setText(sample);
+        return;
+    }
+    if (!_useRegex) {
+        QString result = sample;
+        if (_replaceAll) {
+            result.replace(match, replace);
+        } else if (const qsizetype pos = result.indexOf(match); pos >= 0) {
+            result.replace(pos, match.size(), replace);
+        }
+        _ui->resultText->setText(result);
+        return;
+    }
+
+    const QRegularExpression regex(match);
+    if (!regex.isValid()) {
+        _ui->resultText->setText(tr("Invalid regular expression: %1").arg(regex.errorString()));
+        return;
+    }
+
+    QString result = sample;
+    if (_replaceAll) {
+        result.replace(regex, replace);
+    } else if (const QRegularExpressionMatch found = regex.match(sample); found.hasMatch()) {
+        result.replace(found.capturedStart(), found.capturedLength(), expandBackReferences(replace, found));
+    }
+    _ui->resultText->setText(result);
+}
+
+void ReplaceWidget::setReplaceAll(Qt::CheckState replaceAll) {
+    _replaceAll = replaceAll == Qt::CheckState::Checked;
+}
+
+void ReplaceWidget::setUseRegex(Qt::CheckState useRegex) {
+    _useRegex = useRegex == Qt::CheckState::Checked;
+}
+}  // namespace dtp

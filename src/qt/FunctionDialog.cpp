@@ -12,6 +12,7 @@
 #include "transform/AppendWidget.h"
 #include "transform/ConcatWidget.h"
 #include "transform/FunctionNames.h"
+#include "transform/ReplaceWidget.h"
 #include "transform/UnaryFunctionWidget.h"
 
 static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
@@ -69,5 +70,9 @@ void FunctionDialog::populateStringFunction(const QString& function) const {
     } else if (function == FUNC_CONCATENATE) {
         ui->detailLayout->addWidget(new ConcatWidget(_input, _output, ui->detailFrame));
     }
+    else if (function == FUNC_REPLACE) {
+        ui->detailLayout->addWidget(new ReplaceWidget(_input, _output, ui->detailFrame));
+    }
 }
+
 }  // namespace dtp

@@ -11,6 +11,19 @@ QMainWindow {
 QCheckBox {
 	padding:2px;
 }
+
+QGroupBox {
+    border: 1px solid #C8C8C8;
+    margin: 1.5em;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 3px;
+}
+
+
 QCheckBox:hover {
 	border:1px solid rgb(255,150,60);
 	border-radius:4px;
@@ -53,9 +66,9 @@ QLineEdit {
 	background-color:rgb(255,255,255);
 	selection-background-color:rgb(236,116,64);
 	font-family: Consolas;
-	font-size: 13pt;
-    min-height: 1.8em;
-    max-height: 1.8em;
+	font-size: 13px;
+    min-height: 1.9em;
+    max-height: 1.9em;
 }
 QMenuBar {
 	color:rgb(223,219,210);
@@ -515,3 +528,16 @@ QTreeWidget::branch:open:has-children:!has-siblings {
     border-image: none;
     image: url(:/image/minus-icon.png);
 }
+
+/* transform widget standards (ai/ui_standard.md) */
+QLabel#title {
+    font-size: 14px;
+    font-weight: bold;
+    max-height: 24px;
+    qproperty-alignment: AlignCenter;
+}
+QComboBox#inputCombo, QComboBox#outputCombo {
+    min-width: 150px;
+    max-width: 300px;
+}
+

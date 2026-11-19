@@ -36,8 +36,8 @@ QCheckBox, QGroupBox {
  */
 
 QGroupBox {
-    border-top: 1px solid #2d2d2d;
-    margin-top: 0.5em;
+    border: 1px solid #2d2d2d;
+    margin-top: 1.5em;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
@@ -148,9 +148,9 @@ QPushButton::menu-indicator  {
  */
 QLineEdit {
     font-family: Consolas;
-    font-size: 13pt;
-    min-height: 1.8em;
-    max-height: 1.8em;
+    font-size: 13px;
+    min-height: 1.9em;
+    max-height: 1.9em;
 }
 
 /*
@@ -648,3 +648,16 @@ QTreeWidget::branch:open:has-children:!has-siblings {
     border-image: none;
     image: url(:/image/minus-icon.png);
 }
+
+/* transform widget standards (ai/ui_standard.md) */
+QLabel#title {
+    font-size: 14px;
+    font-weight: bold;
+    max-height: 24px;
+    qproperty-alignment: AlignCenter;
+}
+QComboBox#inputCombo, QComboBox#outputCombo {
+    min-width: 150px;
+    max-width: 300px;
+}
+
