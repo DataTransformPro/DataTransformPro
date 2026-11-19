@@ -538,6 +538,10 @@ QTreeWidget::branch:open:has-children:!has-siblings {
 }
 
 /* transform widget standards (ai/ui_standard.md) */
+/* .QFrame matches plain QFrame only, not subclasses (QLabel, item views, QTextEdit) */
+.QFrame {
+    border: none;
+}
 QLabel#title {
     font-size: 14px;
     font-weight: bold;

@@ -31,5 +31,13 @@
     <file>mult.png</file>
     <file>div.png</file>
     <file>exponential.png</file>
+    <file>down_arrow_dark.png</file>
+    <file>up_arrow_dark.png</file>
+    <file>spin_up_dark.png</file>
+    <file>spin_up_hover_dark.png</file>
+    <file>spin_up_off_dark.png</file>
+    <file>spin_down_dark.png</file>
+    <file>spin_down_hover_dark.png</file>
+    <file>spin_down_off_dark.png</file>
   </qresource>
 </RCC>

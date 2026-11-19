@@ -87,32 +87,60 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
 
 /*
  * Any SpinBox (e.g. DoubleSpinbox)
- *
- * TODO: Icons not fit into the overall style
  */
+/* stepper like the native macOS one (light.qss): a rounded pill to the right of the field */
+QAbstractSpinBox {
+    margin-right: 17px; /* room for the 14px stepper + 3px gap */
+}
+QAbstractSpinBox::up-button,
+QAbstractSpinBox::down-button {
+    subcontrol-origin: margin;
+    width: 14px;
+    background-color: #45494a;
+    border: 1px solid #646464;
+}
 QAbstractSpinBox::up-button {
-    image: url(:/qmldesigner/images/spinup.png);
-}
-QAbstractSpinBox::up-button:hover {
-    image: url(:/qmldesigner/images/spinup_hover.png);
-}
-QAbstractSpinBox::up-button:off {
-    image: url(:/qmldesigner/images/spinup_off.png);
-}
-QAbstractSpinBox::up-button:pressed {
-    image: url(:/qmldesigner/images/spinup_pressed.png);
+    subcontrol-position: top right;
+    border-bottom: none;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
 }
 QAbstractSpinBox::down-button {
-    image: url(:/qmldesigner/images/spindown.png);
+    subcontrol-position: bottom right;
+    border-top: none;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
 }
-QAbstractSpinBox::down-button:hover {
-    image: url(:/qmldesigner/images/spindown_hover.png);
-}
-QAbstractSpinBox::down-button:off {
-    image: url(:/qmldesigner/images/spindown_off.png);
-}
+QAbstractSpinBox::up-button:pressed,
 QAbstractSpinBox::down-button:pressed {
-    image: url(:/qmldesigner/images/spindown_pressed.png);
+    background-color: #5a5e60;
+}
+/* chevron images are 16x10, shown at 8x5 for high-dpi */
+QAbstractSpinBox::up-arrow {
+    image: url(:/image/spin_up_dark.png);
+    width: 8px;
+    height: 5px;
+}
+QAbstractSpinBox::up-arrow:hover,
+QAbstractSpinBox::up-arrow:pressed {
+    image: url(:/image/spin_up_hover_dark.png);
+}
+QAbstractSpinBox::up-arrow:off,
+QAbstractSpinBox::up-arrow:disabled {
+    image: url(:/image/spin_up_off_dark.png);
+}
+QAbstractSpinBox::down-arrow {
+    image: url(:/image/spin_down_dark.png);
+    width: 8px;
+    height: 5px;
+}
+QAbstractSpinBox::down-arrow:hover,
+QAbstractSpinBox::down-arrow:pressed {
+    image: url(:/image/spin_down_hover_dark.png);
+}
+QAbstractSpinBox::down-arrow:off,
+QAbstractSpinBox::down-arrow:disabled {
+    image: url(:/image/spin_down_off_dark.png);
 }
 
 
@@ -189,7 +217,9 @@ QComboBox:on {
     padding-left: 4px;
 }
 QComboBox::down-arrow {
-    image: url(:/qmldesigner/images/triangle_vert.png);
+    image: url(:/image/down_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
+    width: 10px;
+    height: 6px;
 }
 QComboBox::down-arrow:on {
     top: 1px;
@@ -363,15 +393,17 @@ QHeaderView::section:checked {
     font-weight: bold;
 }
 QHeaderView::down-arrow {
-    image: url(:/qmldesigner/images/down_arrow.png);
+    image: url(:/image/down_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
     right: 7px;
+    width: 10px;
+    height: 6px;
 }
 QHeaderView::up-arrow {
-    image: url(:/qmldesigner/images/up_arrow.png);
+    image: url(:/image/up_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
     /* image-position: right; Don't work */
     /*right: 7px; */
-    height: 7px;
-    width: 7px;
+    width: 10px;
+    height: 6px;
 }
 
 /*
@@ -661,6 +693,10 @@ QTreeWidget::branch:open:has-children:!has-siblings {
 }
 
 /* transform widget standards (ai/ui_standard.md) */
+/* .QFrame matches plain QFrame only, not subclasses (QLabel, item views, QTextEdit) */
+.QFrame {
+    border: none;
+}
 QLabel#title {
     font-size: 14px;
     font-weight: bold;

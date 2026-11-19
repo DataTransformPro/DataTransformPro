@@ -24,5 +24,24 @@
 * center the text in the widget
 * set maxium height to 24 pixels
 
+### QGroupBox titles
+* font 14 pixels and bold
+* set `font-size` and `font-weight` on `QGroupBox`, not `QGroupBox::title` — the `::title`
+  subcontrol ignores font properties and draws with the `QGroupBox` font. A `QGroupBox` font does
+  not change the widgets inside the group box.
+* `QGroupBox::title` is for color, background, position, padding and margin only
+* qss font settings override the `font` property in `.ui` files
+
+### QFrame
+* plain QFrames have no border: `.QFrame { border: none; }` in every theme
+* use the `.QFrame` class selector, not `QFrame` — `QFrame` also matches subclasses (QLabel,
+  QTableView, QListWidget, QTreeView, QTextEdit) and would remove their borders too
+
+## QSS font sizes
+* use `px` or `pt` for `font-size` — Qt ignores `em` units for `font-size`
+* `em` is fine for other lengths (heights, widths, margins)
+* check a changed qss file loads: Qt prints "Could not parse application stylesheet" and ignores the
+  whole file on a syntax error (e.g. an extra `}`)
+
 ## Button Frames
 * all button frames should be set by calling dialog::applyButtonFrameLayout in widget constructor

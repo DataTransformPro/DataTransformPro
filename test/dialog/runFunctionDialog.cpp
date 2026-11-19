@@ -12,7 +12,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    loadStyleSheet(app, ":/image/light.qss");
+    loadStyleSheet(app, ":/image/dark.qss");
 
     DataFrameSpec input("input");
     for (const char* name : {"id", "price", "quantity", "discount"}) {
