@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <QFileDialog>
+#include <QFontDatabase>
 
 #include "../qt/NumericStatisticsMessage.h"
 #include <spdlog/sinks/basic_file_sink.h>
@@ -516,6 +517,8 @@ void DataTransformPro::loadStyleSheet(const std::string& resourcePath) const {
 
         // 2. Set the application-wide style sheet
         _app->setStyleSheet(styleSheet);
+        // QLineEdit family comes from the platform fixed font (ai/ui_standard.md); the qss sets only its size
+        QApplication::setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont), "QLineEdit");
         styleSheetFile.close();
         logger->debug("Stylesheet loaded from {}", resourcePath);
     } else {

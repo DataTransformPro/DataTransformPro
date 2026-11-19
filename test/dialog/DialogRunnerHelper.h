@@ -2,6 +2,7 @@
 #define DIALOGRUNNERHELPER_H
 #include <QApplication>
 #include <QFile>
+#include <QFontDatabase>
 #include <iostream>
 
 namespace dtp {
@@ -14,6 +15,8 @@ inline void loadStyleSheet(QApplication& app, const QString& resource) {
         return;
     }
     app.setStyleSheet(QLatin1String(styleSheetFile.readAll()));
+    // QLineEdit family comes from the platform fixed font (ai/ui_standard.md); the qss sets only its size
+    QApplication::setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont), "QLineEdit");
 }
 
 }  // namespace dtp

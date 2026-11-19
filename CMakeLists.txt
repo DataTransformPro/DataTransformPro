@@ -481,6 +481,9 @@ set(PROJECT_SOURCES
         src/qt/transform/ReplaceWidget.cpp
         src/qt/transform/ReplaceWidget.h
         src/qt/transform/ReplaceWidget.ui
+        src/qt/transform/SubstringWidget.cpp
+        src/qt/transform/SubstringWidget.h
+        src/qt/transform/SubstringWidget.ui
 )
 
 add_executable(PreferenceFileGenerator

@@ -10,7 +10,6 @@ QScrollArea, QAbstractScrollArea {
 QApplication,
 QMainWindow, QFrame, QDockWidget, QDialog, QFileDialog, QMessageBox,
 QRadioButton,
-QGroupBox::title, /* Need to set background becase must clear border behind label */
 QMenuBar, QMenu, QMenu::item,
 QComboBox QAbstractItemView,
 QTreeView, QListWidget, QListView, QTableWidget, QTableView,
@@ -19,6 +18,19 @@ QTextEdit, QTextBrowser {
     color: #bbbbbb;
 }
 
+/* QGroupBox::title ignores font properties - the title uses the QGroupBox font */
+QGroupBox {
+    font-weight: bold;
+    font-size: 14px;
+}
+QGroupBox::title{
+    background-color: #3c3f41; /*#004100;*/
+    color: #bbbbbb;
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 3px;
+    margin-left: 0.8em;
+}
 /*
  * This is default values
  * Edit first if you want change appearance
@@ -147,7 +159,6 @@ QPushButton::menu-indicator  {
  * LineEdit
  */
 QLineEdit {
-    font-family: Consolas;
     font-size: 13px;
     min-height: 1.9em;
     max-height: 1.9em;
@@ -659,5 +670,10 @@ QLabel#title {
 QComboBox#inputCombo, QComboBox#outputCombo {
     min-width: 150px;
     max-width: 300px;
+}
+QSpinBox {
+    min-height: 1.5em;
+    max-height: 1.5em;
+    font-size: 13px;
 }
 
