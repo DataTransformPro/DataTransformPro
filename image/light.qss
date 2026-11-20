@@ -556,6 +556,12 @@ QComboBox#functionCombo {
     min-width: 150px;
     max-width: 220px;
 }
+/* AddFormulaWidget operator buttons - the QPushButton min-width overrides their .ui size */
+QPushButton#plusButton, QPushButton#minusButton, QPushButton#divideButton, QPushButton#multiplyButton,
+QPushButton#powerButton, QPushButton#sqrtButton, QPushButton#log10Button, QPushButton#log2Button {
+    min-width: 48px;
+    max-width: 48px;
+}
 QSpinBox {
     min-height: 1.5em;
     max-height: 1.5em;

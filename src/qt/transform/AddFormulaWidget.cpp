@@ -26,6 +26,7 @@ QWidget* lastToken(const QHBoxLayout* tokens) {
 // operator in the preview row. The user can change it later.
 QComboBox* createOperatorCombo(const QString& op) {
     auto* combo = new QComboBox();
+    combo->setFixedWidth(20);
     combo->addItems(BINARY_OPERATORS);
     combo->setCurrentText(op);
     return combo;
@@ -96,6 +97,30 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
     }
     operand->setText(QString("%1(%2)").arg(function, operand->text()));
 }
+
+// show rich text on a button, e.g. "log<sub>2</sub>". QPushButton::setText does not render HTML,
+// so a label is laid over the button.
+void buttonRichText(QPushButton* button, const QString& html) {
+    auto* layout = new QHBoxLayout(button);
+    auto* label = new QLabel(html);
+    // the label does not reliably inherit the button font (20pt bold in the .ui file) under the QSS
+    label->setFont(button->font());
+    label->setAlignment(Qt::AlignCenter);
+    // mouse clicks pass through the label to the button
+    label->setAttribute(Qt::WA_TransparentForMouseEvents);
+    layout->addWidget(label);
+    layout->setContentsMargins(2, 2, 2, 2);
+}
+
+// button text with a subscript, e.g. ("log", "10") -> log₁₀
+void buttonSubscriptText(QPushButton* button, const QString& text, const QString& subscript) {
+    buttonRichText(button, QString("%1<sub>%2</sub>").arg(text, subscript));
+}
+
+// button text with a superscript, e.g. ("x", "n") -> xⁿ
+void buttonSuperscriptText(QPushButton* button, const QString& text, const QString& superscript) {
+    buttonRichText(button, QString("%1<sup>%2</sup>").arg(text, superscript));
+}
 }  // namespace
 
 // layout (expression_tab.svg, see AddFormulaWidget.ui): 3 columns - left | gap | right
@@ -119,6 +144,15 @@ AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSp
     connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &AddFormulaWidget::onOutputFieldChanged);
     connect(_ui->inputCombo, &QComboBox::activated, this, &AddFormulaWidget::onInputFieldActivated);
     connect(_ui->addButton, &QPushButton::clicked, this, &AddFormulaWidget::onAddConstant);
+
+    buttonSuperscriptText(_ui->powerButton, "x", "n");
+    buttonSubscriptText(_ui->log10Button, "log", "10");
+    buttonSubscriptText(_ui->log2Button, "log", "2");
+
+    // SQRT
+    _ui->sqrtButton->setText("\u221A");
+
+
 }
 
 // out of line so ~unique_ptr<Ui::AddFormulaWidget> sees the complete type

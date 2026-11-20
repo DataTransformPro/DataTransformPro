@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>574</width>
-    <height>265</height>
+    <height>193</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -60,17 +60,83 @@
       </layout>
      </item>
      <item>
-      <spacer name="comboSpacer">
-       <property name="orientation">
-        <enum>Qt::Orientation::Horizontal</enum>
-       </property>
-       <property name="sizeHint" stdset="0">
-        <size>
-         <width>40</width>
-         <height>20</height>
-        </size>
-       </property>
-      </spacer>
+      <layout class="QVBoxLayout" name="functionLayout">
+       <item>
+        <widget class="QLabel" name="functionLabel">
+         <property name="minimumSize">
+          <size>
+           <width>100</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>28</height>
+          </size>
+         </property>
+         <property name="text">
+          <string>Function</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QComboBox" name="functionCombo">
+         <property name="minimumSize">
+          <size>
+           <width>130</width>
+           <height>0</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>220</width>
+           <height>16777215</height>
+          </size>
+         </property>
+         <item>
+          <property name="text">
+           <string>Capitalize</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>IsEmpty</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Length</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Lowercase</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Trim</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>TrimEnd</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>TrimStart</string>
+          </property>
+         </item>
+         <item>
+          <property name="text">
+           <string>Uppercase</string>
+          </property>
+         </item>
+        </widget>
+       </item>
+      </layout>
      </item>
      <item>
       <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -106,105 +172,6 @@
       </layout>
      </item>
     </layout>
-   </item>
-   <item alignment="Qt::AlignmentFlag::AlignLeft">
-    <widget class="QFrame" name="frame">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Maximum">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::Shape::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Raised</enum>
-     </property>
-     <layout class="QHBoxLayout" name="frameLayout">
-      <property name="leftMargin">
-       <number>120</number>
-      </property>
-      <property name="rightMargin">
-       <number>0</number>
-      </property>
-      <property name="bottomMargin">
-       <number>12</number>
-      </property>
-      <item alignment="Qt::AlignmentFlag::AlignLeft">
-       <widget class="QLabel" name="functionLabel">
-        <property name="maximumSize">
-         <size>
-          <width>100</width>
-          <height>16777215</height>
-         </size>
-        </property>
-        <property name="text">
-         <string>Function</string>
-        </property>
-        <property name="alignment">
-         <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
-        </property>
-       </widget>
-      </item>
-      <item>
-       <widget class="QComboBox" name="functionCombo">
-        <property name="minimumSize">
-         <size>
-          <width>130</width>
-          <height>0</height>
-         </size>
-        </property>
-        <property name="maximumSize">
-         <size>
-          <width>220</width>
-          <height>16777215</height>
-         </size>
-        </property>
-        <item>
-         <property name="text">
-          <string>Capitalize</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>IsEmpty</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Length</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Lowercase</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Trim</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>TrimEnd</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>TrimStart</string>
-         </property>
-        </item>
-        <item>
-         <property name="text">
-          <string>Uppercase</string>
-         </property>
-        </item>
-       </widget>
-      </item>
-     </layout>
-    </widget>
    </item>
    <item>
     <spacer name="bottomSpacer">

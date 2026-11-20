@@ -15,9 +15,6 @@ UnaryFunctionWidget::UnaryFunctionWidget(const QString& function, const DataFram
     connect(_ui->cancelButton, &QPushButton::clicked, this, &UnaryFunctionWidget::cancel);
     populateFieldWidgets();
 
-    // for (int i = 0; i < comboBox->count(); ++i) {
-    //     qDebug() << i << ":" << comboBox->itemText(i);
-    // }
     //select function clicked on by user
     combo::selectItem(_ui->functionCombo, function);
 }
