@@ -3,6 +3,7 @@
 #define DTP_CONCATWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -16,7 +17,7 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
-class ConcatWidget : public QWidget {
+class ConcatWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;

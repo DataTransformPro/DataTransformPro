@@ -272,11 +272,11 @@ TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
     const std::vector<SingleTransform>& mapping = step.mapping();
 
     REQUIRE(2 == mapping.size());
-    REQUIRE(2 == mapping[0].input);
-    REQUIRE(0 == mapping[0].output);
+    REQUIRE(2 == mapping[0].inputPos);
+    REQUIRE(0 == mapping[0].outputPos);
     REQUIRE_FALSE(mapping[0].function.has_value());
-    REQUIRE(0 == mapping[1].input);
-    REQUIRE(1 == mapping[1].output);
+    REQUIRE(0 == mapping[1].inputPos);
+    REQUIRE(1 == mapping[1].outputPos);
     REQUIRE(mapping[1].function.has_value());
 }
 

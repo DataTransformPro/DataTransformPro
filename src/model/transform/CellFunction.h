@@ -6,6 +6,7 @@
 #include "StringFunction.h"
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -13,7 +14,7 @@
 // can apply any of them to a cell: input cell text -> output cell text.
 //
 // - string -> string functions with one input assign directly, with no factory:
-//   uppercase, lowercase, capitalize, trimFront, trimBack, trim. Example: CellFunction f = trim;
+//   uppercase, lowercase, capitalize, trimStart, trimEnd, trim. Example: CellFunction f = trim;
 // - every other function has a make... factory below. A factory binds the constant arguments and
 //   converts numbers and booleans to and from cell text.
 // - a CellFunction throws what the wrapped function throws (eg. std::invalid_argument for "abc"
@@ -23,8 +24,9 @@ namespace dtp {
 
 using CellFunction = std::function<std::string(std::string_view)>;
 
-// cell text for a bool result; toBool(std::string_view) reads it back
 std::string boolToString(bool value);
+
+std::optional<CellFunction> toCellFunction(std::string_view functionName);
 
 // string functions with constant arguments
 CellFunction makeConcatenate(std::string other);
@@ -39,12 +41,10 @@ CellFunction makeAppend(std::string suffix);
 
 CellFunction makePrepend(std::string prefix);
 
-// string functions with a non-string result
 CellFunction makeLength();
 
 CellFunction makeIsEmpty();
 
-// validate and normalise: "+42" -> "42", "Yes" -> "true"
 CellFunction makeToInteger();
 
 CellFunction makeToReal();

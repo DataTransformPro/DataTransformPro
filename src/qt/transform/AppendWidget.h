@@ -3,6 +3,7 @@
 #define DTP_APPENDWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -22,7 +23,7 @@ enum class AppendMode {
     Append
 };
 
-class AppendWidget : public QWidget {
+class AppendWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     Ui::AppendWidget* _ui;
     DataFrameSpec _input;

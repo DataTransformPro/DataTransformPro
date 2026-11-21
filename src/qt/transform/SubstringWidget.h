@@ -2,6 +2,7 @@
 #define DTP_SUBSTRINGWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -14,7 +15,7 @@ class SubstringWidget;
 QT_END_NAMESPACE
 
 namespace dtp {
-class SubstringWidget : public QWidget {
+class SubstringWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;

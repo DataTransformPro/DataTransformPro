@@ -9,10 +9,11 @@ namespace dtp {
 
 
 
+// field positions (not Ids) for speed as we will be processing possibly millions of rows
 struct SingleTransform {
-    size32 input;
-    std::optional<CellFunction> function; //optional
-    size32 output;
+    size32 inputPos;
+    size32 outputPos;
+    std::optional<CellFunction> function;
 };
 /**
  * Maps values between input and outputs, with changing field order
@@ -27,6 +28,9 @@ class MapStep : public InOutStep {
     MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
 
     ~MapStep() override = default;
+
+    // delete all mappings
+    void clear();
 
     // false if output is already mapped (from input or another input)
     bool map(const Id& input, const Id& output);

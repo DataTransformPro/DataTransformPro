@@ -484,6 +484,8 @@ set(PROJECT_SOURCES
         src/qt/transform/SubstringWidget.cpp
         src/qt/transform/SubstringWidget.h
         src/qt/transform/SubstringWidget.ui
+        src/qt/transform/TransformWidget.cpp
+        src/qt/transform/TransformWidget.h
 )
 
 add_executable(PreferenceFileGenerator

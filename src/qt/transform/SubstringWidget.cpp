@@ -22,12 +22,6 @@ SubstringWidget::~SubstringWidget() {
     delete _ui;
 }
 
-void SubstringWidget::save() {
-}
-
-void SubstringWidget::cancel() {
-}
-
 /**
  * start and finish are 1-based and inclusive. finish past the end is clamped to the end of the sample.
  */
@@ -42,4 +36,11 @@ void SubstringWidget::runTest() {
     }
     _ui->resultText->setText(sample.mid(start - 1, finish - start + 1));
 }
+
+void SubstringWidget::save() {
+}
+
+void SubstringWidget::cancel() {
+}
+
 }  // namespace dtp

@@ -52,12 +52,6 @@ ReplaceWidget::~ReplaceWidget() {
     delete _ui;
 }
 
-void ReplaceWidget::save() {
-}
-
-void ReplaceWidget::cancel() {
-}
-
 void ReplaceWidget::runTest() {
     const QString sample = _ui->sampleText->text();
     const QString match = _ui->matchText->text();
@@ -100,4 +94,11 @@ void ReplaceWidget::setReplaceAll(Qt::CheckState replaceAll) {
 void ReplaceWidget::setUseRegex(Qt::CheckState useRegex) {
     _useRegex = useRegex == Qt::CheckState::Checked;
 }
+
+void ReplaceWidget::save() {
+}
+
+void ReplaceWidget::cancel() {
+}
+
 }  // namespace dtp

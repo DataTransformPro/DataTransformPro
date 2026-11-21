@@ -3,6 +3,7 @@
 #define DTP_REPLACEWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -15,7 +16,7 @@ class ReplaceWidget;
 QT_END_NAMESPACE
 
 namespace dtp {
-class ReplaceWidget : public QWidget {
+class ReplaceWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;

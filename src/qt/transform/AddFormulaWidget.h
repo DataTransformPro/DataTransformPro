@@ -2,6 +2,7 @@
 #define DTP_ADDFORMULAWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -21,7 +22,7 @@ namespace dtp {
  * expression editor for the "add" function: pick an output field, then build
  * "out.field = token token ..." from input fields, constants, operators and functions.
  */
-class AddFormulaWidget : public QWidget {
+class AddFormulaWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     std::unique_ptr<Ui::AddFormulaWidget> _ui;
     DataFrameSpec _input;

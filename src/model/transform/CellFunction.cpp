@@ -8,6 +8,18 @@ std::string boolToString(bool value) {
     return value ? "true" : "false";
 }
 
+std::optional<CellFunction> toCellFunction(std::string_view functionName) {
+    if (functionName == "Capitalize") return CellFunction(capitalize);
+    if (functionName == "IsEmpty") return makeIsEmpty();
+    if (functionName == "Length") return makeLength();
+    if (functionName == "Lowercase") return CellFunction(lowercase);
+    if (functionName == "Trim") return CellFunction(trim);
+    if (functionName == "TrimEnd") return CellFunction(trimEnd);
+    if (functionName == "TrimStart") return CellFunction(trimStart);
+    if (functionName == "Uppercase") return CellFunction(uppercase);
+    return std::nullopt;
+}
+
 CellFunction makeConcatenate(std::string other) {
     return [other = std::move(other)](std::string_view input) { return concatenate(input, other); };
 }

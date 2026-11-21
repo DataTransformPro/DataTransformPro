@@ -237,25 +237,5 @@
   </layout>
  </widget>
  <resources/>
- <connections>
-  <connection>
-   <sender>functionCombo</sender>
-   <signal>currentIndexChanged(int)</signal>
-   <receiver>UnaryFunctionWidget</receiver>
-   <slot>setFunction(int)</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>269</x>
-     <y>125</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>286</x>
-     <y>132</y>
-    </hint>
-   </hints>
-  </connection>
- </connections>
- <slots>
-  <slot>setFunction(int)</slot>
- </slots>
+ <connections/>
 </ui>

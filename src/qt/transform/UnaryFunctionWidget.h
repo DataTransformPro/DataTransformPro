@@ -3,6 +3,7 @@
 #define DTP_UNARYFUNCTIONWIDGET_H
 
 #include "model/transform/DataFrameSpec.h"
+#include "qt/transform/TransformWidget.h"
 
 #include <QWidget>
 
@@ -16,7 +17,7 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
-class UnaryFunctionWidget : public QWidget {
+class UnaryFunctionWidget : public QWidget, public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
@@ -29,7 +30,6 @@ class UnaryFunctionWidget : public QWidget {
     QString functionName();
 
    public slots:
-    void setFunction(int index);
     void save();
     void cancel();
     void populateFieldWidgets() const;

@@ -28,6 +28,23 @@ TEST_CASE("CellFunction - string factories bind arguments", "[CellFunction]") {
     REQUIRE("pre_file" == makePrepend("pre_")("file"));
 }
 
+TEST_CASE("CellFunction - toCellFunction finds function by name", "[CellFunction]") {
+    REQUIRE("Abc" == toCellFunction("Capitalize").value()("abc"));
+    REQUIRE("true" == toCellFunction("IsEmpty").value()(""));
+    REQUIRE("3" == toCellFunction("Length").value()("abc"));
+    REQUIRE("abc" == toCellFunction("Lowercase").value()("ABC"));
+    REQUIRE("a b" == toCellFunction("Trim").value()("  a b  "));
+    REQUIRE("  a b" == toCellFunction("TrimEnd").value()("  a b  "));
+    REQUIRE("a b  " == toCellFunction("TrimStart").value()("  a b  "));
+    REQUIRE("ABC" == toCellFunction("Uppercase").value()("abc"));
+}
+
+TEST_CASE("CellFunction - toCellFunction unknown name is nullopt", "[CellFunction]") {
+    REQUIRE_FALSE(toCellFunction("Unknown").has_value());
+    REQUIRE_FALSE(toCellFunction("").has_value());
+    REQUIRE_FALSE(toCellFunction("uppercase").has_value());
+}
+
 TEST_CASE("CellFunction - factory keeps its own copy of arguments", "[CellFunction]") {
     CellFunction function;
     {
