@@ -5,10 +5,16 @@
 #include "ui_AppendWidget.h"
 #include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
+#include "model/transform/CellFunction.h"
+#include "qt/ErrorDialog.h"
+
+#include "io/Directory.h"
+#include "spdlog/sinks/basic_file_sink.h"
 
 #include <qlistwidget.h>
 
 namespace dtp {
+static auto logger = spdlog::basic_logger_mt("AppendWidget", LOG_FILE());
 AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
     : _input(input), _output(output), _mode(mode), QWidget(parent), _ui(new Ui::AppendWidget) {
     _ui->setupUi(this);
@@ -42,8 +48,13 @@ void AppendWidget::setValue() {
 }
 
 void AppendWidget::save() {
+    // read the edit directly: editingFinished (setValue) does not fire if the edit never had focus
+    std::string value = _ui->valueEdit->text().toStdString();
+    const CellFunction cf = _mode == AppendMode::Append ? makeAppend(std::move(value)) : makePrepend(std::move(value));
+    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf);
 }
 
 void AppendWidget::cancel() {
+    cancelTransform();
 }
 }  // namespace dtp

@@ -3,12 +3,19 @@
 
 #include "ReplaceWidget.h"
 #include "ui_ReplaceWidget.h"
+#include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
+#include "model/transform/CellFunction.h"
+#include "qt/ErrorDialog.h"
+
+#include "io/Directory.h"
+#include "spdlog/sinks/basic_file_sink.h"
 
 #include <QCheckBox>
 #include <QRegularExpression>
 
 namespace dtp {
+static auto logger = spdlog::basic_logger_mt("ReplaceWidget", LOG_FILE());
 namespace {
 // Expands \\N back-references (N = 0..99) in replacement, matching QString::replace(QRegularExpression, ...).
 QString expandBackReferences(const QString& replacement, const QRegularExpressionMatch& found) {
@@ -46,6 +53,8 @@ ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& ou
     connect(_ui->testButton, &QPushButton::clicked, this, &ReplaceWidget::runTest);
     connect(_ui->regexCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setUseRegex);
     connect(_ui->allMatchesCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setReplaceAll);
+    combo::populateFieldCombo(_ui->inputCombo, _input);
+    combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
 ReplaceWidget::~ReplaceWidget() {
@@ -96,9 +105,16 @@ void ReplaceWidget::setUseRegex(Qt::CheckState useRegex) {
 }
 
 void ReplaceWidget::save() {
+    // makeReplace matches plain text only
+    if (_useRegex) {
+        showWarningDialog("Regex Not Supported", "Regular expression replace is not supported yet.", logger);
+        return;
+    }
+    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeReplace(_ui->matchText->text().toStdString(), _ui->replaceText->text().toStdString(), true, _replaceAll));
 }
 
 void ReplaceWidget::cancel() {
+    cancelTransform();
 }
 
 }  // namespace dtp

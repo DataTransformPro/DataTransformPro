@@ -39,32 +39,16 @@ void UnaryFunctionWidget::populateFieldWidgets() const {
     combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
-void UnaryFunctionWidget::save::save() {
+void UnaryFunctionWidget::save() {
     const std::optional<CellFunction> cf = toCellFunction(functionName().toStdString());
     if (!cf) {
         logger->error("No function configured for string '{}'", functionName().toStdString());
         return;
     }
-    // field combos start with no selection (populateFieldCombo), and are empty if the spec has no fields
-    if (_ui->inputCombo->currentIndex() < 0 || _ui->outputCombo->currentIndex() < 0) {
-        showWarningDialog("Field Not Selected", "Select an input field and an output field.", logger);
-        return;
-    }
-    const Id inputId = _ui->inputCombo->currentData().toString().toStdString();
-    const Id outputId = _ui->outputCombo->currentData().toString().toStdString();
-    // find positions before replacing _mapStep, so a failed save keeps the previous step
-    const size32 in32 = _input.getPosition(inputId);
-    const size32 out32 = _output.getPosition(outputId);
-    if (_mapStep == nullptr) {
-        _mapStep = std::make_shared<MapStep>("name", _input, _output);
-    }
-    _mapStep->mapTransform(in32, *cf, out32);
+    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, *cf);
 }
 
 void UnaryFunctionWidget::cancel() {
-    if (_mapStep == nullptr) {
-        return;
-    }
-    _mapStep->clear();
+    cancelTransform();
 }
 }  // namespace dtp

@@ -3,11 +3,18 @@
 
 #include "SubstringWidget.h"
 #include "ui_SubstringWidget.h"
+#include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
+#include "model/transform/CellFunction.h"
+#include "qt/ErrorDialog.h"
+
+#include "io/Directory.h"
+#include "spdlog/sinks/basic_file_sink.h"
 
 #include <algorithm>
 
 namespace dtp {
+static auto logger = spdlog::basic_logger_mt("SubstringWidget", LOG_FILE());
 
 SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
     : QWidget(parent), _input(input), _output(output), _ui(new Ui::SubstringWidget) {
@@ -16,6 +23,8 @@ SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec
     connect(_ui->saveButton, &QPushButton::clicked, this, &SubstringWidget::save);
     connect(_ui->cancelButton, &QPushButton::clicked, this, &SubstringWidget::cancel);
     connect(_ui->testButton, &QPushButton::clicked, this, &SubstringWidget::runTest);
+    combo::populateFieldCombo(_ui->inputCombo, _input);
+    combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
 SubstringWidget::~SubstringWidget() {
@@ -38,9 +47,14 @@ void SubstringWidget::runTest() {
 }
 
 void SubstringWidget::save() {
+    // spin boxes are 1-based inclusive (minimum 1); makeSubstring is 0-based with an exclusive end
+    const auto start = static_cast<size32>(_ui->startIndex->value() - 1);
+    const auto end = static_cast<size32>(_ui->finishIndex->value());
+    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end));
 }
 
 void SubstringWidget::cancel() {
+    cancelTransform();
 }
 
 }  // namespace dtp
