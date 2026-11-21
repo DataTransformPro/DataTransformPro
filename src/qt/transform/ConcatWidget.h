@@ -29,6 +29,9 @@ class ConcatWidget : public QWidget, public TransformWidget {
    public slots:
     void save();
     void cancel();
+
+   private:
+    void populateFieldWidgets() const;
 };
 }  // namespace dtp
 

@@ -240,6 +240,12 @@
       </item>
       <item row="0" column="1">
        <widget class="QLineEdit" name="sampleText">
+        <property name="minimumSize">
+         <size>
+          <width>180</width>
+          <height>0</height>
+         </size>
+        </property>
         <property name="text">
          <string>Hello World 123</string>
         </property>
@@ -253,7 +259,14 @@
        </widget>
       </item>
       <item row="1" column="1">
-       <widget class="QLineEdit" name="resultText"/>
+       <widget class="QLineEdit" name="resultText">
+        <property name="minimumSize">
+         <size>
+          <width>180</width>
+          <height>0</height>
+         </size>
+        </property>
+       </widget>
       </item>
       <item row="2" column="1">
        <widget class="QPushButton" name="testButton">

@@ -364,3 +364,84 @@ TEST_CASE("MapStep - is an InOutStep, not copyable/movable", "[MapStep]") {
     REQUIRE_FALSE(std::is_move_constructible_v<MapStep>);
     REQUIRE_FALSE(std::is_move_assignable_v<MapStep>);
 }
+
+TEST_CASE("MapStep - execute joins concat inputs in order", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    REQUIRE(step.mapConcat({2, 0, 2}, 1));
+    step.map(0, 0);
+    std::vector<std::string_view> input{"a", "b", "c"};
+    std::vector<std::string> output{"old-1", "old-2", "old-3"};
+
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"a", "cac", ""} == output);
+    REQUIRE(1 == step.concatMapping().size());
+    REQUIRE(step.mappingsFor(2).empty());
+}
+
+TEST_CASE("MapStep - mapConcat empty or mapped output is no-op", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(0, 0);
+
+    REQUIRE_FALSE(step.mapConcat({}, 1));
+    REQUIRE_FALSE(step.mapConcat({1, 2}, 0));
+    REQUIRE(step.mapConcat({1, 2}, 1));
+    REQUIRE_FALSE(step.mapConcat({0, 2}, 1));
+    REQUIRE_FALSE(step.map(0, 1));
+    REQUIRE(1 == step.concatMapping().size());
+}
+
+TEST_CASE("MapStep - mapConcat index out of bounds throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE_THROWS_AS(step.mapConcat({0, 3}, 1), std::invalid_argument);
+    REQUIRE_THROWS_AS(step.mapConcat({0, 1}, 3), std::invalid_argument);
+    REQUIRE(step.concatMapping().empty());
+}
+
+TEST_CASE("MapStep - execute fails on short row for concat", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapConcat({0, 2}, 0);
+    std::vector<std::string_view> input{"a"};
+    std::vector<std::string> output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE_FALSE(result.success);
+    REQUIRE_FALSE(result.message.empty());
+}
+
+TEST_CASE("MapStep - remove input field removes concat using it", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapConcat({0, 1}, 0);
+    step.mapConcat({2, 2}, 1);
+
+    step.removeInputField(inputId(step, 1));
+
+    REQUIRE(1 == step.concatMapping().size());
+    REQUIRE(Positions{1, 1} == step.concatMapping()[0].inputPos);
+    REQUIRE(1 == step.concatMapping()[0].outputPos);
+}
+
+TEST_CASE("MapStep - remove output field shifts concat output", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapConcat({0, 1}, 0);
+    step.mapConcat({1, 2}, 2);
+
+    step.removeOutputField(outputId(step, 0));
+
+    REQUIRE(1 == step.concatMapping().size());
+    REQUIRE(Positions{1, 2} == step.concatMapping()[0].inputPos);
+    REQUIRE(1 == step.concatMapping()[0].outputPos);
+}
+
+TEST_CASE("MapStep - clear removes concat mappings", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapConcat({0, 1}, 0);
+    step.map(2, 1);
+
+    step.clear();
+
+    REQUIRE(step.mapping().empty());
+    REQUIRE(step.concatMapping().empty());
+    REQUIRE(step.mapConcat({0, 1}, 0));
+}

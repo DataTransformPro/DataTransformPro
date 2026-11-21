@@ -15,11 +15,18 @@ struct SingleTransform {
     size32 outputPos;
     std::optional<CellFunction> function;
 };
+
+// input values joined in inputPos order, written to outputPos
+struct ConcatTransform {
+    std::vector<size32> inputPos;
+    size32 outputPos;
+};
 /**
  * Maps values between input and outputs, with changing field order
  */
 class MapStep : public InOutStep {
     std::vector<SingleTransform> _mapping;  // input position -> output position with optional transform
+    std::vector<ConcatTransform> _concats;  // several input positions -> one output position
 
     // throws if src/dest are out of bounds; false if dest is already mapped (from src or another input)
     bool canMap(size32 src, size32 dest) const;
@@ -41,6 +48,12 @@ class MapStep : public InOutStep {
     // false if dest is already mapped (from src or another input)
     bool mapTransform(size32 src, CellFunction func, size32 dest);
 
+    // false if src is empty or dest is already mapped
+    bool mapConcat(std::vector<size32> src, size32 dest);
+
+    // one entry per concat, in the order they were mapped
+    const std::vector<ConcatTransform>& concatMapping() const;
+
     // one entry per input -> output pair, in the order they were mapped
     const std::vector<SingleTransform>& mapping() const;
 
@@ -56,7 +69,7 @@ class MapStep : public InOutStep {
 
     void clearOutputFields() override;
 
-    // output positions in the order they were mapped, empty if input is not mapped
+    // output positions of single mappings in the order they were mapped, empty if input is not mapped
     std::vector<size32> mappingsFor(size32 input) const;
 
     TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;

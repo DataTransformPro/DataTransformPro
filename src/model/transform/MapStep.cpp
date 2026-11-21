@@ -41,6 +41,7 @@ bool MapStep::map(const Id& input, const Id& output) {
 
 void MapStep::clear() {
     _mapping.clear();
+    _concats.clear();
 }
 
 /**
@@ -74,6 +75,35 @@ bool MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
 }
 
 /**
+ * no-op if dest is already mapped
+ * throws std::invalid_argument for out of bounds positions
+ *
+ * @return false if src is empty or dest is already mapped (by a single mapping or another concat)
+ *
+ * @param src positions of input fields, joined in this order. An input can appear more than once.
+ * @param dest position of an output field
+ */
+bool MapStep::mapConcat(std::vector<size32> src, size32 dest) {
+    if (src.empty()) {
+        return false;
+    }
+    // check every input, so an out of bounds position throws even if dest is already mapped
+    bool canMapAll = true;
+    for (const size32 pos : src) {
+        canMapAll = canMap(pos, dest) && canMapAll;
+    }
+    if (!canMapAll) {
+        return false;
+    }
+    _concats.push_back({.inputPos = std::move(src), .outputPos = dest});
+    return true;
+}
+
+const std::vector<ConcatTransform>& MapStep::concatMapping() const {
+    return _concats;
+}
+
+/**
  * throws std::invalid_argument for out of bounds positions
  *
  * @return false if dest is already mapped (from src or another input)
@@ -87,12 +117,12 @@ bool MapStep::canMap(size32 src, size32 dest) const {
         throw std::invalid_argument("Output index " + std::to_string(dest) + " is out of bounds");
     }
 
-    const auto it = std::ranges::find(_mapping, dest, &SingleTransform::outputPos);
-    return it == _mapping.end();
+    return std::ranges::find(_mapping, dest, &SingleTransform::outputPos) == _mapping.end() &&
+           std::ranges::find(_concats, dest, &ConcatTransform::outputPos) == _concats.end();
 }
 
 /**
- * later input positions shift down by one
+ * a concat that uses the field is removed completely. Later input positions shift down by one
  */
 void MapStep::removeInputField(const Id& id) {
     const std::optional<size32> position = findPosition(_input, id);
@@ -104,6 +134,14 @@ void MapStep::removeInputField(const Id& id) {
     for (SingleTransform& tf : _mapping) {
         if (tf.inputPos > *position) {
             tf.inputPos--;
+        }
+    }
+    std::erase_if(_concats, [&position](const ConcatTransform& ct) { return std::ranges::find(ct.inputPos, *position) != ct.inputPos.end(); });
+    for (ConcatTransform& ct : _concats) {
+        for (size32& pos : ct.inputPos) {
+            if (pos > *position) {
+                pos--;
+            }
         }
     }
 }
@@ -123,16 +161,22 @@ void MapStep::removeOutputField(const Id& id) {
             tf.outputPos--;
         }
     }
+    std::erase_if(_concats, [&position](const ConcatTransform& ct) { return ct.outputPos == *position; });
+    for (ConcatTransform& ct : _concats) {
+        if (ct.outputPos > *position) {
+            ct.outputPos--;
+        }
+    }
 }
 
 void MapStep::clearInputFields() {
     InOutStep::clearInputFields();
-    _mapping.clear();
+    clear();
 }
 
 void MapStep::clearOutputFields() {
     InOutStep::clearOutputFields();
-    _mapping.clear();
+    clear();
 }
 
 const std::vector<SingleTransform>& MapStep::mapping() const {
@@ -150,6 +194,7 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
 }
 /**
  * copies each mapped input value to its output position, applying the mapping's function if it has one.
+ * Each concat joins its input values, with no separator, into its output position.
  * Unmapped outputs are empty.
  * fails if a mapped input position is beyond the end of inputRow, or if a function throws
  *
@@ -180,6 +225,17 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
         } catch (const std::exception& e) {
             result.message = "Input index " + std::to_string(tf.inputPos) + " to output " + std::to_string(tf.outputPos) + ": " + e.what();
             return result;
+        }
+    }
+
+    for (const ConcatTransform& ct : _concats) {
+        std::string& value = outputRow[ct.outputPos];
+        for (const size32 pos : ct.inputPos) {
+            if (pos >= inputRow.size()) {
+                result.message = "Input index " + std::to_string(pos) + " is beyond row size " + std::to_string(inputRow.size());
+                return result;
+            }
+            value.append(inputRow[pos]);
         }
     }
 
