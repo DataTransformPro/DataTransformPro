@@ -7,6 +7,8 @@
 
 #include <QWidget>
 
+#include <vector>
+
 QT_BEGIN_NAMESPACE
 
 namespace Ui {
@@ -29,9 +31,18 @@ class ConcatWidget : public QWidget, public TransformWidget {
    public slots:
     void save();
     void cancel();
+    void runTest() const;
 
    private:
     void populateFieldWidgets() const;
+
+    // rows of the selected input fields, in list order
+    std::vector<int> selectedRows() const;
+
+    void updatePreview() const;
+
+    // one sample row per selected input field, above the Result row of Test It
+    void updateSampleRows() const;
 };
 }  // namespace dtp
 

@@ -3,6 +3,7 @@
 #include "InOutStep.h"
 
 #include <optional>
+#include <string>
 #include <vector>
 
 namespace dtp {
@@ -16,10 +17,11 @@ struct SingleTransform {
     std::optional<CellFunction> function;
 };
 
-// input values joined in inputPos order, written to outputPos
+// input values joined in inputPos order, with separator between each 2 values, written to outputPos
 struct ConcatTransform {
     std::vector<size32> inputPos;
     size32 outputPos;
+    std::string separator;
 };
 /**
  * Maps values between input and outputs, with changing field order
@@ -49,7 +51,7 @@ class MapStep : public InOutStep {
     bool mapTransform(size32 src, CellFunction func, size32 dest);
 
     // false if src is empty or dest is already mapped
-    bool mapConcat(std::vector<size32> src, size32 dest);
+    bool mapConcat(std::vector<size32> src, size32 dest, std::string separator = "");
 
     // one entry per concat, in the order they were mapped
     const std::vector<ConcatTransform>& concatMapping() const;

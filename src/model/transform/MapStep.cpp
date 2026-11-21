@@ -82,8 +82,9 @@ bool MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
  *
  * @param src positions of input fields, joined in this order. An input can appear more than once.
  * @param dest position of an output field
+ * @param separator put between each 2 input values, not before the first or after the last
  */
-bool MapStep::mapConcat(std::vector<size32> src, size32 dest) {
+bool MapStep::mapConcat(std::vector<size32> src, size32 dest, std::string separator) {
     if (src.empty()) {
         return false;
     }
@@ -95,7 +96,7 @@ bool MapStep::mapConcat(std::vector<size32> src, size32 dest) {
     if (!canMapAll) {
         return false;
     }
-    _concats.push_back({.inputPos = std::move(src), .outputPos = dest});
+    _concats.push_back({.inputPos = std::move(src), .outputPos = dest, .separator = std::move(separator)});
     return true;
 }
 
@@ -194,7 +195,7 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
 }
 /**
  * copies each mapped input value to its output position, applying the mapping's function if it has one.
- * Each concat joins its input values, with no separator, into its output position.
+ * Each concat joins its input values, with its separator between each 2 values, into its output position.
  * Unmapped outputs are empty.
  * fails if a mapped input position is beyond the end of inputRow, or if a function throws
  *
@@ -230,10 +231,14 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
 
     for (const ConcatTransform& ct : _concats) {
         std::string& value = outputRow[ct.outputPos];
-        for (const size32 pos : ct.inputPos) {
+        for (size_t i = 0; i < ct.inputPos.size(); ++i) {
+            const size32 pos = ct.inputPos[i];
             if (pos >= inputRow.size()) {
                 result.message = "Input index " + std::to_string(pos) + " is beyond row size " + std::to_string(inputRow.size());
                 return result;
+            }
+            if (i > 0) {
+                value.append(ct.separator);
             }
             value.append(inputRow[pos]);
         }

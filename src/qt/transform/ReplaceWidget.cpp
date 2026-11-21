@@ -53,6 +53,12 @@ ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& ou
     connect(_ui->testButton, &QPushButton::clicked, this, &ReplaceWidget::runTest);
     connect(_ui->regexCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setUseRegex);
     connect(_ui->allMatchesCheck, &QCheckBox::checkStateChanged, this, &ReplaceWidget::setReplaceAll);
+    // the app stylesheet (QLineEdit min-width: 3em) replaces the minimumSize from ReplaceWidget.ui when an edit is polished
+    for (QLineEdit* edit : {_ui->sampleText, _ui->resultText}) {
+        const int width = edit->minimumWidth();
+        edit->ensurePolished();
+        edit->setMinimumWidth(width);
+    }
     combo::populateFieldCombo(_ui->inputCombo, _input);
     combo::populateFieldCombo(_ui->outputCombo, _output);
 }

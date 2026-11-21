@@ -445,3 +445,15 @@ TEST_CASE("MapStep - clear removes concat mappings", "[MapStep]") {
     REQUIRE(step.concatMapping().empty());
     REQUIRE(step.mapConcat({0, 1}, 0));
 }
+
+TEST_CASE("MapStep - execute puts concat separator between values", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    REQUIRE(step.mapConcat({0, 1, 2}, 0, ", "));
+    REQUIRE(step.mapConcat({2}, 1, "-"));
+    std::vector<std::string_view> input{"a", "", "c"};
+    std::vector<std::string> output;
+
+    REQUIRE(step.execute(input, output).success);
+    REQUIRE(std::vector<std::string>{"a, , c", "c", ""} == output);
+    REQUIRE(", " == step.concatMapping()[0].separator);
+}

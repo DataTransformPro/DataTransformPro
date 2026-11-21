@@ -10,17 +10,43 @@
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
 
+#include <QFormLayout>
+#include <QHash>
+#include <QLineEdit>
 #include <QListWidget>
 
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("ConcatWidget", LOG_FILE());
+
+namespace {
+// Test It rows below the sample rows: Result and the Test button
+constexpr int FIXED_TEST_ROWS = 2;
+// sample line edits keep the id of their input field, so a typed value survives a rebuild
+constexpr auto FIELD_ID = "fieldId";
+// minimum width of the Test It sample edits, which are not in ConcatWidget.ui
+constexpr int SAMPLE_MIN_WIDTH = 250;
+}  // namespace
 
 ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) :  _input(input), _output(output), QWidget(parent), _ui(new Ui::ConcatWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &ConcatWidget::save);
     connect(_ui->cancelButton, &QPushButton::clicked, this, &ConcatWidget::cancel);
+    connect(_ui->testButton, &QPushButton::clicked, this, &ConcatWidget::runTest);
     populateFieldWidgets();
+
+    // the app stylesheet (QLineEdit min-width: 3em) replaces the minimumSize from ConcatWidget.ui when the edit is polished
+    const int resultWidth = _ui->resultText->minimumWidth();
+    _ui->resultText->ensurePolished();
+    _ui->resultText->setMinimumWidth(resultWidth);
+
+    connect(_ui->inputList, &QListWidget::itemSelectionChanged, this, [this] {
+        updatePreview();
+        updateSampleRows();
+    });
+    connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &ConcatWidget::updatePreview);
+    connect(_ui->separatorEdit, &QLineEdit::textChanged, this, &ConcatWidget::updatePreview);
+    updatePreview();
 }
 
 ConcatWidget::~ConcatWidget() {
@@ -36,6 +62,68 @@ void ConcatWidget::populateFieldWidgets() const {
     combo::populateFieldCombo(_ui->outputCombo, _output);
 }
 
+std::vector<int> ConcatWidget::selectedRows() const {
+    std::vector<int> rows;
+    for (int row = 0; row < _ui->inputList->count(); ++row) {
+        if (_ui->inputList->item(row)->isSelected()) {
+            rows.push_back(row);
+        }
+    }
+    return rows;
+}
+
+// e.g. out.FullName = in.First + " " + in.Last
+void ConcatWidget::updatePreview() const {
+    const std::vector<int> rows = selectedRows();
+    if (rows.empty() && _ui->outputCombo->currentIndex() < 0) {
+        _ui->previewText->clear();
+        return;
+    }
+    const QString separator = _ui->separatorEdit->text();
+    const QString join = separator.isEmpty() ? " + " : QString(R"( + "%1" + )").arg(separator);
+    QStringList inputs;
+    for (const int row : rows) {
+        inputs << "in." + _ui->inputList->item(row)->text();
+    }
+    const QString output = _ui->outputCombo->currentIndex() < 0 ? "out.?" : "out." + _ui->outputCombo->currentText();
+    _ui->previewText->setText(output + " = " + inputs.join(join));
+}
+
+void ConcatWidget::updateSampleRows() const {
+    QFormLayout* form = _ui->formLayout;
+    QHash<QString, QString> samples;
+    while (form->rowCount() > FIXED_TEST_ROWS) {
+        if (const auto* edit = qobject_cast<QLineEdit*>(form->itemAt(0, QFormLayout::FieldRole)->widget()); edit != nullptr) {
+            samples.insert(edit->property(FIELD_ID).toString(), edit->text());
+        }
+        form->removeRow(0);  // deletes the row's label and edit
+    }
+    int formRow = 0;
+    for (const int row : selectedRows()) {
+        const QListWidgetItem* item = _ui->inputList->item(row);
+        const QString id = item->data(Qt::UserRole).toString();
+        // the layout takes ownership of the edit
+        auto* edit = new QLineEdit(samples.value(id, item->text()));
+        edit->setProperty(FIELD_ID, id);
+        form->insertRow(formRow++, item->text(), edit);
+        // the app stylesheet (QLineEdit min-width: 3em) replaces a minimum width set before the edit is polished
+        edit->ensurePolished();
+        edit->setMinimumWidth(SAMPLE_MIN_WIDTH);
+    }
+    _ui->resultText->clear();
+}
+
+// joins the sample values in list order, the same as MapStep::execute
+void ConcatWidget::runTest() const {
+    QStringList values;
+    for (int row = 0; row < _ui->formLayout->rowCount() - FIXED_TEST_ROWS; ++row) {
+        if (const auto* edit = qobject_cast<QLineEdit*>(_ui->formLayout->itemAt(row, QFormLayout::FieldRole)->widget()); edit != nullptr) {
+            values << edit->text();
+        }
+    }
+    _ui->resultText->setText(values.join(_ui->separatorEdit->text()));
+}
+
 /**
  * selected input fields are joined in list order, not in the order the user selected them
  */
@@ -47,11 +135,8 @@ void ConcatWidget::save() {
     }
     // find positions before replacing _mapStep, so a failed save keeps the previous step
     std::vector<size32> in32;
-    for (int row = 0; row < _ui->inputList->count(); ++row) {
-        const QListWidgetItem* item = _ui->inputList->item(row);
-        if (item->isSelected()) {
-            in32.push_back(_input.getPosition(item->data(Qt::UserRole).toString().toStdString()));
-        }
+    for (const int row : selectedRows()) {
+        in32.push_back(_input.getPosition(_ui->inputList->item(row)->data(Qt::UserRole).toString().toStdString()));
     }
     if (in32.size() < 2) {
         showWarningDialog("Fields Not Selected", "Select two or more input fields.", logger);
@@ -62,7 +147,7 @@ void ConcatWidget::save() {
     if (_mapStep == nullptr) {
         _mapStep = std::make_shared<MapStep>("name", _input, _output);
     }
-    _mapStep->mapConcat(std::move(in32), out32);
+    _mapStep->mapConcat(std::move(in32), out32, _ui->separatorEdit->text().toStdString());
 }
 
 void ConcatWidget::cancel() {
