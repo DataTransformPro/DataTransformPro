@@ -1,7 +1,11 @@
 #include "AddFormulaWidget.h"
 #include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
+#include "qt/ErrorDialog.h"
 #include "ui_AddFormulaWidget.h"
+
+#include "io/Directory.h"
+#include "spdlog/sinks/basic_file_sink.h"
 
 #include <QComboBox>
 #include <QDoubleValidator>
@@ -12,6 +16,8 @@
 #include <QPushButton>
 
 namespace dtp {
+static auto logger = spdlog::basic_logger_mt("AddFormulaWidget", LOG_FILE());
+
 namespace {
 const QStringList BINARY_OPERATORS = {"+", "-", "/", "x", "^"};
 
@@ -204,6 +210,17 @@ void AddFormulaWidget::onAddConstant() const {
 }
 
 void AddFormulaWidget::save() {
+    // the output combo starts with no selection (populateFieldCombo), and is empty if the spec has no fields
+    if (_ui->outputCombo->currentIndex() < 0) {
+        showWarningDialog("Field Not Selected", "Select an output field.", logger);
+        return;
+    }
+    // the input combo resets after each selection, so the expression holds the input fields.
+    // an operator cannot be first, so a non-empty expression has an operand.
+    if (_ui->tokenLayout->count() == 0) {
+        showWarningDialog("Formula Empty", "Add an input field or a constant to the formula.", logger);
+        return;
+    }
 }
 
 void AddFormulaWidget::cancel() {
