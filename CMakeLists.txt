@@ -486,6 +486,19 @@ set(PROJECT_SOURCES
         src/qt/transform/SubstringWidget.ui
         src/qt/transform/TransformWidget.cpp
         src/qt/transform/TransformWidget.h
+        src/model/arithmetic/FormulaToken.cpp
+        src/model/arithmetic/FormulaToken.h
+        src/model/arithmetic/NumberToken.cpp
+        src/model/arithmetic/NumberToken.h
+        src/model/arithmetic/Operator.h
+        src/model/arithmetic/FieldToken.cpp
+        src/model/arithmetic/FieldToken.h
+        src/model/arithmetic/OperatorToken.cpp
+        src/model/arithmetic/OperatorToken.h
+        src/model/arithmetic/FormulaExpression.cpp
+        src/model/arithmetic/FormulaExpression.h
+        src/model/arithmetic/Formula.cpp
+        src/model/arithmetic/Formula.h
 )
 
 add_executable(PreferenceFileGenerator

@@ -14,6 +14,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QPushButton>
+#include <iostream>
 
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("AddFormulaWidget", LOG_FILE());
