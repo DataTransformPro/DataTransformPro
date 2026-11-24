@@ -1,26 +1,25 @@
 #ifndef DTP_OPERATORTOKEN_H
 #define DTP_OPERATORTOKEN_H
-#include "FormulaToken.h"
 #include "Operator.h"
 
 namespace dtp {
-class OperatorToken : public FormulaToken {
+class OperatorToken {
     Operator _operator;
 
 public:
     explicit OperatorToken(Operator op);
 
-    ~OperatorToken() override = default;
+    ~OperatorToken() = default;
 
     Operator op() const;
 
-    OperatorToken(const OperatorToken&) = delete;
+    OperatorToken(const OperatorToken&) = default;
 
-    OperatorToken(OperatorToken&&) = delete;
+    OperatorToken(OperatorToken&&) = default;
 
-    OperatorToken& operator=(const OperatorToken&) = delete;
+    OperatorToken& operator=(const OperatorToken&) = default;
 
-    OperatorToken& operator=(OperatorToken&&) = delete;
+    OperatorToken& operator=(OperatorToken&&) = default;
 };
 }  // namespace dtp
 #endif

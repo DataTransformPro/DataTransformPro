@@ -2,7 +2,6 @@
 #define DTP_FORMULAEXPRESSION_H
 #include "FormulaToken.h"
 
-#include <memory>
 #include <vector>
 
 namespace dtp {
@@ -10,29 +9,29 @@ namespace dtp {
 /**
  * single expression of form - expression|token+. surrounded by brackets
  */
-class FormulaExpression : public FormulaToken {
-    // tokens are owned by pointer: FormulaToken is polymorphic and cannot be copied
-    std::vector<std::unique_ptr<FormulaToken>> _tokens;
+class FormulaExpression {
+    // std::vector allows the incomplete FormulaToken, which contains FormulaExpression itself
+    std::vector<FormulaToken> _tokens;
 
    public:
     FormulaExpression();
 
-    ~FormulaExpression() override = default;
+    ~FormulaExpression() = default;
 
-    void addToken(std::unique_ptr<FormulaToken> token);
+    void addToken(FormulaToken token);
 
     void clear();
 
     // tokens in the order they were added
-    const std::vector<std::unique_ptr<FormulaToken>>& tokens() const;
+    const std::vector<FormulaToken>& tokens() const;
 
-    FormulaExpression(const FormulaExpression&) = delete;
+    FormulaExpression(const FormulaExpression&) = default;
 
-    FormulaExpression(FormulaExpression&&) = delete;
+    FormulaExpression(FormulaExpression&&) = default;
 
-    FormulaExpression& operator=(const FormulaExpression&) = delete;
+    FormulaExpression& operator=(const FormulaExpression&) = default;
 
-    FormulaExpression& operator=(FormulaExpression&&) = delete;
+    FormulaExpression& operator=(FormulaExpression&&) = default;
 };
 
 }  // namespace dtp

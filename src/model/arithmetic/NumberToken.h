@@ -1,27 +1,26 @@
 #ifndef DTP_NUMBERTOKEN_H
 #define DTP_NUMBERTOKEN_H
 
-#include "FormulaToken.h"
 
 namespace dtp {
 
-class NumberToken : public FormulaToken {
+class NumberToken {
     double _value;
 
    public:
     explicit NumberToken(double value);
 
-    ~NumberToken() override = default;
+    ~NumberToken() = default;
 
     double value() const;
 
-    NumberToken(const NumberToken&) = delete;
+    NumberToken(const NumberToken&) = default;
 
-    NumberToken(NumberToken&&) = delete;
+    NumberToken(NumberToken&&) = default;
 
-    NumberToken& operator=(const NumberToken&) = delete;
+    NumberToken& operator=(const NumberToken&) = default;
 
-    NumberToken& operator=(NumberToken&&) = delete;
+    NumberToken& operator=(NumberToken&&) = default;
 };
 
 }  // namespace dtp

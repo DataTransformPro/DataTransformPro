@@ -1,27 +1,26 @@
 #ifndef DTP_FIELDTOKEN_H
 #define DTP_FIELDTOKEN_H
-#include "FormulaToken.h"
 #include "core/Id.h"
 
 namespace dtp {
 
-class FieldToken : public FormulaToken {
+class FieldToken {
     Id _id;
 
    public:
     explicit FieldToken(const Id& id);
 
-    ~FieldToken() override = default;
+    ~FieldToken() = default;
 
     const Id& id() const;
 
-    FieldToken(const FieldToken&) = delete;
+    FieldToken(const FieldToken&) = default;
 
-    FieldToken(FieldToken&&) = delete;
+    FieldToken(FieldToken&&) = default;
 
-    FieldToken& operator=(const FieldToken&) = delete;
+    FieldToken& operator=(const FieldToken&) = default;
 
-    FieldToken& operator=(FieldToken&&) = delete;
+    FieldToken& operator=(FieldToken&&) = default;
 };
 
 }  // namespace dtp
