@@ -755,6 +755,7 @@ add_executable(UnitTests
         test/qt/RenameDialogTest.cpp
         test/qt/LogDialogTest.cpp
         test/qt/widget/ComboHelperTest.cpp
+        test/qt/transform/AddFormulaWidgetTest.cpp
         test/model/ScriptTest.cpp
         test/model/transform/FieldSpecTest.cpp
         test/model/transform/DataFrameSpecTest.cpp

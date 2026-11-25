@@ -12,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QMenu>
 #include <QPushButton>
 #include <iostream>
@@ -53,6 +54,44 @@ void addDeleteMenu(QLabel* label, OnDelete onDelete) {
     });
 }
 
+OperatorToken binaryOperatorTokenFromUI(const QString& op) {
+    if (op.isEmpty()) {
+        return OperatorToken(Operator::nil);
+    }
+    if (op == '/') return OperatorToken(Operator::divide);
+    if (op == 'x' || op == '*') return OperatorToken(Operator::multiply);
+    if (op == '+') return OperatorToken(Operator::plus);
+    if (op == '-') return OperatorToken(Operator::minus);
+    if (op == '^') return OperatorToken(Operator::power);
+
+    return OperatorToken(Operator::nil);
+}
+
+// function button tooltip -> operator, e.g. "log2" -> Operator::log2
+OperatorToken functionTokenFromUI(const QString& function) {
+    if (function == "sqrt") return OperatorToken(Operator::sqrt);
+    if (function == "log10") return OperatorToken(Operator::log10);
+    if (function == "log2") return OperatorToken(Operator::log2);
+
+    return OperatorToken(Operator::nil);
+}
+
+// operand label -> token. The label holds a "fieldId" or a "constant" property, and the
+// functions applied to it, innermost first. Each function wraps the operand in a nested
+// expression, e.g. sqrt(log2(in.price)) -> (sqrt (log2 in.price))
+FormulaToken operandToken(const QLabel* operand) {
+    const QVariant fieldId = operand->property("fieldId");
+    FormulaToken token = fieldId.isValid() ? FormulaToken(FieldToken(fieldId.toString().toStdString()))
+                                           : FormulaToken(NumberToken(operand->property("constant").toDouble()));
+    for (const QString& function : operand->property("functions").toStringList()) {
+        FormulaExpression wrapped;
+        wrapped.addToken(functionTokenFromUI(function));
+        wrapped.addToken(std::move(token));
+        token = std::move(wrapped);
+    }
+    return token;
+}
+
 // operand (field or constant) label. Delete removes the operand, and the operator to its right if present.
 QLabel* createOperandLabel(const QString& text, QHBoxLayout* tokens) {
     auto* label = new QLabel(text);
@@ -75,27 +114,6 @@ QLabel* createOperandLabel(const QString& text, QHBoxLayout* tokens) {
     return label;
 }
 
-// two operands in sequence get a default "+" between them
-void appendOperand(QHBoxLayout* tokens, QLabel* operand) {
-    if (qobject_cast<QLabel*>(lastToken(tokens)) != nullptr) {
-        tokens->addWidget(createOperatorCombo("+"));
-    }
-    tokens->addWidget(operand);
-}
-
-// an operator needs an operand on its left. A second operator replaces the last one.
-void appendOperator(QHBoxLayout* tokens, const QString& op) {
-    QWidget* last = lastToken(tokens);
-    if (last == nullptr) {
-        return;
-    }
-    if (auto* combo = qobject_cast<QComboBox*>(last)) {
-        combo->setCurrentText(op);
-        return;
-    }
-    tokens->addWidget(createOperatorCombo(op));
-}
-
 // wrap the last operand, e.g. "in.price" -> "sqrt(in.price)"
 void applyFunction(const QHBoxLayout* tokens, const QString& function) {
     auto* operand = qobject_cast<QLabel*>(lastToken(tokens));
@@ -103,6 +121,7 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
         return;
     }
     operand->setText(QString("%1(%2)").arg(function, operand->text()));
+    operand->setProperty("functions", operand->property("functions").toStringList() << function);
 }
 
 // show rich text on a button, e.g. "log<sub>2</sub>". QPushButton::setText does not render HTML,
@@ -158,12 +177,14 @@ AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSp
 
     // SQRT
     _ui->sqrtButton->setText("\u221A");
-
-
 }
 
 // out of line so ~unique_ptr<Ui::AddFormulaWidget> sees the complete type
 AddFormulaWidget::~AddFormulaWidget() = default;
+
+const FormulaExpression& AddFormulaWidget::expression() const {
+    return _expression;
+}
 
 void AddFormulaWidget::populateFieldCombos() const {
     combo::populateFieldCombo(_ui->inputCombo, _input);
@@ -175,7 +196,7 @@ void AddFormulaWidget::connectOperatorButtons() {
     QHBoxLayout* tokens = _ui->tokenLayout;
     for (QPushButton* button : {_ui->plusButton, _ui->minusButton, _ui->divideButton, _ui->multiplyButton, _ui->powerButton}) {
         const QString op = button->toolTip();
-        connect(button, &QPushButton::clicked, this, [tokens, op] { appendOperator(tokens, op); });
+        connect(button, &QPushButton::clicked, this, [this, op] { appendOperator(op); });
     }
     for (QPushButton* button : {_ui->sqrtButton, _ui->log10Button, _ui->log2Button}) {
         const QString function = button->toolTip();
@@ -183,7 +204,7 @@ void AddFormulaWidget::connectOperatorButtons() {
     }
 }
 
-void AddFormulaWidget::onOutputFieldChanged(const int index) const {
+void AddFormulaWidget::onOutputFieldChanged(const int index) {
     _ui->outLabel->setVisible(index >= 0);
     _ui->equalsLabel->setVisible(index >= 0);
     if (index >= 0) {
@@ -192,22 +213,63 @@ void AddFormulaWidget::onOutputFieldChanged(const int index) const {
 }
 
 // each input selection appends a field. Reset so the same field can be selected again.
-void AddFormulaWidget::onInputFieldActivated(const int index) const {
+void AddFormulaWidget::onInputFieldActivated(const int index) {
     if (index < 0) {
         return;
     }
     auto* operand = createOperandLabel("in." + _ui->inputCombo->itemText(index), _ui->tokenLayout);
     operand->setProperty("fieldId", _ui->inputCombo->itemData(index));
-    appendOperand(_ui->tokenLayout, operand);
+    appendOperand(operand);
     _ui->inputCombo->setCurrentIndex(-1);
 }
 
-void AddFormulaWidget::onAddConstant() const {
+void AddFormulaWidget::onAddConstant() {
     if (!_ui->constantEdit->hasAcceptableInput()) {
         return;
     }
-    appendOperand(_ui->tokenLayout, createOperandLabel(_ui->constantEdit->text(), _ui->tokenLayout));
+    auto* operand = createOperandLabel(_ui->constantEdit->text(), _ui->tokenLayout);
+    // the validator accepts the text in the default locale, so convert it with the same locale
+    operand->setProperty("constant", QLocale().toDouble(_ui->constantEdit->text()));
+    appendOperand(operand);
     _ui->constantEdit->clear();
+}
+
+// two operands in sequence get a default "+" between them
+void AddFormulaWidget::appendOperand(QLabel* operand) {
+    QHBoxLayout* tokens = _ui->tokenLayout;
+    if (qobject_cast<QLabel*>(lastToken(tokens)) != nullptr) {
+        tokens->addWidget(createOperatorCombo("+"));
+    }
+    tokens->addWidget(operand);
+}
+
+// an operator needs an operand on its left. A second operator replaces the last one.
+void AddFormulaWidget::appendOperator(const QString& op) {
+    QHBoxLayout* tokens = _ui->tokenLayout;
+    QWidget* last = lastToken(tokens);
+    if (last == nullptr) {
+        return;
+    }
+    if (auto* combo = qobject_cast<QComboBox*>(last)) {
+        combo->setCurrentText(op);
+        return;
+    }
+    tokens->addWidget(createOperatorCombo(op));
+}
+
+// the token widgets are the source of truth: the user can delete operands, change operators
+// and apply functions after a token is added, so rebuild the expression from the widgets
+void AddFormulaWidget::buildExpression() {
+    _expression.clear();
+    const QHBoxLayout* tokens = _ui->tokenLayout;
+    for (int i = 0; i < tokens->count(); ++i) {
+        QWidget* widget = tokens->itemAt(i)->widget();
+        if (const auto* combo = qobject_cast<QComboBox*>(widget)) {
+            _expression.addToken(binaryOperatorTokenFromUI(combo->currentText()));
+        } else if (const auto* operand = qobject_cast<QLabel*>(widget)) {
+            _expression.addToken(operandToken(operand));
+        }
+    }
 }
 
 void AddFormulaWidget::save() {
@@ -222,6 +284,12 @@ void AddFormulaWidget::save() {
         showWarningDialog("Formula Empty", "Add an input field or a constant to the formula.", logger);
         return;
     }
+    // deleting the last operand leaves the operator on its left
+    if (qobject_cast<QLabel*>(lastToken(_ui->tokenLayout)) == nullptr) {
+        showWarningDialog("Formula Incomplete", "Add an input field or a constant after the last operator.", logger);
+        return;
+    }
+    buildExpression();
 }
 
 void AddFormulaWidget::cancel() {

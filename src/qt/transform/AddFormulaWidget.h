@@ -1,6 +1,7 @@
 #ifndef DTP_ADDFORMULAWIDGET_H
 #define DTP_ADDFORMULAWIDGET_H
 
+#include "model/arithmetic/FormulaExpression.h"
 #include "model/transform/DataFrameSpec.h"
 #include "qt/transform/TransformWidget.h"
 
@@ -9,6 +10,8 @@
 #include <memory>
 
 QT_BEGIN_NAMESPACE
+
+class QLabel;
 
 namespace Ui {
 class AddFormulaWidget;
@@ -27,6 +30,7 @@ class AddFormulaWidget : public QWidget, public TransformWidget {
     std::unique_ptr<Ui::AddFormulaWidget> _ui;
     DataFrameSpec _input;
     DataFrameSpec _output;
+    FormulaExpression _expression;
 
    public:
     AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
@@ -37,6 +41,9 @@ class AddFormulaWidget : public QWidget, public TransformWidget {
     AddFormulaWidget(AddFormulaWidget&&) = delete;
     AddFormulaWidget& operator=(AddFormulaWidget&&) = delete;
 
+    // expression built by the last successful save()
+    const FormulaExpression& expression() const;
+
    public slots:
     void save();
     void cancel();
@@ -44,9 +51,12 @@ class AddFormulaWidget : public QWidget, public TransformWidget {
    private:
     void populateFieldCombos() const;
     void connectOperatorButtons();
-    void onOutputFieldChanged(int index) const;
-    void onInputFieldActivated(int index) const;
-    void onAddConstant() const;
+    void onOutputFieldChanged(int index);
+    void onInputFieldActivated(int index);
+    void onAddConstant();
+    void appendOperand(QLabel* operand);
+    void appendOperator(const QString& op);
+    void buildExpression();
 };
 }  // namespace dtp
 
