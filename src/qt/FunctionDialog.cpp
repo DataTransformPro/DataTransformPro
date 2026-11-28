@@ -21,10 +21,9 @@ static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
 namespace dtp {
 
 FunctionDialog::FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
-                               QWidget* parent)
-    : QDialog(parent), ui(new Ui::FunctionDialog), _input(input), _output(output), _inField(inField), _outField(outField) {
+                               const MapStepPtr& mapStep, QWidget* parent)
+    : QDialog(parent), ui(new Ui::FunctionDialog), _input(input), _output(output), _inField(inField), _outField(outField), _mapStep(mapStep) {
     ui->setupUi(this);
-    dialog::applyButtonFrameLayout(this, ui->buttonFrame, {ui->cancelButton});
     ui->functionTree->expandToDepth(0);
     connect(ui->functionTree, &QTreeWidget::currentItemChanged, this, &FunctionDialog::onFunctionTreeItemChanged);
 }
@@ -33,49 +32,58 @@ FunctionDialog::~FunctionDialog() {
     delete ui;
 }
 
-void FunctionDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) const {
+void FunctionDialog::onFunctionTreeItemChanged(QTreeWidgetItem* current) {
     if (current == nullptr || current->childCount() > 0) {
         // only leaf nodes are actually functions we need to process
         return;
     }
     auto parent = current->parent()->text(0).toLower();
-    if (parent == "numeric") {
+    if (parent == PARENT_NUMERIC_FUNC) {
         populateFormulaFunction();
     }
 
     else if (parent == PARENT_STRING_FUNC) {
-        QString function = current->text(0).toLower();
+        const QString function = current->text(0).toLower();
         populateStringFunction(function);
     }
+}
+
+/**
+ * show widget in detailFrame. accept the dialog when the widget saves its transform, reject it when the widget cancels
+ */
+void FunctionDialog::addTransformWidget(TransformWidget* widget) {
+    ui->detailLayout->addWidget(widget);
+    connect(widget, &TransformWidget::transformSaved, this, &QDialog::accept);
+    connect(widget, &TransformWidget::transformCancelled, this, &QDialog::reject);
 }
 
 /**
  * fill detailFrame
  * do not throw exceptions from slot
  */
-void FunctionDialog::populateFormulaFunction() const {
+void FunctionDialog::populateFormulaFunction() {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
-    ui->detailLayout->addWidget(new AddFormulaWidget(_input, _output, ui->detailFrame));
+    addTransformWidget(new AddFormulaWidget(_input, _output, _mapStep, ui->detailFrame));
 }
 
-void FunctionDialog::populateStringFunction(const QString& function) const {
+void FunctionDialog::populateStringFunction(const QString& function) {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
 
     if (function == FUNC_APPEND) {
-        ui->detailLayout->addWidget(new AppendWidget(AppendMode::Append, _input, _output, ui->detailFrame));
+        addTransformWidget(new AppendWidget(AppendMode::Append, _input, _output, _mapStep, ui->detailFrame));
     } else if (function == FUNC_PREPEND) {
-        ui->detailLayout->addWidget(new AppendWidget(AppendMode::Prepend, _input, _output, ui->detailFrame));
+        addTransformWidget(new AppendWidget(AppendMode::Prepend, _input, _output, _mapStep, ui->detailFrame));
     } else if (function == FUNC_CAPITALIZE || function == FUNC_LOWERCASE || function == FUNC_UPPERCASE || function == FUNC_TRIM ||
                function == FUNC_TRIM_START || function == FUNC_TRIM_END || function == FUNC_LENGTH || function == FUNC_IS_EMPTY) {
-        ui->detailLayout->addWidget(new UnaryFunctionWidget(function, _input, _output, ui->detailFrame));
+        addTransformWidget(new UnaryFunctionWidget(function, _input, _output, _mapStep, ui->detailFrame));
     } else if (function == FUNC_CONCATENATE) {
-        ui->detailLayout->addWidget(new ConcatWidget(_input, _output, ui->detailFrame));
+        addTransformWidget(new ConcatWidget(_input, _output, _mapStep, ui->detailFrame));
     }
     else if (function == FUNC_REPLACE) {
-        ui->detailLayout->addWidget(new ReplaceWidget(_input, _output, ui->detailFrame));
+        addTransformWidget(new ReplaceWidget(_input, _output, _mapStep, ui->detailFrame));
     }
     else if (function == FUNC_SUBSTRING) {
-        ui->detailLayout->addWidget(new SubstringWidget(_input, _output, ui->detailFrame));
+        addTransformWidget(new SubstringWidget(_input, _output, _mapStep, ui->detailFrame));
     }
 }
 

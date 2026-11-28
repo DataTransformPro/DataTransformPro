@@ -78,10 +78,10 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
     initializeFields(input, output);
 }
 
-void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) {
+void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) const {
     for (size32 i = 0; i < input.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
-        FieldSpecPtr field = input.getField(i);
+        const FieldSpecPtr field = input.getField(i);
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
@@ -90,7 +90,7 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
 
     for (size32 i = 0; i < output.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
-        FieldSpecPtr field = output.getField(i);
+        const FieldSpecPtr field = output.getField(i);
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
@@ -306,7 +306,7 @@ void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
         const Id outFieldId = link->second->data(Qt::UserRole).toString().toStdString();
         const FieldSpecPtr inField = _input.getField(inFieldId);
         const FieldSpecPtr outField = _output.getField(outFieldId);
-        FunctionDialog fg(_input, _output, inField, outField, this);
+        FunctionDialog fg(_input, _output, inField, outField, _mapStep, this);
 
         if (fg.exec()) {
 

@@ -14,8 +14,8 @@
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("UnaryFunctionWidget", LOG_FILE());
 
-UnaryFunctionWidget::UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _input(input), _output(output), _ui(new Ui::UnaryFunctionWidget) {
+UnaryFunctionWidget::UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, parent), _input(input), _output(output), _ui(new Ui::UnaryFunctionWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &UnaryFunctionWidget::save);
@@ -45,7 +45,10 @@ void UnaryFunctionWidget::save() {
         logger->error("No function configured for string '{}'", functionName().toStdString());
         return;
     }
-    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, *cf);
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, *cf)) {
+        return;
+    }
+    emit transformSaved();
 }
 
 void UnaryFunctionWidget::cancel() {

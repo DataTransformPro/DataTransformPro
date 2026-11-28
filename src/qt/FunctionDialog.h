@@ -4,6 +4,7 @@
 
 #include "model/transform/FieldSpec.h"
 #include "model/transform/DataFrameSpec.h"
+#include "model/transform/MapStep.h"
 #include <QDialog>
 
 class QTreeWidgetItem;
@@ -18,6 +19,8 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
+class TransformWidget;
+
 class FunctionDialog : public QDialog {
     Q_OBJECT
     Ui::FunctionDialog* ui;
@@ -25,17 +28,19 @@ class FunctionDialog : public QDialog {
     DataFrameSpec _output;
     FieldSpecPtr _inField;
     FieldSpecPtr _outField;
+    MapStepPtr _mapStep;
 
    public:
     FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
-                   QWidget* parent = nullptr);
+                   const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~FunctionDialog() override;
 
    private:
-    void onFunctionTreeItemChanged(QTreeWidgetItem* current) const;
+    void onFunctionTreeItemChanged(QTreeWidgetItem* current);
 
-    void populateFormulaFunction() const;
-    void populateStringFunction(const QString& function) const;
+    void populateFormulaFunction();
+    void populateStringFunction(const QString& function);
+    void addTransformWidget(TransformWidget* widget);
 };
 }  // namespace dtp
 

@@ -152,8 +152,8 @@ void buttonSuperscriptText(QPushButton* button, const QString& text, const QStri
 // layout (expression_tab.svg, see AddFormulaWidget.ui): 3 columns - left | gap | right
 // row 0: title, row 1: input combo + output combo, rows 2-3: operators + constant,
 // row 4: preview, row 5: spare
-AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
+AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &AddFormulaWidget::save);
@@ -270,6 +270,7 @@ void AddFormulaWidget::buildExpression() {
             _expression.addToken(operandToken(operand));
         }
     }
+
 }
 
 void AddFormulaWidget::save() {
@@ -289,9 +290,20 @@ void AddFormulaWidget::save() {
         showWarningDialog("Formula Incomplete", "Add an input field or a constant after the last operator.", logger);
         return;
     }
+    if (_mapStep == nullptr) {
+        logger->error("AddFormulaWidget::save: no map step");
+        return;
+    }
     buildExpression();
+    const Id outputId = _ui->outputCombo->currentData().toString().toStdString();
+    if (!_mapStep->mapFormula(_expression, _output.getPosition(outputId))) {
+        showWarningDialog("Field Already Mapped", "The output field already has a mapping.", logger);
+        return;
+    }
+    emit transformSaved();
 }
 
 void AddFormulaWidget::cancel() {
+    cancelTransform();
 }
 }  // namespace dtp

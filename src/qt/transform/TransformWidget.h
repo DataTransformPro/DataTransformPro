@@ -4,26 +4,39 @@
 #include "model/transform/CellFunction.h"
 #include "model/transform/DataFrameSpec.h"
 
+#include <QWidget>
+
 class QComboBox;
 
 namespace dtp {
 
 /**
- * Interface for all transform widgets, which manage converting input fields into output fields
+ * Base class for all transform widgets, which manage converting input fields into output fields
  */
-class TransformWidget {
+class TransformWidget : public QWidget {
+    Q_OBJECT
+
    protected:
-    MapStepPtr _mapStep = nullptr;
+    // shared with the caller (MapStepDialog), which owns all mappings of the step
+    MapStepPtr _mapStep;
 
-    // single field mappings
-    void saveTransform(const QComboBox* inputCombo, const QComboBox* outputCombo, const DataFrameSpec& input, const DataFrameSpec& output, CellFunction cf);
+    // single field mappings. false if no field is selected (a warning is shown) or there is no map step
+    bool saveTransform(const QComboBox* inputCombo, const QComboBox* outputCombo, const DataFrameSpec& input, const DataFrameSpec& output, CellFunction cf);
 
+    // emits transformCancelled. the map step is shared, so it is not changed
     void cancelTransform();
 
-   public:
-    TransformWidget();
+   signals:
+    // emitted by a subclass after it saves its transform
+    void transformSaved();
 
-    virtual ~TransformWidget() = default;
+    // emitted by cancelTransform()
+    void transformCancelled();
+
+   public:
+    explicit TransformWidget(MapStepPtr mapStep, QWidget* parent = nullptr);
+
+    ~TransformWidget() override = default;
 
     MapStepPtr mapStep();
 

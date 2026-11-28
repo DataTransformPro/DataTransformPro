@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <optional>
 #include <stdexcept>
+#include <variant>
 
 namespace dtp {
 
@@ -16,6 +17,19 @@ std::optional<size32> findPosition(const DataFrameSpec& spec, const Id& id) {
         return std::nullopt;
     }
     return static_cast<size32>(std::distance(fields.begin(), it));
+}
+
+// true if expression, or an expression nested in it, has a FieldToken with id
+bool usesField(const FormulaExpression& expression, const Id& id) {
+    return std::ranges::any_of(expression.tokens(), [&id](const FormulaToken& token) {
+        if (const auto* field = std::get_if<FieldToken>(&token)) {
+            return field->id() == id;
+        }
+        if (const auto* nested = std::get_if<FormulaExpression>(&token)) {
+            return usesField(*nested, id);
+        }
+        return false;
+    });
 }
 
 }  // namespace
@@ -42,6 +56,7 @@ bool MapStep::map(const Id& input, const Id& output) {
 void MapStep::clear() {
     _mapping.clear();
     _concats.clear();
+    _formulas.clear();
 }
 
 /**
@@ -53,7 +68,7 @@ bool MapStep::map(size32 src, size32 dest) {
     if (!canMap(src, dest)) {
         return false;
     }
-    _mapping.push_back({.inputPos = src, .function = std::nullopt, .outputPos = dest});
+    _mapping.push_back({.inputPos = src, .outputPos = dest, .function = std::nullopt });
     return true;
 }
 
@@ -114,12 +129,29 @@ bool MapStep::canMap(size32 src, size32 dest) const {
         throw std::invalid_argument("Input index " + std::to_string(src) + " is out of bounds");
     }
 
+    return canMapOutput(dest);
+}
+
+bool MapStep::canMapOutput(size32 dest) const {
     if (dest >= _output.size()) {
         throw std::invalid_argument("Output index " + std::to_string(dest) + " is out of bounds");
     }
 
     return std::ranges::find(_mapping, dest, &SingleTransform::outputPos) == _mapping.end() &&
-           std::ranges::find(_concats, dest, &ConcatTransform::outputPos) == _concats.end();
+           std::ranges::find(_concats, dest, &ConcatTransform::outputPos) == _concats.end() &&
+           std::ranges::find(_formulas, dest, &FormulaTransform::outputPos) == _formulas.end();
+}
+
+bool MapStep::mapFormula(FormulaExpression expression, size32 dest) {
+    if (expression.tokens().empty() || !canMapOutput(dest)) {
+        return false;
+    }
+    _formulas.push_back({.expression = std::move(expression), .outputPos = dest});
+    return true;
+}
+
+const std::vector<FormulaTransform>& MapStep::formulaMapping() const {
+    return _formulas;
 }
 
 /**
@@ -138,6 +170,8 @@ void MapStep::removeInputField(const Id& id) {
         }
     }
     std::erase_if(_concats, [&position](const ConcatTransform& ct) { return std::ranges::find(ct.inputPos, *position) != ct.inputPos.end(); });
+    // formulas hold input field Ids, not positions, so only the formulas using the field change
+    std::erase_if(_formulas, [&id](const FormulaTransform& ft) { return usesField(ft.expression, id); });
     for (ConcatTransform& ct : _concats) {
         for (size32& pos : ct.inputPos) {
             if (pos > *position) {
@@ -166,6 +200,12 @@ void MapStep::removeOutputField(const Id& id) {
     for (ConcatTransform& ct : _concats) {
         if (ct.outputPos > *position) {
             ct.outputPos--;
+        }
+    }
+    std::erase_if(_formulas, [&position](const FormulaTransform& ft) { return ft.outputPos == *position; });
+    for (FormulaTransform& ft : _formulas) {
+        if (ft.outputPos > *position) {
+            ft.outputPos--;
         }
     }
 }
@@ -206,6 +246,11 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
     TransformResult result;
     result.stepId = id();
     result.stepName = name();
+
+    if (!_formulas.empty()) {
+        result.message = "Formula evaluation is not supported yet";
+        return result;
+    }
 
     outputRow.resize(_output.size());
     for (std::string& value : outputRow) {

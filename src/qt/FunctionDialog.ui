@@ -60,42 +60,7 @@
            </property>
            <item>
             <property name="text">
-             <string>add</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>decrement</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>divide</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
              <string>formula</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>increment</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>multiply</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>squareRoot</string>
-            </property>
-           </item>
-           <item>
-            <property name="text">
-             <string>subtract</string>
             </property>
            </item>
           </item>
@@ -235,63 +200,8 @@
      </item>
     </layout>
    </item>
-   <item>
-    <widget class="QFrame" name="buttonFrame">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="frameShape">
-      <enum>QFrame::Shape::StyledPanel</enum>
-     </property>
-     <property name="frameShadow">
-      <enum>QFrame::Shadow::Raised</enum>
-     </property>
-     <layout class="QHBoxLayout" name="buttonLayout">
-      <item>
-       <spacer name="buttonSpacer">
-        <property name="orientation">
-         <enum>Qt::Orientation::Horizontal</enum>
-        </property>
-        <property name="sizeHint" stdset="0">
-         <size>
-          <width>40</width>
-          <height>20</height>
-         </size>
-        </property>
-       </spacer>
-      </item>
-      <item>
-       <widget class="QPushButton" name="cancelButton">
-        <property name="text">
-         <string>Close</string>
-        </property>
-       </widget>
-      </item>
-     </layout>
-    </widget>
-   </item>
   </layout>
  </widget>
  <resources/>
- <connections>
-  <connection>
-   <sender>cancelButton</sender>
-   <signal>clicked()</signal>
-   <receiver>FunctionDialog</receiver>
-   <slot>accept()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>729</x>
-     <y>655</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>413</x>
-     <y>341</y>
-    </hint>
-   </hints>
-  </connection>
- </connections>
+ <connections/>
 </ui>

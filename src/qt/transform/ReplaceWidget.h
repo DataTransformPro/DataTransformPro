@@ -16,7 +16,7 @@ class ReplaceWidget;
 QT_END_NAMESPACE
 
 namespace dtp {
-class ReplaceWidget : public QWidget, public TransformWidget {
+class ReplaceWidget : public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
@@ -25,7 +25,7 @@ class ReplaceWidget : public QWidget, public TransformWidget {
     bool _useRegex = false;
 
    public:
-    explicit ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~ReplaceWidget() override;
 
    public slots:

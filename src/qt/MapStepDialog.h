@@ -68,7 +68,7 @@ class MapStepDialog : public QDialog {
     void finishDrag(const QPoint& globalPos);
     void resetDrag();
 
-    void initializeFields(const DataFrameSpec& input, const DataFrameSpec& output);
+    void initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) const;
 };
 }  // namespace dtp
 

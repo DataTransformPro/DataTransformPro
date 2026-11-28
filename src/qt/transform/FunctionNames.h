@@ -18,6 +18,7 @@ inline constexpr const char* FUNC_TRIM_START = "trimstart";
 inline constexpr const char* FUNC_UPPERCASE = "uppercase";
 
 inline constexpr const char* PARENT_STRING_FUNC = "string";
+inline constexpr const char* PARENT_NUMERIC_FUNC = "numeric";
 }  // namespace dtp
 
 #endif  // DTP_FUNCTIONNAMES_H

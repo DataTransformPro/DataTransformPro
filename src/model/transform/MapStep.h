@@ -1,6 +1,7 @@
 #ifndef DTP_MAPSTEP_H
 #define DTP_MAPSTEP_H
 #include "InOutStep.h"
+#include "model/arithmetic/FormulaExpression.h"
 
 #include <optional>
 #include <string>
@@ -23,12 +24,22 @@ struct ConcatTransform {
     size32 outputPos;
     std::string separator;
 };
+
+// formula over input fields (FieldToken Ids), written to outputPos. stored only: execute() does not evaluate it yet
+struct FormulaTransform {
+    FormulaExpression expression;
+    size32 outputPos;
+};
 /**
  * Maps values between input and outputs, with changing field order
  */
 class MapStep : public InOutStep {
     std::vector<SingleTransform> _mapping;  // input position -> output position with optional transform
     std::vector<ConcatTransform> _concats;  // several input positions -> one output position
+    std::vector<FormulaTransform> _formulas;  // formula over input fields -> one output position
+
+    // throws if dest is out of bounds; false if dest is already mapped
+    bool canMapOutput(size32 dest) const;
 
     // throws if src/dest are out of bounds; false if dest is already mapped (from src or another input)
     bool canMap(size32 src, size32 dest) const;
@@ -52,6 +63,12 @@ class MapStep : public InOutStep {
 
     // false if src is empty or dest is already mapped
     bool mapConcat(std::vector<size32> src, size32 dest, std::string separator = "");
+
+    // throws if dest is out of bounds; false if expression is empty or dest is already mapped
+    bool mapFormula(FormulaExpression expression, size32 dest);
+
+    // one entry per formula, in the order they were mapped
+    const std::vector<FormulaTransform>& formulaMapping() const;
 
     // one entry per concat, in the order they were mapped
     const std::vector<ConcatTransform>& concatMapping() const;

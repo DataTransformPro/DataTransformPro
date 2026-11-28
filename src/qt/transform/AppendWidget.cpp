@@ -15,8 +15,8 @@
 
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("AppendWidget", LOG_FILE());
-AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : _input(input), _output(output), _mode(mode), QWidget(parent), _ui(new Ui::AppendWidget) {
+AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
+    : _input(input), _output(output), _mode(mode), TransformWidget(mapStep, parent), _ui(new Ui::AppendWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &AppendWidget::save);
@@ -51,7 +51,10 @@ void AppendWidget::save() {
     // read the edit directly: editingFinished (setValue) does not fire if the edit never had focus
     std::string value = _ui->valueEdit->text().toStdString();
     const CellFunction cf = _mode == AppendMode::Append ? makeAppend(std::move(value)) : makePrepend(std::move(value));
-    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf);
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf)) {
+        return;
+    }
+    emit transformSaved();
 }
 
 void AppendWidget::cancel() {

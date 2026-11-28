@@ -19,13 +19,13 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
-class ConcatWidget : public QWidget, public TransformWidget {
+class ConcatWidget : public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
     Ui::ConcatWidget* _ui;
    public:
-    explicit ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~ConcatWidget() override;
 
    public slots:

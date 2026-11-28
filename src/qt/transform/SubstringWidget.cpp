@@ -16,8 +16,8 @@
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("SubstringWidget", LOG_FILE());
 
-SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _input(input), _output(output), _ui(new Ui::SubstringWidget) {
+SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, parent), _input(input), _output(output), _ui(new Ui::SubstringWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &SubstringWidget::save);
@@ -50,7 +50,10 @@ void SubstringWidget::save() {
     // spin boxes are 1-based inclusive (minimum 1); makeSubstring is 0-based with an exclusive end
     const auto start = static_cast<size32>(_ui->startIndex->value() - 1);
     const auto end = static_cast<size32>(_ui->finishIndex->value());
-    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end));
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end))) {
+        return;
+    }
+    emit transformSaved();
 }
 
 void SubstringWidget::cancel() {

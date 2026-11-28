@@ -44,8 +44,8 @@ QString expandBackReferences(const QString& replacement, const QRegularExpressio
 }
 }  // namespace
 
-ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent)
-    : QWidget(parent), _input(input), _output(output), _ui(new Ui::ReplaceWidget) {
+ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, parent), _input(input), _output(output), _ui(new Ui::ReplaceWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &ReplaceWidget::save);
@@ -116,7 +116,10 @@ void ReplaceWidget::save() {
         showWarningDialog("Regex Not Supported", "Regular expression replace is not supported yet.", logger);
         return;
     }
-    saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeReplace(_ui->matchText->text().toStdString(), _ui->replaceText->text().toStdString(), true, _replaceAll));
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeReplace(_ui->matchText->text().toStdString(), _ui->replaceText->text().toStdString(), true, _replaceAll))) {
+        return;
+    }
+    emit transformSaved();
 }
 
 void ReplaceWidget::cancel() {

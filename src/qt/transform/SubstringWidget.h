@@ -15,14 +15,14 @@ class SubstringWidget;
 QT_END_NAMESPACE
 
 namespace dtp {
-class SubstringWidget : public QWidget, public TransformWidget {
+class SubstringWidget : public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
     Ui::SubstringWidget* _ui;
 
    public:
-    explicit SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~SubstringWidget() override;
 
    public slots:

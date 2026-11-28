@@ -30,6 +30,10 @@ DataFrameSpec outputSpec() {
     return spec;
 }
 
+MapStepPtr mapStep() {
+    return std::make_shared<MapStep>("Map", inputSpec(), outputSpec());
+}
+
 // drives the widget through its .ui child widgets, as the user does
 class FormulaDriver {
     AddFormulaWidget& _widget;
@@ -96,7 +100,7 @@ const FormulaExpression& nestedAt(const FormulaExpression& expression, const siz
 
 TEST_CASE("AddFormulaWidget - field, operator and constant", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     driver.field(0);
@@ -113,7 +117,7 @@ TEST_CASE("AddFormulaWidget - field, operator and constant", "[AddFormulaWidget]
 
 TEST_CASE("AddFormulaWidget - two operands get a default plus", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     driver.field(0);
@@ -129,7 +133,7 @@ TEST_CASE("AddFormulaWidget - two operands get a default plus", "[AddFormulaWidg
 
 TEST_CASE("AddFormulaWidget - second operator replaces the first", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     driver.field(0);
@@ -151,7 +155,7 @@ TEST_CASE("AddFormulaWidget - each button maps to its operator", "[AddFormulaWid
                                                                    {"multiplyButton", Operator::multiply},
                                                                    {"powerButton", Operator::power}};
     for (const auto& [buttonName, op] : buttons) {
-        AddFormulaWidget widget(inputSpec(), outputSpec());
+        AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
         const FormulaDriver driver(widget);
 
         driver.field(0);
@@ -167,7 +171,7 @@ TEST_CASE("AddFormulaWidget - each button maps to its operator", "[AddFormulaWid
 
 TEST_CASE("AddFormulaWidget - changed operator combo is used", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     driver.field(0);
@@ -182,7 +186,7 @@ TEST_CASE("AddFormulaWidget - changed operator combo is used", "[AddFormulaWidge
 
 TEST_CASE("AddFormulaWidget - functions nest innermost first", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     // sqrt(log2(in.price))
@@ -204,7 +208,7 @@ TEST_CASE("AddFormulaWidget - functions nest innermost first", "[AddFormulaWidge
 
 TEST_CASE("AddFormulaWidget - function applies to the last operand", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     // in.price x log10(100)
@@ -225,25 +229,60 @@ TEST_CASE("AddFormulaWidget - function applies to the last operand", "[AddFormul
 
 TEST_CASE("AddFormulaWidget - save rebuilds and does not append", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    // a new widget and map step per save: a second save to the same output shows a modal "already mapped" warning
+    {
+        AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
+        const FormulaDriver driver(widget);
+        driver.field(0);
+        widget.save();
+        REQUIRE(widget.expression().tokens().size() == 1);
+    }
+    {
+        AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
+        const FormulaDriver driver(widget);
+        driver.field(0);
+        widget.save();
+        REQUIRE(widget.expression().tokens().size() == 1);
+    }
+    {
+        AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
+        const FormulaDriver driver(widget);
+        driver.field(0);
+        driver.click("plusButton");
+        driver.constant(1);
+        widget.save();
+        REQUIRE(widget.expression().tokens().size() == 3);
+    }
+}
+
+TEST_CASE("AddFormulaWidget - resave after clear rebuilds expression", "[AddFormulaWidget]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const MapStepPtr step = mapStep();
+    AddFormulaWidget widget(inputSpec(), outputSpec(), step);
     const FormulaDriver driver(widget);
 
     driver.field(0);
     widget.save();
     REQUIRE(widget.expression().tokens().size() == 1);
 
+    // clear frees the output, so the next save does not show the modal "already mapped" warning
+    step->clear();
     widget.save();
     REQUIRE(widget.expression().tokens().size() == 1);
+    REQUIRE(1 == step->formulaMapping().size());
 
+    step->clear();
     driver.click("plusButton");
     driver.constant(1);
     widget.save();
     REQUIRE(widget.expression().tokens().size() == 3);
+    REQUIRE(1 == step->formulaMapping().size());
+    REQUIRE(3 == step->formulaMapping()[0].expression.tokens().size());
 }
 
 TEST_CASE("AddFormulaWidget - operator first is ignored", "[AddFormulaWidget]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
-    AddFormulaWidget widget(inputSpec(), outputSpec());
+    AddFormulaWidget widget(inputSpec(), outputSpec(), mapStep());
     const FormulaDriver driver(widget);
 
     driver.click("plusButton");
@@ -254,4 +293,23 @@ TEST_CASE("AddFormulaWidget - operator first is ignored", "[AddFormulaWidget]") 
     const FormulaExpression& expression = widget.expression();
     REQUIRE(expression.tokens().size() == 1);
     REQUIRE(fieldAt(expression, 0) == "in-qty");
+}
+
+TEST_CASE("AddFormulaWidget - save adds formula to map step", "[AddFormulaWidget]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const MapStepPtr step = mapStep();
+    AddFormulaWidget widget(inputSpec(), outputSpec(), step);
+    const FormulaDriver driver(widget);
+    bool saved = false;
+    QObject::connect(&widget, &TransformWidget::transformSaved, [&saved] { saved = true; });
+
+    driver.field(0);
+    driver.click("minusButton");
+    driver.constant(2.5);
+    widget.save();
+
+    REQUIRE(saved);
+    REQUIRE(1 == step->formulaMapping().size());
+    REQUIRE(0 == step->formulaMapping()[0].outputPos);
+    REQUIRE(3 == step->formulaMapping()[0].expression.tokens().size());
 }

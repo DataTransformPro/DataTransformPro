@@ -23,7 +23,7 @@ enum class AppendMode {
     Append
 };
 
-class AppendWidget : public QWidget, public TransformWidget {
+class AppendWidget : public TransformWidget {
     Q_OBJECT
     Ui::AppendWidget* _ui;
     DataFrameSpec _input;
@@ -32,7 +32,7 @@ class AppendWidget : public QWidget, public TransformWidget {
     AppendMode _mode;
 
    public:
-    explicit AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~AppendWidget() override;
 
     public slots:

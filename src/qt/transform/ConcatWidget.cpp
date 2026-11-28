@@ -27,7 +27,7 @@ constexpr auto FIELD_ID = "fieldId";
 constexpr int SAMPLE_MIN_WIDTH = 250;
 }  // namespace
 
-ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) :  _input(input), _output(output), QWidget(parent), _ui(new Ui::ConcatWidget) {
+ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent) :  _input(input), _output(output), TransformWidget(mapStep, parent), _ui(new Ui::ConcatWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &ConcatWidget::save);
@@ -133,7 +133,6 @@ void ConcatWidget::save() {
         showWarningDialog("Field Not Selected", "Select an output field.", logger);
         return;
     }
-    // find positions before replacing _mapStep, so a failed save keeps the previous step
     std::vector<size32> in32;
     for (const int row : selectedRows()) {
         in32.push_back(_input.getPosition(_ui->inputList->item(row)->data(Qt::UserRole).toString().toStdString()));
@@ -145,9 +144,11 @@ void ConcatWidget::save() {
     const Id outputId = _ui->outputCombo->currentData().toString().toStdString();
     const size32 out32 = _output.getPosition(outputId);
     if (_mapStep == nullptr) {
-        _mapStep = std::make_shared<MapStep>("name", _input, _output);
+        logger->error("ConcatWidget::save: no map step");
+        return;
     }
     _mapStep->mapConcat(std::move(in32), out32, _ui->separatorEdit->text().toStdString());
+    emit transformSaved();
 }
 
 void ConcatWidget::cancel() {

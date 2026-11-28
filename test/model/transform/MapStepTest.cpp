@@ -4,6 +4,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "model/arithmetic/FormulaExpression.h"
 #include "model/transform/CellFunction.h"
 #include "model/transform/MapStep.h"
 
@@ -23,6 +24,20 @@ Id inputId(const MapStep& step, size32 col) {
 // id the ctor gave the small.csv output column at col
 Id outputId(const MapStep& step, size32 col) {
     return step.outputFields().fields()[col]->id();
+}
+
+// formula "field + 1", or "(field + 1)" when nested
+FormulaExpression plusOne(const Id& field, bool nested = false) {
+    FormulaExpression expression;
+    expression.addToken(FieldToken(field));
+    expression.addToken(OperatorToken(Operator::plus));
+    expression.addToken(NumberToken(1));
+    if (!nested) {
+        return expression;
+    }
+    FormulaExpression outer;
+    outer.addToken(std::move(expression));
+    return outer;
 }
 
 }  // namespace
@@ -456,4 +471,81 @@ TEST_CASE("MapStep - execute puts concat separator between values", "[MapStep]")
     REQUIRE(step.execute(input, output).success);
     REQUIRE(std::vector<std::string>{"a, , c", "c", ""} == output);
     REQUIRE(", " == step.concatMapping()[0].separator);
+}
+
+TEST_CASE("MapStep - mapFormula stores formula for output", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE(step.mapFormula(plusOne(inputId(step, 0)), 2));
+
+    REQUIRE(1 == step.formulaMapping().size());
+    REQUIRE(2 == step.formulaMapping()[0].outputPos);
+    REQUIRE(3 == step.formulaMapping()[0].expression.tokens().size());
+}
+
+TEST_CASE("MapStep - mapFormula empty or mapped output is no-op", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(0, 0);
+    step.mapConcat({1, 2}, 1);
+
+    REQUIRE_FALSE(step.mapFormula(FormulaExpression(), 2));
+    REQUIRE_FALSE(step.mapFormula(plusOne(inputId(step, 0)), 0));
+    REQUIRE_FALSE(step.mapFormula(plusOne(inputId(step, 0)), 1));
+    REQUIRE(step.mapFormula(plusOne(inputId(step, 0)), 2));
+    REQUIRE_FALSE(step.mapFormula(plusOne(inputId(step, 1)), 2));
+    REQUIRE_FALSE(step.map(1, 2));
+    REQUIRE_FALSE(step.mapConcat({0, 1}, 2));
+    REQUIRE(1 == step.formulaMapping().size());
+}
+
+TEST_CASE("MapStep - mapFormula output out of bounds throws", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE_THROWS_AS(step.mapFormula(plusOne(inputId(step, 0)), 3), std::invalid_argument);
+    REQUIRE(step.formulaMapping().empty());
+}
+
+TEST_CASE("MapStep - remove input field removes formula using it", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapFormula(plusOne(inputId(step, 0)), 0);
+    step.mapFormula(plusOne(inputId(step, 1), true), 1);
+    step.mapFormula(plusOne(inputId(step, 2)), 2);
+
+    step.removeInputField(inputId(step, 1));
+
+    REQUIRE(2 == step.formulaMapping().size());
+    REQUIRE(0 == step.formulaMapping()[0].outputPos);
+    REQUIRE(2 == step.formulaMapping()[1].outputPos);
+}
+
+TEST_CASE("MapStep - remove output field shifts formula outputs", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapFormula(plusOne(inputId(step, 0)), 1);
+    step.mapFormula(plusOne(inputId(step, 0)), 2);
+
+    step.removeOutputField(outputId(step, 1));
+
+    REQUIRE(1 == step.formulaMapping().size());
+    REQUIRE(1 == step.formulaMapping()[0].outputPos);
+}
+
+TEST_CASE("MapStep - clear removes formulas", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapFormula(plusOne(inputId(step, 0)), 0);
+
+    step.clear();
+
+    REQUIRE(step.formulaMapping().empty());
+}
+
+TEST_CASE("MapStep - execute with formula fails as unsupported", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapFormula(plusOne(inputId(step, 0)), 0);
+    std::vector<std::string_view> input{"1", "2", "3"};
+    std::vector<std::string> output;
+
+    const TransformResult result = step.execute(input, output);
+
+    REQUIRE_FALSE(result.success);
+    REQUIRE_FALSE(result.message.empty());
 }

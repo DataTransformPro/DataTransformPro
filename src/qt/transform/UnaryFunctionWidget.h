@@ -17,14 +17,14 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
-class UnaryFunctionWidget : public QWidget, public TransformWidget {
+class UnaryFunctionWidget : public TransformWidget {
     Q_OBJECT
     DataFrameSpec _input;
     DataFrameSpec _output;
     Ui::UnaryFunctionWidget* _ui;
 
    public:
-    explicit UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    explicit UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~UnaryFunctionWidget() override;
 
     QString functionName();

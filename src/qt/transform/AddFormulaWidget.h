@@ -25,7 +25,7 @@ namespace dtp {
  * expression editor for the "add" function: pick an output field, then build
  * "out.field = token token ..." from input fields, constants, operators and functions.
  */
-class AddFormulaWidget : public QWidget, public TransformWidget {
+class AddFormulaWidget : public TransformWidget {
     Q_OBJECT
     std::unique_ptr<Ui::AddFormulaWidget> _ui;
     DataFrameSpec _input;
@@ -33,7 +33,7 @@ class AddFormulaWidget : public QWidget, public TransformWidget {
     FormulaExpression _expression;
 
    public:
-    AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~AddFormulaWidget() override;
 
     AddFormulaWidget(const AddFormulaWidget&) = delete;
