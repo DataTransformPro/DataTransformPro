@@ -1,6 +1,7 @@
 #include "MapStep.h"
 
 #include <algorithm>
+#include <iostream>
 #include <optional>
 #include <stdexcept>
 #include <variant>
@@ -32,7 +33,90 @@ bool usesField(const FormulaExpression& expression, const Id& id) {
     });
 }
 
+const char* operatorSymbol(Operator op) {
+    switch (op) {
+        case Operator::nil: return "nil";
+        case Operator::plus: return "+";
+        case Operator::minus: return "-";
+        case Operator::multiply: return "*";
+        case Operator::divide: return "/";
+        case Operator::modulus: return "%";
+        case Operator::power: return "^";
+        case Operator::sqrt: return "sqrt";
+        case Operator::log2: return "log2";
+        case Operator::log10: return "log10";
+        case Operator::equals: return "=";
+    }
+    return "?";
+}
+
+// field name for a position in spec, or "?" if out of bounds
+std::string fieldName(const DataFrameSpec& spec, size32 pos) {
+    return pos < spec.size() ? spec.getField(pos)->name() : std::string("?");
+}
+
+// tokens separated by spaces, nested expressions in brackets, fields by name if found in input
+void printExpression(std::ostream& out, const FormulaExpression& expression, const DataFrameSpec& input) {
+    out << "(";
+    bool first = true;
+    for (const FormulaToken& token : expression.tokens()) {
+        if (!first) {
+            out << " ";
+        }
+        first = false;
+        if (const auto* number = std::get_if<NumberToken>(&token)) {
+            out << number->value();
+        } else if (const auto* field = std::get_if<FieldToken>(&token)) {
+            const std::optional<size32> pos = findPosition(input, field->id());
+            out << "[" << (pos ? fieldName(input, *pos) : "?" + field->id()) << "]";
+        } else if (const auto* op = std::get_if<OperatorToken>(&token)) {
+            out << operatorSymbol(op->op());
+        } else if (const auto* nested = std::get_if<FormulaExpression>(&token)) {
+            printExpression(out, *nested, input);
+        }
+    }
+    out << ")";
+}
+
+void printFields(std::ostream& out, const char* title, const DataFrameSpec& spec) {
+    out << "  " << title << " '" << spec.name() << "' (" << spec.size() << " fields)\n";
+    for (size32 i = 0; i < spec.size(); ++i) {
+        const FieldSpecPtr& field = spec.getField(i);
+        out << "    " << i << ": " << field->name() << " [" << columnTypeToString(field->type()) << "] id=" << field->id() << "\n";
+    }
+}
+
 }  // namespace
+
+void MapStep::debugPrint() const {
+    std::ostream& out = std::cout;
+    out << "MapStep '" << name() << "' id=" << id() << "\n";
+    printFields(out, "input", _input);
+    printFields(out, "output", _output);
+
+    out << "  single mappings (" << _mapping.size() << ")\n";
+    for (const SingleTransform& tf : _mapping) {
+        out << "    " << tf.inputPos << " " << fieldName(_input, tf.inputPos) << " -> " << tf.outputPos << " "
+            << fieldName(_output, tf.outputPos) << (tf.function ? " [function]" : "") << "\n";
+    }
+
+    out << "  concats (" << _concats.size() << ")\n";
+    for (const ConcatTransform& ct : _concats) {
+        out << "    {";
+        for (size_t i = 0; i < ct.inputPos.size(); ++i) {
+            out << (i > 0 ? ", " : "") << ct.inputPos[i] << " " << fieldName(_input, ct.inputPos[i]);
+        }
+        out << "} sep='" << ct.separator << "' -> " << ct.outputPos << " " << fieldName(_output, ct.outputPos) << "\n";
+    }
+
+    out << "  formulas (" << _formulas.size() << ")\n";
+    for (const FormulaTransform& ft : _formulas) {
+        out << "    ";
+        printExpression(out, ft.expression, _input);
+        out << " -> " << ft.outputPos << " " << fieldName(_output, ft.outputPos) << "\n";
+    }
+    out.flush();
+}
 
 MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, input, output) {
 }
@@ -41,6 +125,16 @@ MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const Data
 
 void MapStep::removeMapping(size32 input, size32 output) {
     std::erase_if(_mapping, [input, output](const SingleTransform& tf) { return tf.inputPos == input && tf.outputPos == output; });
+}
+
+bool MapStep::isOutputMapped(size32 output) const {
+    return !canMapOutput(output);
+}
+
+void MapStep::removeOutputMappings(size32 output) {
+    std::erase_if(_mapping, [output](const SingleTransform& tf) { return tf.outputPos == output; });
+    std::erase_if(_concats, [output](const ConcatTransform& ct) { return ct.outputPos == output; });
+    std::erase_if(_formulas, [output](const FormulaTransform& ft) { return ft.outputPos == output; });
 }
 
 /**

@@ -549,3 +549,42 @@ TEST_CASE("MapStep - execute with formula fails as unsupported", "[MapStep]") {
     REQUIRE_FALSE(result.success);
     REQUIRE_FALSE(result.message.empty());
 }
+
+TEST_CASE("MapStep - removeOutputMappings frees only that output", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(0, 0);
+    step.mapConcat({1, 2}, 1);
+    step.mapFormula(plusOne(inputId(step, 0)), 2);
+
+    step.removeOutputMappings(1);
+    REQUIRE(1 == step.mapping().size());
+    REQUIRE(step.concatMapping().empty());
+    REQUIRE(1 == step.formulaMapping().size());
+
+    step.removeOutputMappings(0);
+    step.removeOutputMappings(2);
+    REQUIRE(step.mapping().empty());
+    REQUIRE(step.formulaMapping().empty());
+
+    // the outputs are free again, and an unmapped output is a no-op
+    step.removeOutputMappings(0);
+    REQUIRE(step.map(2, 0));
+    REQUIRE(step.mapConcat({0, 1}, 1));
+    REQUIRE(step.mapFormula(plusOne(inputId(step, 1)), 2));
+}
+
+TEST_CASE("MapStep - isOutputMapped for each mapping kind", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    REQUIRE_FALSE(step.isOutputMapped(0));
+
+    step.map(0, 0);
+    step.mapConcat({1, 2}, 1);
+    step.mapFormula(plusOne(inputId(step, 0)), 2);
+    REQUIRE(step.isOutputMapped(0));
+    REQUIRE(step.isOutputMapped(1));
+    REQUIRE(step.isOutputMapped(2));
+
+    step.removeOutputMappings(1);
+    REQUIRE_FALSE(step.isOutputMapped(1));
+    REQUIRE_THROWS_AS(step.isOutputMapped(3), std::invalid_argument);
+}

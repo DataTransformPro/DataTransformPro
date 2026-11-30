@@ -32,7 +32,8 @@ class AppendWidget : public TransformWidget {
     AppendMode _mode;
 
    public:
-    explicit AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    explicit AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~AppendWidget() override;
 
     public slots:

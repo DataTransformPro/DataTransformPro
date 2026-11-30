@@ -33,7 +33,8 @@ class AddFormulaWidget : public TransformWidget {
     FormulaExpression _expression;
 
    public:
-    AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~AddFormulaWidget() override;
 
     AddFormulaWidget(const AddFormulaWidget&) = delete;

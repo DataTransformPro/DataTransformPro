@@ -27,7 +27,8 @@ constexpr auto FIELD_ID = "fieldId";
 constexpr int SAMPLE_MIN_WIDTH = 250;
 }  // namespace
 
-ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent) :  _input(input), _output(output), TransformWidget(mapStep, parent), _ui(new Ui::ConcatWidget) {
+ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent) :  _input(input), _output(output), TransformWidget(mapStep, inField, outField, parent), _ui(new Ui::ConcatWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &ConcatWidget::save);
@@ -46,6 +47,17 @@ ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& outp
     });
     connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &ConcatWidget::updatePreview);
     connect(_ui->separatorEdit, &QLineEdit::textChanged, this, &ConcatWidget::updatePreview);
+
+    // selecting emits itemSelectionChanged/currentIndexChanged, which update the preview and sample rows
+    if (inField != nullptr) {
+        for (int row = 0; row < _ui->inputList->count(); ++row) {
+            QListWidgetItem* item = _ui->inputList->item(row);
+            if (item->data(Qt::UserRole).toString().toStdString() == inField->id()) {
+                item->setSelected(true);
+            }
+        }
+    }
+    combo::selectField(_ui->outputCombo, outField);
     updatePreview();
 }
 
@@ -147,7 +159,14 @@ void ConcatWidget::save() {
         logger->error("ConcatWidget::save: no map step");
         return;
     }
-    _mapStep->mapConcat(std::move(in32), out32, _ui->separatorEdit->text().toStdString());
+    if (!replaceMappings(out32)) {
+        return;
+    }
+    // replaceMappings freed out32, so this only fails on a bug
+    if (!_mapStep->mapConcat(std::move(in32), out32, _ui->separatorEdit->text().toStdString())) {
+        logger->error("ConcatWidget::save: output {} is still mapped", out32);
+        return;
+    }
     emit transformSaved();
 }
 

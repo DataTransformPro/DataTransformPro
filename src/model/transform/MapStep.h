@@ -79,6 +79,12 @@ class MapStep : public InOutStep {
     // no-op if input is not mapped to output
     void removeMapping(size32 input, size32 output);
 
+    // removes the single, concat and formula mappings to output. no-op if output is not mapped
+    void removeOutputMappings(size32 output);
+
+    // true if a single, concat or formula mapping writes to output. throws if output is out of bounds
+    bool isOutputMapped(size32 output) const;
+
     // field removal also removes its mappings
     void removeInputField(const Id& id) override;
 
@@ -92,6 +98,9 @@ class MapStep : public InOutStep {
     std::vector<size32> mappingsFor(size32 input) const;
 
     TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
+
+    // prints name, input/output fields and all single, concat and formula mappings to std::cout
+    void debugPrint() const;
 
     MapStep(const MapStep&) = delete;
 

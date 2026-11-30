@@ -15,13 +15,16 @@
 
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("AppendWidget", LOG_FILE());
-AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
-    : _input(input), _output(output), _mode(mode), TransformWidget(mapStep, parent), _ui(new Ui::AppendWidget) {
+AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent)
+    : _input(input), _output(output), _mode(mode), TransformWidget(mapStep, inField, outField, parent), _ui(new Ui::AppendWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &AppendWidget::save);
     connect(_ui->cancelButton, &QPushButton::clicked, this, &AppendWidget::cancel);
     populateFieldWidgets();
+    combo::selectField(_ui->inputCombo, inField);
+    combo::selectField(_ui->outputCombo, outField);
     switch (mode) {
         case AppendMode::Append:
             _ui->title->setText(tr("Append String to a Field"));

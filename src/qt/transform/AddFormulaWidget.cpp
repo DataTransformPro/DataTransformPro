@@ -152,8 +152,9 @@ void buttonSuperscriptText(QPushButton* button, const QString& text, const QStri
 // layout (expression_tab.svg, see AddFormulaWidget.ui): 3 columns - left | gap | right
 // row 0: title, row 1: input combo + output combo, rows 2-3: operators + constant,
 // row 4: preview, row 5: spare
-AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
-    : TransformWidget(mapStep, parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
+AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, inField, outField, parent), _ui(std::make_unique<Ui::AddFormulaWidget>()), _input(input), _output(output) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &AddFormulaWidget::save);
@@ -170,6 +171,11 @@ AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSp
     connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &AddFormulaWidget::onOutputFieldChanged);
     connect(_ui->inputCombo, &QComboBox::activated, this, &AddFormulaWidget::onInputFieldActivated);
     connect(_ui->addButton, &QPushButton::clicked, this, &AddFormulaWidget::onAddConstant);
+
+    // currentIndexChanged shows out.field. the input combo resets after each selection, so inField becomes the first operand
+    combo::selectField(_ui->outputCombo, outField);
+    combo::selectField(_ui->inputCombo, inField);
+    onInputFieldActivated(_ui->inputCombo->currentIndex());
 
     buttonSuperscriptText(_ui->powerButton, "x", "n");
     buttonSubscriptText(_ui->log10Button, "log", "10");
@@ -296,8 +302,13 @@ void AddFormulaWidget::save() {
     }
     buildExpression();
     const Id outputId = _ui->outputCombo->currentData().toString().toStdString();
-    if (!_mapStep->mapFormula(_expression, _output.getPosition(outputId))) {
-        showWarningDialog("Field Already Mapped", "The output field already has a mapping.", logger);
+    const size32 out32 = _output.getPosition(outputId);
+    if (!replaceMappings(out32)) {
+        return;
+    }
+    // replaceMappings freed out32, and the expression is not empty, so this only fails on a bug
+    if (!_mapStep->mapFormula(_expression, out32)) {
+        logger->error("AddFormulaWidget::save: output {} is still mapped", out32);
         return;
     }
     emit transformSaved();

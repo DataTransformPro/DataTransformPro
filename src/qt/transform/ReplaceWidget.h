@@ -25,7 +25,8 @@ class ReplaceWidget : public TransformWidget {
     bool _useRegex = false;
 
    public:
-    explicit ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    explicit ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~ReplaceWidget() override;
 
    public slots:

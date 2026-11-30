@@ -5,11 +5,13 @@
 #include <QString>
 #include <QVariant>
 #include <functional>
+#include <memory>
 #include <utility>
 
 namespace dtp {
 
 class DataFrameSpec;
+class FieldSpec;
 
 namespace combo {
 
@@ -33,6 +35,9 @@ void resizeToFitContents(QComboBox* combo);
 void populateFieldCombo(QComboBox* combo, const DataFrameSpec& spec);
 
 void selectItem(QComboBox* combo, const QString& item);
+
+// select the item whose data is field's Id (see populateFieldCombo). no-op if field is null or not in combo
+void selectField(QComboBox* combo, const std::shared_ptr<FieldSpec>& field);
 }  // namespace combo
 
 }  // namespace dtp

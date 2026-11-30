@@ -215,14 +215,24 @@ void MapStepDialog::finishDrag(const QPoint& globalPos) {
     }
 
     const FieldLink link = fromInput ? FieldLink{sourceItem, targetItem} : FieldLink{targetItem, sourceItem};
-    if (createMapping(link.first, link.second)) {
-        _links.push_back(link);
-    } else {
-        // linking already linked fields again removes the link; no-op if the output is linked to another input
+    // list rows are in field order (initializeFields), the same as map step positions
+    const auto src = static_cast<size32>(_ui->inputFields->row(link.first));
+    const auto dest = static_cast<size32>(_ui->outputFields->row(link.second));
+    const std::vector<size32> outputs = _mapStep->mappingsFor(src);
+    if (std::ranges::find(outputs, dest) != outputs.end()) {
+        // linking already linked fields again removes the link
         removeMapping(link.first, link.second);
-        std::erase(_links, link);
+    } else {
+        // the user changed their mind: the new link replaces the mappings to the output, if they agree
+        if (_mapStep->isOutputMapped(dest)) {
+            if (!dialog::askReplaceMapping(this, link.second->text())) {
+                return;
+            }
+            _mapStep->removeOutputMappings(dest);
+        }
+        createMapping(link.first, link.second);
     }
-    _overlay->update();
+    rebuildLinks();
 }
 
 void MapStepDialog::resetDrag() {
@@ -309,9 +319,29 @@ void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
         FunctionDialog fg(_input, _output, inField, outField, _mapStep, this);
 
         if (fg.exec()) {
-
+            //_mapstep contains any updates
+            _mapStep->debugPrint();
+            // a transform can replace links (e.g. a concat replaces the links to its output field)
+            rebuildLinks();
         }
     }
+}
+
+/**
+ * one link per single mapping of the map step. Concats and formulas have no link.
+ * list rows are in field order (initializeFields), the same as map step positions
+ */
+void MapStepDialog::rebuildLinks() {
+    _links.clear();
+    for (const SingleTransform& tf : _mapStep->mapping()) {
+        QListWidgetItem* inputItem = _ui->inputFields->item(static_cast<int>(tf.inputPos));
+        QListWidgetItem* outputItem = _ui->outputFields->item(static_cast<int>(tf.outputPos));
+        if (inputItem == nullptr || outputItem == nullptr) {
+            continue;
+        }
+        _links.emplace_back(inputItem, outputItem);
+    }
+    _overlay->update();
 }
 
 void MapStepDialog::paintLinks(QPainter& painter) const {

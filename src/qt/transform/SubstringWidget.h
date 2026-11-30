@@ -22,7 +22,8 @@ class SubstringWidget : public TransformWidget {
     Ui::SubstringWidget* _ui;
 
    public:
-    explicit SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    explicit SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~SubstringWidget() override;
 
    public slots:

@@ -63,27 +63,27 @@ void FunctionDialog::addTransformWidget(TransformWidget* widget) {
  */
 void FunctionDialog::populateFormulaFunction() {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
-    addTransformWidget(new AddFormulaWidget(_input, _output, _mapStep, ui->detailFrame));
+    addTransformWidget(new AddFormulaWidget(_input, _output, _inField, _outField, _mapStep, ui->detailFrame));
 }
 
 void FunctionDialog::populateStringFunction(const QString& function) {
     qDeleteAll(ui->detailFrame->findChildren<QWidget*>(Qt::FindDirectChildrenOnly));
 
     if (function == FUNC_APPEND) {
-        addTransformWidget(new AppendWidget(AppendMode::Append, _input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new AppendWidget(AppendMode::Append, _input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     } else if (function == FUNC_PREPEND) {
-        addTransformWidget(new AppendWidget(AppendMode::Prepend, _input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new AppendWidget(AppendMode::Prepend, _input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     } else if (function == FUNC_CAPITALIZE || function == FUNC_LOWERCASE || function == FUNC_UPPERCASE || function == FUNC_TRIM ||
                function == FUNC_TRIM_START || function == FUNC_TRIM_END || function == FUNC_LENGTH || function == FUNC_IS_EMPTY) {
-        addTransformWidget(new UnaryFunctionWidget(function, _input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new UnaryFunctionWidget(function, _input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     } else if (function == FUNC_CONCATENATE) {
-        addTransformWidget(new ConcatWidget(_input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new ConcatWidget(_input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     }
     else if (function == FUNC_REPLACE) {
-        addTransformWidget(new ReplaceWidget(_input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new ReplaceWidget(_input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     }
     else if (function == FUNC_SUBSTRING) {
-        addTransformWidget(new SubstringWidget(_input, _output, _mapStep, ui->detailFrame));
+        addTransformWidget(new SubstringWidget(_input, _output, _inField, _outField, _mapStep, ui->detailFrame));
     }
 }
 

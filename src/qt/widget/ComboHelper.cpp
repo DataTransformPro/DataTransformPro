@@ -60,6 +60,16 @@ void selectItem(QComboBox* combo, const QString& item) {
         combo->setCurrentIndex(index);
     }
 }
+
+void selectField(QComboBox* combo, const FieldSpecPtr& field) {
+    if (field == nullptr) {
+        return;
+    }
+    const int index = combo->findData(QString::fromStdString(field->id()));
+    if (index != -1) {
+        combo->setCurrentIndex(index);
+    }
+}
 }  // namespace combo
 
 }  // namespace dtp

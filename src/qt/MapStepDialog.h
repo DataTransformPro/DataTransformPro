@@ -63,6 +63,8 @@ class MapStepDialog : public QDialog {
     std::optional<QLine> linkLine(const FieldLink& link) const;
     std::optional<FieldLink> linkAt(const QPoint& pos) const;
     void deleteLink(const FieldLink& link);
+    // replace _links with one link per single mapping in _mapStep, then repaint
+    void rebuildLinks();
     QListWidget* listForViewport(const QObject* viewport) const;
     QPoint anchorPoint(const QListWidget* list, const QListWidgetItem* item) const;
     void finishDrag(const QPoint& globalPos);

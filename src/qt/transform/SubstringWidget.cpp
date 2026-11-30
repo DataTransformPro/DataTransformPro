@@ -16,8 +16,9 @@
 namespace dtp {
 static auto logger = spdlog::basic_logger_mt("SubstringWidget", LOG_FILE());
 
-SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent)
-    : TransformWidget(mapStep, parent), _input(input), _output(output), _ui(new Ui::SubstringWidget) {
+SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent)
+    : TransformWidget(mapStep, inField, outField, parent), _input(input), _output(output), _ui(new Ui::SubstringWidget) {
     _ui->setupUi(this);
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     connect(_ui->saveButton, &QPushButton::clicked, this, &SubstringWidget::save);
@@ -25,6 +26,8 @@ SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec
     connect(_ui->testButton, &QPushButton::clicked, this, &SubstringWidget::runTest);
     combo::populateFieldCombo(_ui->inputCombo, _input);
     combo::populateFieldCombo(_ui->outputCombo, _output);
+    combo::selectField(_ui->inputCombo, inField);
+    combo::selectField(_ui->outputCombo, outField);
 }
 
 SubstringWidget::~SubstringWidget() {

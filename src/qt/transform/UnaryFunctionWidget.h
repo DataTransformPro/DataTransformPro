@@ -24,7 +24,8 @@ class UnaryFunctionWidget : public TransformWidget {
     Ui::UnaryFunctionWidget* _ui;
 
    public:
-    explicit UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    explicit UnaryFunctionWidget(const QString& function, const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~UnaryFunctionWidget() override;
 
     QString functionName();

@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <QLayout>
+#include <QMessageBox>
 
 namespace dtp {
 
@@ -29,6 +30,12 @@ void applyButtonFrameLayout(const QWidget* dialog, const QFrame* buttonFrame, st
         }
     }
 }
+bool askReplaceMapping(QWidget* parent, const QString& outputField) {
+    const QMessageBox::StandardButton answer = QMessageBox::question(
+        parent, QObject::tr("Replace Mapping"), QObject::tr("Output field '%1' already has a mapping.\nReplace it?").arg(outputField));
+    return answer == QMessageBox::Yes;
+}
+
 }  // namespace dialog
 
 }  // namespace dtp

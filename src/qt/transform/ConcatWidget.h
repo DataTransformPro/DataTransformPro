@@ -25,7 +25,8 @@ class ConcatWidget : public TransformWidget {
     DataFrameSpec _output;
     Ui::ConcatWidget* _ui;
    public:
-    explicit ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const MapStepPtr& mapStep, QWidget* parent = nullptr);
+    explicit ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
+                      const MapStepPtr& mapStep, QWidget* parent = nullptr);
     ~ConcatWidget() override;
 
    public slots:
