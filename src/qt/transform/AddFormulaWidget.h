@@ -58,6 +58,8 @@ class AddFormulaWidget : public TransformWidget {
     void appendOperand(QLabel* operand);
     void appendOperator(const QString& op);
     void buildExpression();
+    // token widgets for expression: the reverse of buildExpression
+    void restoreExpression(const FormulaExpression& expression);
 };
 }  // namespace dtp
 

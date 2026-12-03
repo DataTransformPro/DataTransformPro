@@ -21,11 +21,30 @@ static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
 namespace dtp {
 
 FunctionDialog::FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
-                               const MapStepPtr& mapStep, QWidget* parent)
+                               const MapStepPtr& mapStep, const QString& function, QWidget* parent)
     : QDialog(parent), ui(new Ui::FunctionDialog), _input(input), _output(output), _inField(inField), _outField(outField), _mapStep(mapStep) {
     ui->setupUi(this);
     ui->functionTree->expandToDepth(0);
     connect(ui->functionTree, &QTreeWidget::currentItemChanged, this, &FunctionDialog::onFunctionTreeItemChanged);
+    selectFunction(function);
+}
+
+/**
+ * select the function's leaf item, which shows its transform widget (onFunctionTreeItemChanged).
+ * no-op if function is empty or no leaf has that name
+ */
+void FunctionDialog::selectFunction(const QString& function) {
+    if (function.isEmpty()) {
+        return;
+    }
+    // MatchFixedString without MatchCaseSensitive ignores case: box names are lowercase, tree items are not always
+    for (QTreeWidgetItem* item : ui->functionTree->findItems(function, Qt::MatchFixedString | Qt::MatchRecursive)) {
+        if (item->childCount() == 0) {
+            ui->functionTree->setCurrentItem(item);
+            return;
+        }
+    }
+    logger->warn("selectFunction: no function named '{}'", function.toStdString());
 }
 
 FunctionDialog::~FunctionDialog() {

@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+class QLabel;
 class QListWidget;
 class QListWidgetItem;
 class QPainter;
@@ -30,6 +31,13 @@ using FieldLink = std::pair<QListWidgetItem*, QListWidgetItem*>;
 
 namespace dtp {
 
+// a function between input fields and one output field. drawn as a box in functionFrame, with lines joining it
+struct FunctionBox {
+    std::vector<QListWidgetItem*> inputs;
+    QListWidgetItem* output = nullptr;
+    std::unique_ptr<QLabel> label;  // child of functionFrame
+};
+
 class MapStepDialog : public QDialog {
     Q_OBJECT
     MapStepPtr _mapStep;
@@ -37,7 +45,8 @@ class MapStepDialog : public QDialog {
     DataFrameSpec _output;
     Ui::MapStepDialog* _ui;
     std::unique_ptr<QWidget> _overlay;  // transparent widget on top of the dialog that draws the links
-    std::vector<FieldLink> _links;
+    std::vector<FieldLink> _links;  // one per single mapping, with or without a function
+    std::vector<FunctionBox> _functionBoxes;  // one per function, concat and formula
 
     // drag state
     QListWidget* _dragList = nullptr;
@@ -47,12 +56,14 @@ class MapStepDialog : public QDialog {
     bool _dragging = false;
 
    public:
-    explicit MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent = nullptr);
+    // mapStep: mappings to show and change. if null, the dialog starts with an empty map step
+    explicit MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep = nullptr, QWidget* parent = nullptr);
     ~MapStepDialog() override;
 
    protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
     void contextMenuEvent(QContextMenuEvent* event) override;
 
    private:
@@ -60,7 +71,17 @@ class MapStepDialog : public QDialog {
     void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
     void fitListWidths() const;
     void paintLinks(QPainter& painter) const;
-    std::optional<QLine> linkLine(const FieldLink& link) const;
+    // lines (dialog coordinates) of a link: through its function box if it has one. empty if scrolled out of view
+    std::vector<QLine> linkLines(const FieldLink& link) const;
+    // lines (dialog coordinates) from the box's visible inputs to the box, and from the box to its output
+    std::vector<QLine> boxLines(const FunctionBox& box) const;
+    const FunctionBox* boxFor(const QListWidgetItem* output) const;
+    QListWidgetItem* inputItem(const Id& fieldId) const;
+    // input may be null (a box with no visible input). rebuilds the links if the user saves a transform
+    void openFunctionDialog(const QListWidgetItem* input, const QListWidgetItem* output);
+    void addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name);
+    // move each function box next to its output field, then repaint the links
+    void updateLinks();
     std::optional<FieldLink> linkAt(const QPoint& pos) const;
     void deleteLink(const FieldLink& link);
     // replace _links with one link per single mapping in _mapStep, then repaint

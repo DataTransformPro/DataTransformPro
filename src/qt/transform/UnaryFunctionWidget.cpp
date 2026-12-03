@@ -48,7 +48,7 @@ void UnaryFunctionWidget::save() {
         logger->error("No function configured for string '{}'", functionName().toStdString());
         return;
     }
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, *cf)) {
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, *cf, functionName().toStdString())) {
         return;
     }
     emit transformSaved();

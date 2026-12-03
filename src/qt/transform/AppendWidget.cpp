@@ -2,6 +2,7 @@
 // You may need to build the project (run Qt uic code generator) to get "ui_AppendWidget.h" resolved
 
 #include "AppendWidget.h"
+#include "FunctionNames.h"
 #include "ui_AppendWidget.h"
 #include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
@@ -35,6 +36,13 @@ AppendWidget::AppendWidget(AppendMode mode, const DataFrameSpec& input, const Da
             _ui->stringLabel->setText(tr("Prepend String"));
             break;
     }
+    // show the value of the mapping the widget was opened from
+    if (const SingleTransform* tf = openedTransform()) {
+        if (const auto* args = std::get_if<AppendArgs>(&tf->functionArgs)) {
+            _ui->valueEdit->setText(QString::fromStdString(args->value));
+            _value = _ui->valueEdit->text();
+        }
+    }
 }
 
 AppendWidget::~AppendWidget() {
@@ -53,8 +61,9 @@ void AppendWidget::setValue() {
 void AppendWidget::save() {
     // read the edit directly: editingFinished (setValue) does not fire if the edit never had focus
     std::string value = _ui->valueEdit->text().toStdString();
-    const CellFunction cf = _mode == AppendMode::Append ? makeAppend(std::move(value)) : makePrepend(std::move(value));
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf)) {
+    const CellFunction cf = _mode == AppendMode::Append ? makeAppend(value) : makePrepend(value);
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, _mode == AppendMode::Append ? FUNC_APPEND : FUNC_PREPEND,
+                       AppendArgs{.value = std::move(value)})) {
         return;
     }
     emit transformSaved();

@@ -313,3 +313,41 @@ TEST_CASE("AddFormulaWidget - save adds formula to map step", "[AddFormulaWidget
     REQUIRE(0 == step->formulaMapping()[0].outputPos);
     REQUIRE(3 == step->formulaMapping()[0].expression.tokens().size());
 }
+
+TEST_CASE("AddFormulaWidget - reopened formula saves unchanged", "[AddFormulaWidget]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const MapStepPtr step = mapStep();
+    {
+        // sqrt(log2(in.price)) x 2.5 - in.qty
+        AddFormulaWidget widget(inputSpec(), outputSpec(), nullptr, nullptr, step);
+        const FormulaDriver driver(widget);
+        driver.field(0);
+        driver.click("log2Button");
+        driver.click("sqrtButton");
+        driver.click("multiplyButton");
+        driver.constant(2.5);
+        driver.click("minusButton");
+        driver.field(1);
+        widget.save();
+    }
+    REQUIRE(1 == step->formulaMapping().size());
+
+    // opened from the formula's output field: the formula is the opened mapping, so save asks no question
+    const DataFrameSpec output = outputSpec();
+    const FieldSpecPtr outField = output.getField("out-total");
+    AddFormulaWidget widget(inputSpec(), output, nullptr, outField, step);
+    widget.save();
+
+    REQUIRE(1 == step->formulaMapping().size());
+    const FormulaExpression& expression = step->formulaMapping()[0].expression;
+    REQUIRE(expression.tokens().size() == 5);
+    const FormulaExpression& outer = nestedAt(expression, 0);
+    REQUIRE(opAt(outer, 0) == Operator::sqrt);
+    const FormulaExpression& inner = nestedAt(outer, 1);
+    REQUIRE(opAt(inner, 0) == Operator::log2);
+    REQUIRE(fieldAt(inner, 1) == "in-price");
+    REQUIRE(opAt(expression, 1) == Operator::multiply);
+    REQUIRE(numberAt(expression, 2) == 2.5);
+    REQUIRE(opAt(expression, 3) == Operator::minus);
+    REQUIRE(fieldAt(expression, 4) == "in-qty");
+}

@@ -2,6 +2,7 @@
 // You may need to build the project (run Qt uic code generator) to get "ui_SubstringWidget.h" resolved
 
 #include "SubstringWidget.h"
+#include "FunctionNames.h"
 #include "ui_SubstringWidget.h"
 #include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
@@ -28,6 +29,13 @@ SubstringWidget::SubstringWidget(const DataFrameSpec& input, const DataFrameSpec
     combo::populateFieldCombo(_ui->outputCombo, _output);
     combo::selectField(_ui->inputCombo, inField);
     combo::selectField(_ui->outputCombo, outField);
+    // show the range of the mapping the widget was opened from. spin boxes are 1-based inclusive
+    if (const SingleTransform* tf = openedTransform()) {
+        if (const auto* args = std::get_if<SubstringArgs>(&tf->functionArgs)) {
+            _ui->startIndex->setValue(static_cast<int>(args->start) + 1);
+            _ui->finishIndex->setValue(static_cast<int>(args->end));
+        }
+    }
 }
 
 SubstringWidget::~SubstringWidget() {
@@ -53,7 +61,8 @@ void SubstringWidget::save() {
     // spin boxes are 1-based inclusive (minimum 1); makeSubstring is 0-based with an exclusive end
     const auto start = static_cast<size32>(_ui->startIndex->value() - 1);
     const auto end = static_cast<size32>(_ui->finishIndex->value());
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end))) {
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end), FUNC_SUBSTRING,
+                       SubstringArgs{.start = start, .end = end})) {
         return;
     }
     emit transformSaved();

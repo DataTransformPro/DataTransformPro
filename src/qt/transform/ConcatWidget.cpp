@@ -48,8 +48,20 @@ ConcatWidget::ConcatWidget(const DataFrameSpec& input, const DataFrameSpec& outp
     connect(_ui->outputCombo, &QComboBox::currentIndexChanged, this, &ConcatWidget::updatePreview);
     connect(_ui->separatorEdit, &QLineEdit::textChanged, this, &ConcatWidget::updatePreview);
 
-    // selecting emits itemSelectionChanged/currentIndexChanged, which update the preview and sample rows
-    if (inField != nullptr) {
+    // selecting emits itemSelectionChanged/currentIndexChanged, which update the preview and sample rows.
+    // an existing concat to the output field shows its input fields and separator, else the opened input field is selected
+    if (const ConcatTransform* concat = openedConcat()) {
+        for (const size32 pos : concat->inputPos) {
+            const QString id = QString::fromStdString(_mapStep->inputField(pos)->id());
+            for (int row = 0; row < _ui->inputList->count(); ++row) {
+                QListWidgetItem* item = _ui->inputList->item(row);
+                if (item->data(Qt::UserRole).toString() == id) {
+                    item->setSelected(true);
+                }
+            }
+        }
+        _ui->separatorEdit->setText(QString::fromStdString(concat->separator));
+    } else if (inField != nullptr) {
         for (int row = 0; row < _ui->inputList->count(); ++row) {
             QListWidgetItem* item = _ui->inputList->item(row);
             if (item->data(Qt::UserRole).toString().toStdString() == inField->id()) {

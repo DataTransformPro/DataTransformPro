@@ -6,12 +6,15 @@
 
 #include <QApplication>
 #include <QContextMenuEvent>
+#include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScrollBar>
+#include <QTimer>
 #include <algorithm>
 #include <functional>
+#include "transform/FunctionNames.h"
 #include "ui_MapStepDialog.h"
 #include "widget/DialogHelper.h"
 
@@ -24,6 +27,25 @@ namespace {
 constexpr int linkWidth = 4;
 // a right click this many pixels or less from the centre of a link selects it
 constexpr double linkHitDistance = linkWidth / 2.0 + 1.0;
+// space between a function box and the sides of functionFrame
+constexpr int boxMargin = 8;
+// space between a function box's text and its left and right sides
+constexpr int boxPadding = 12;
+constexpr const char* formulaName = "formula";
+constexpr const char* defaultFunctionName = "function";
+
+// field Ids used by expression and its nested expressions, each Id once
+void collectFieldIds(const FormulaExpression& expression, std::vector<Id>& ids) {
+    for (const FormulaToken& token : expression.tokens()) {
+        if (const auto* field = std::get_if<FieldToken>(&token)) {
+            if (std::ranges::find(ids, field->id()) == ids.end()) {
+                ids.push_back(field->id());
+            }
+        } else if (const auto* nested = std::get_if<FormulaExpression>(&token)) {
+            collectFieldIds(*nested, ids);
+        }
+    }
+}
 
 double distanceToSegment(const QPointF& point, const QLineF& line) {
     const QPointF direction = line.p2() - line.p1();
@@ -58,9 +80,12 @@ class LinkOverlay : public QWidget {
 };
 }  // namespace
 
-MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, QWidget* parent) : QDialog(parent), _input(input), _output(output), _ui(new Ui::MapStepDialog) {
+MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep, QWidget* parent)
+    : QDialog(parent), _mapStep(std::move(mapStep)), _input(input), _output(output), _ui(new Ui::MapStepDialog) {
     _ui->setupUi(this);
-    _mapStep = std::make_shared<MapStep>("Map", input, output);
+    if (_mapStep == nullptr) {
+        _mapStep = std::make_shared<MapStep>("Map", input, output);
+    }
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
 
     // fields are linked by drawing a line, never by moving items between the 2 lists.
@@ -68,14 +93,18 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
         list->setDragDropMode(QAbstractItemView::NoDragDrop);
         list->setDragEnabled(false);
         list->setAcceptDrops(false);
+        list->setStyleSheet("QListWidget::item { min-height: 1.4em; }");
         list->viewport()->installEventFilter(this);
-        connect(list->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { _overlay->update(); });
+        connect(list->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateLinks(); });
     }
+    // function boxes are placed inside functionFrame, so they move when it is resized
+    _ui->functionFrame->installEventFilter(this);
 
     _overlay = std::make_unique<LinkOverlay>(this, [this](QPainter& painter) { paintLinks(painter); });
     _overlay->setGeometry(rect());
     _overlay->raise();
     initializeFields(input, output);
+    rebuildLinks();
 }
 
 void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) const {
@@ -100,14 +129,16 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
 }
 
 /**
- * Make each field list only as wide as its longest field, plus 20 pixels.
- * Call this after the fields are added.
+ * Make each field list only as wide as its longest field, plus 20 pixels,
+ * kept between 150 and 400 pixels. Call this after the fields are added.
  */
 void MapStepDialog::fitListWidths() const {
     constexpr int extraWidth = 20;
+    constexpr int minListWidth = 150;
+    constexpr int maxListWidth = 400;
     for (QListWidget* list : {_ui->inputFields, _ui->outputFields}) {
         const int width = list->sizeHintForColumn(0) + 2 * list->frameWidth() + extraWidth;
-        list->setFixedWidth(width);
+        list->setFixedWidth(std::clamp(width, minListWidth, maxListWidth));
     }
     _overlay->update();
 }
@@ -125,6 +156,19 @@ void MapStepDialog::resizeEvent(QResizeEvent* event) {
     }
     _overlay->setGeometry(rect());
     _overlay->raise();
+    updateLinks();
+}
+
+/**
+ * Mappings given to the constructor are drawn here: before the dialog is shown, the fields have no position,
+ * so updateLinks() hides every function box.
+ */
+void MapStepDialog::showEvent(QShowEvent* event) {
+    QDialog::showEvent(event);
+    // the lists place their items later (delayed layout). place them now, so the boxes can line up with them
+    _ui->inputFields->doItemsLayout();
+    _ui->outputFields->doItemsLayout();
+    updateLinks();
 }
 
 QListWidget* MapStepDialog::listForViewport(const QObject* viewport) const {
@@ -149,12 +193,32 @@ QPoint MapStepDialog::anchorPoint(const QListWidget* list, const QListWidgetItem
 }
 
 bool MapStepDialog::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == _ui->functionFrame) {
+        if (event->type() == QEvent::Resize) {
+            updateLinks();
+        }
+        return QDialog::eventFilter(watched, event);
+    }
+    if (event->type() == QEvent::MouseButtonDblClick) {
+        const auto it = std::ranges::find_if(_functionBoxes, [watched](const FunctionBox& box) { return box.label.get() == watched; });
+        if (it != _functionBoxes.end()) {
+            const QListWidgetItem* input = it->inputs.empty() ? nullptr : it->inputs.front();
+            const QListWidgetItem* output = it->output;
+            // rebuildLinks() deletes the labels, so open the dialog after the label has handled this event
+            QTimer::singleShot(0, this, [this, input, output] { openFunctionDialog(input, output); });
+            return true;
+        }
+    }
     QListWidget* list = listForViewport(watched);
     if (list == nullptr) {
         return QDialog::eventFilter(watched, event);
     }
 
     switch (event->type()) {
+        case QEvent::Resize:
+            // field positions change with the list size, so the function boxes move too
+            updateLinks();
+            break;
         case QEvent::MouseButtonPress: {
             const auto* mouseEvent = static_cast<QMouseEvent*>(event);
             if (mouseEvent->button() != Qt::LeftButton) {
@@ -246,20 +310,113 @@ void MapStepDialog::resetDrag() {
 }
 
 /**
- * Line (in dialog coordinates) drawn for a link.
+ * Lines (in dialog coordinates) drawn for a link. A link with a function goes through its function box.
  *
  * @return empty if one of the link's fields is scrolled out of view
  */
-std::optional<QLine> MapStepDialog::linkLine(const FieldLink& link) const {
+std::vector<QLine> MapStepDialog::linkLines(const FieldLink& link) const {
+    if (const FunctionBox* box = boxFor(link.second)) {
+        return boxLines(*box);
+    }
     const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
     const QRect outputArea(_ui->outputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->outputFields->viewport()->size());
 
     const QPoint from = anchorPoint(_ui->inputFields, link.first);
     const QPoint to = anchorPoint(_ui->outputFields, link.second);
     if (!inputArea.contains(from) || !outputArea.contains(to)) {
-        return std::nullopt;
+        return {};
     }
-    return QLine(from, to);
+    return {QLine(from, to)};
+}
+
+/**
+ * Lines (in dialog coordinates) for a function box: one from each visible input field to the box's left side,
+ * and one from the box's right side to the output field.
+ *
+ * @return empty if the box is hidden (its output field is scrolled out of view)
+ */
+std::vector<QLine> MapStepDialog::boxLines(const FunctionBox& box) const {
+    if (box.label->isHidden()) {
+        return {};
+    }
+    const QRect boxRect(box.label->mapTo(this, QPoint(0, 0)), box.label->size());
+    const QPoint boxLeft(boxRect.left(), boxRect.center().y());
+    const QPoint boxRight(boxRect.right(), boxRect.center().y());
+    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
+
+    std::vector<QLine> lines;
+    for (const QListWidgetItem* input : box.inputs) {
+        const QPoint from = anchorPoint(_ui->inputFields, input);
+        if (inputArea.contains(from)) {
+            lines.emplace_back(from, boxLeft);
+        }
+    }
+    lines.emplace_back(boxRight, anchorPoint(_ui->outputFields, box.output));
+    return lines;
+}
+
+/**
+ * @return null if no function writes to output
+ */
+const FunctionBox* MapStepDialog::boxFor(const QListWidgetItem* output) const {
+    const auto it = std::ranges::find(_functionBoxes, output, &FunctionBox::output);
+    return it == _functionBoxes.end() ? nullptr : &*it;
+}
+
+/**
+ * @return null if no input field has fieldId
+ */
+QListWidgetItem* MapStepDialog::inputItem(const Id& fieldId) const {
+    // field Ids are stored in Qt::UserRole by initializeFields()
+    const QString id = QString::fromStdString(fieldId);
+    for (int row = 0; row < _ui->inputFields->count(); row++) {
+        QListWidgetItem* item = _ui->inputFields->item(row);
+        if (item->data(Qt::UserRole).toString() == id) {
+            return item;
+        }
+    }
+    return nullptr;
+}
+
+void MapStepDialog::addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name) {
+    auto label = std::make_unique<QLabel>(name, _ui->functionFrame);
+    label->setAlignment(Qt::AlignCenter);
+    // the selector stops the box from taking the background of functionFrame's style sheet
+    label->setStyleSheet("QLabel { background-color: palette(base); color: palette(text); min-height: 1.2em; border: 1px solid palette(text); }");
+    label->setToolTip(name + tr(" (double click to change)"));
+    label->installEventFilter(this);  // double click opens FunctionDialog
+    label->setMaximumWidth(200);
+    label->setMinimumWidth(80);
+    label->hide();  // updateLinks() shows it when its output field is in view
+    _functionBoxes.push_back({.inputs = std::move(inputs), .output = output, .label = std::move(label)});
+}
+
+/**
+ * Each function box is as high as an output row, and is level with its output field.
+ * It is as wide as its function name (never wider than functionFrame), and centred in functionFrame.
+ * A box whose output field is scrolled out of view is hidden.
+ */
+void MapStepDialog::updateLinks() {
+    if (!_overlay) {
+        return;
+    }
+    const QRect outputArea(_ui->outputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->outputFields->viewport()->size());
+    const int frameWidth = _ui->functionFrame->width();
+    const int maxWidth = frameWidth - 2 * boxMargin;
+    for (const FunctionBox& box : _functionBoxes) {
+        const QPoint to = anchorPoint(_ui->outputFields, box.output);
+        if (maxWidth <= 0 || !outputArea.contains(to)) {
+            box.label->hide();
+            continue;
+        }
+        // as wide as the function name, centred in functionFrame
+        const int width = std::min(box.label->sizeHint().width() + 2 * boxPadding, maxWidth);
+        const int height = _ui->outputFields->visualItemRect(box.output).height() - 2;
+        const QPoint centre = _ui->functionFrame->mapFrom(this, to);
+        box.label->setGeometry((frameWidth - width) / 2, centre.y() - height / 2, width, height);
+        box.label->show();
+    }
+    _overlay->update();
 }
 
 /**
@@ -271,14 +428,12 @@ std::optional<FieldLink> MapStepDialog::linkAt(const QPoint& pos) const {
     std::optional<FieldLink> nearest;
     double nearestDistance = linkHitDistance;
     for (const FieldLink& link : _links) {
-        const std::optional<QLine> line = linkLine(link);
-        if (!line) {
-            continue;
-        }
-        const double distance = distanceToSegment(QPointF(pos), QLineF(*line));
-        if (distance <= nearestDistance) {
-            nearest = link;
-            nearestDistance = distance;
+        for (const QLine& line : linkLines(link)) {
+            const double distance = distanceToSegment(QPointF(pos), QLineF(line));
+            if (distance <= nearestDistance) {
+                nearest = link;
+                nearestDistance = distance;
+            }
         }
     }
     return nearest;
@@ -286,8 +441,8 @@ std::optional<FieldLink> MapStepDialog::linkAt(const QPoint& pos) const {
 
 void MapStepDialog::deleteLink(const FieldLink& link) {
     removeMapping(link.first, link.second);
-    std::erase(_links, link);
-    _overlay->update();
+    // the link's function box (if any) goes too
+    rebuildLinks();
 }
 
 /**
@@ -311,28 +466,40 @@ void MapStepDialog::contextMenuEvent(QContextMenuEvent* event) {
     if (chosen == deleteAction) {
         deleteLink(*link);
     } else if (chosen == addTransformAction) {
-        // field Ids are stored in Qt::UserRole by initializeFields()
-        const Id inFieldId = link->first->data(Qt::UserRole).toString().toStdString();
-        const Id outFieldId = link->second->data(Qt::UserRole).toString().toStdString();
-        const FieldSpecPtr inField = _input.getField(inFieldId);
-        const FieldSpecPtr outField = _output.getField(outFieldId);
-        FunctionDialog fg(_input, _output, inField, outField, _mapStep, this);
-
-        if (fg.exec()) {
-            //_mapstep contains any updates
-            _mapStep->debugPrint();
-            // a transform can replace links (e.g. a concat replaces the links to its output field)
-            rebuildLinks();
-        }
+        openFunctionDialog(link->first, link->second);
     }
 }
 
 /**
- * one link per single mapping of the map step. Concats and formulas have no link.
+ * Opened from the "Add transform" menu of a link, or by a double click on a function box.
+ * The transform widgets replace the mappings to the output field, so the links are rebuilt after a save.
+ */
+void MapStepDialog::openFunctionDialog(const QListWidgetItem* input, const QListWidgetItem* output) {
+    // field Ids are stored in Qt::UserRole by initializeFields()
+    FieldSpecPtr inField;
+    if (input != nullptr) {
+        inField = _input.getField(input->data(Qt::UserRole).toString().toStdString());
+    }
+    const FieldSpecPtr outField = _output.getField(output->data(Qt::UserRole).toString().toStdString());
+    // a function box shows the output's current function, so FunctionDialog starts with it selected
+    const FunctionBox* box = boxFor(output);
+    const QString function = (box != nullptr) ? box->label->text() : QString();
+    FunctionDialog fg(_input, _output, inField, outField, _mapStep, function, this);
+
+    if (fg.exec()) {
+        // a transform can replace links (e.g. a concat replaces the links to its output field)
+        rebuildLinks();
+    }
+}
+
+/**
+ * One link per single mapping of the map step. A single mapping with a function, a concat and a formula
+ * each get a function box. Concats and formulas have no link, so a right click does not select them.
  * list rows are in field order (initializeFields), the same as map step positions
  */
 void MapStepDialog::rebuildLinks() {
     _links.clear();
+    _functionBoxes.clear();
     for (const SingleTransform& tf : _mapStep->mapping()) {
         QListWidgetItem* inputItem = _ui->inputFields->item(static_cast<int>(tf.inputPos));
         QListWidgetItem* outputItem = _ui->outputFields->item(static_cast<int>(tf.outputPos));
@@ -340,16 +507,57 @@ void MapStepDialog::rebuildLinks() {
             continue;
         }
         _links.emplace_back(inputItem, outputItem);
+        if (tf.function) {
+            const std::string& name = tf.functionName.empty() ? defaultFunctionName : tf.functionName;
+            addFunctionBox({inputItem}, outputItem, QString::fromStdString(name));
+        }
     }
-    _overlay->update();
+
+    for (const ConcatTransform& concat : _mapStep->concatMapping()) {
+        QListWidgetItem* outputItem = _ui->outputFields->item(static_cast<int>(concat.outputPos));
+        if (outputItem == nullptr) {
+            continue;
+        }
+        std::vector<QListWidgetItem*> inputs;
+        for (const size32 pos : concat.inputPos) {
+            if (QListWidgetItem* item = _ui->inputFields->item(static_cast<int>(pos))) {
+                inputs.push_back(item);
+            }
+        }
+        addFunctionBox(std::move(inputs), outputItem, FUNC_CONCATENATE);
+    }
+
+    for (const FormulaTransform& formula : _mapStep->formulaMapping()) {
+        QListWidgetItem* outputItem = _ui->outputFields->item(static_cast<int>(formula.outputPos));
+        if (outputItem == nullptr) {
+            continue;
+        }
+        std::vector<Id> fieldIds;
+        collectFieldIds(formula.expression, fieldIds);
+        std::vector<QListWidgetItem*> inputs;
+        for (const Id& fieldId : fieldIds) {
+            if (QListWidgetItem* item = inputItem(fieldId)) {
+                inputs.push_back(item);
+            }
+        }
+        addFunctionBox(std::move(inputs), outputItem, formulaName);
+    }
+    updateLinks();
 }
 
 void MapStepDialog::paintLinks(QPainter& painter) const {
     painter.setPen(QPen(palette().color(QPalette::Highlight), linkWidth));
     for (const FieldLink& link : _links) {
-        // skip links whose fields are scrolled out of view
-        if (const std::optional<QLine> line = linkLine(link)) {
-            painter.drawLine(*line);
+        // links with a function are drawn with their box below. lines of fields scrolled out of view are skipped
+        if (boxFor(link.second) == nullptr) {
+            for (const QLine& line : linkLines(link)) {
+                painter.drawLine(line);
+            }
+        }
+    }
+    for (const FunctionBox& box : _functionBoxes) {
+        for (const QLine& line : boxLines(box)) {
+            painter.drawLine(line);
         }
     }
 

@@ -31,12 +31,14 @@ class FunctionDialog : public QDialog {
     MapStepPtr _mapStep;
 
    public:
+    // function: name of the function to select at start (any case), e.g. "lowercase". empty or unknown selects nothing
     FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
-                   const MapStepPtr& mapStep, QWidget* parent = nullptr);
+                   const MapStepPtr& mapStep, const QString& function = {}, QWidget* parent = nullptr);
     ~FunctionDialog() override;
 
    private:
     void onFunctionTreeItemChanged(QTreeWidgetItem* current);
+    void selectFunction(const QString& function);
 
     void populateFormulaFunction();
     void populateStringFunction(const QString& function);

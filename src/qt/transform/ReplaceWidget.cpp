@@ -2,6 +2,7 @@
 // You may need to build the project (run Qt uic code generator) to get "ui_ReplaceWidget.h" resolved
 
 #include "ReplaceWidget.h"
+#include "FunctionNames.h"
 #include "ui_ReplaceWidget.h"
 #include "qt/widget/ComboHelper.h"
 #include "qt/widget/DialogHelper.h"
@@ -64,6 +65,15 @@ ReplaceWidget::ReplaceWidget(const DataFrameSpec& input, const DataFrameSpec& ou
     combo::populateFieldCombo(_ui->outputCombo, _output);
     combo::selectField(_ui->inputCombo, inField);
     combo::selectField(_ui->outputCombo, outField);
+    // show the arguments of the mapping the widget was opened from. the check box signal updates _replaceAll
+    if (const SingleTransform* tf = openedTransform()) {
+        if (const auto* args = std::get_if<ReplaceArgs>(&tf->functionArgs)) {
+            _ui->matchText->setText(QString::fromStdString(args->match));
+            _ui->replaceText->setText(QString::fromStdString(args->replacement));
+            _ui->allMatchesCheck->setChecked(args->replaceAll);
+            _replaceAll = args->replaceAll;
+        }
+    }
 }
 
 ReplaceWidget::~ReplaceWidget() {
@@ -119,7 +129,10 @@ void ReplaceWidget::save() {
         showWarningDialog("Regex Not Supported", "Regular expression replace is not supported yet.", logger);
         return;
     }
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeReplace(_ui->matchText->text().toStdString(), _ui->replaceText->text().toStdString(), true, _replaceAll))) {
+    ReplaceArgs args{.match = _ui->matchText->text().toStdString(), .replacement = _ui->replaceText->text().toStdString(), .caseSensitive = true,
+                     .replaceAll = _replaceAll};
+    const CellFunction cf = makeReplace(args.match, args.replacement, args.caseSensitive, args.replaceAll);
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, FUNC_REPLACE, std::move(args))) {
         return;
     }
     emit transformSaved();

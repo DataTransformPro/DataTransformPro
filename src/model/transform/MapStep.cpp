@@ -175,11 +175,12 @@ bool MapStep::map(size32 src, size32 dest) {
  * @param func applied to the input value before it is written to dest
  * @param dest position of an output field, mapped from at most one input
  */
-bool MapStep::mapTransform(size32 src, CellFunction func, size32 dest) {
+bool MapStep::mapTransform(size32 src, CellFunction func, size32 dest, std::string functionName, FunctionArgs args) {
     if (!canMap(src, dest)) {
         return false;
     }
-    _mapping.push_back({.inputPos = src, .outputPos = dest, .function = std::move(func)});
+    _mapping.push_back({.inputPos = src, .outputPos = dest, .function = std::move(func), .functionName = std::move(functionName),
+                        .functionArgs = std::move(args)});
     return true;
 }
 

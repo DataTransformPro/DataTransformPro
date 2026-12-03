@@ -5,17 +5,40 @@
 
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace dtp {
 
 
 
+// constant arguments of a single mapping's function, stored so a transform widget can show them again
+struct AppendArgs {  // append and prepend
+    std::string value;
+};
+
+struct SubstringArgs {  // as makeSubstring: 0-based start, exclusive end
+    size32 start = 0;
+    size32 end = 0;
+};
+
+struct ReplaceArgs {  // as makeReplace
+    std::string match;
+    std::string replacement;
+    bool caseSensitive = true;
+    bool replaceAll = true;
+};
+
+// std::monostate: the function has no arguments (e.g. lowercase), or there is no function
+using FunctionArgs = std::variant<std::monostate, AppendArgs, SubstringArgs, ReplaceArgs>;
+
 // field positions (not Ids) for speed as we will be processing possibly millions of rows
 struct SingleTransform {
     size32 inputPos;
     size32 outputPos;
     std::optional<CellFunction> function;
+    std::string functionName;  // shown in MapStepDialog. empty if there is no function
+    FunctionArgs functionArgs;  // display only: function already has them bound
 };
 
 // input values joined in inputPos order, with separator between each 2 values, written to outputPos
@@ -58,8 +81,9 @@ class MapStep : public InOutStep {
     // false if dest is already mapped (from src or another input)
     bool map(size32 src, size32 dest);
 
-    // false if dest is already mapped (from src or another input)
-    bool mapTransform(size32 src, CellFunction func, size32 dest);
+    // false if dest is already mapped (from src or another input). functionName and args are for display only:
+    // args must be the arguments bound into func
+    bool mapTransform(size32 src, CellFunction func, size32 dest, std::string functionName = "", FunctionArgs args = {});
 
     // false if src is empty or dest is already mapped
     bool mapConcat(std::vector<size32> src, size32 dest, std::string separator = "");

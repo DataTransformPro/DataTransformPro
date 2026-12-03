@@ -5,6 +5,7 @@
 #include "model/transform/DataFrameSpec.h"
 
 #include <QWidget>
+#include <string>
 
 class QComboBox;
 
@@ -25,16 +26,27 @@ class TransformWidget : public QWidget {
 
     // single field mappings, see replaceMappings. false if no field is selected (a warning is shown),
     // the user keeps the existing mapping, or there is no map step
-    bool saveTransform(const QComboBox* inputCombo, const QComboBox* outputCombo, const DataFrameSpec& input, const DataFrameSpec& output, CellFunction cf);
+    bool saveTransform(const QComboBox* inputCombo, const QComboBox* outputCombo, const DataFrameSpec& input, const DataFrameSpec& output, CellFunction cf,
+                       std::string functionName, FunctionArgs args = {});
 
-    // removes all mappings to dest, so a new mapping can be added. any mapping to dest other than the link the
-    // widget was opened from is replaced only if the user agrees. the opened link is always removed, even if
-    // dest is another field. false if the user keeps the existing mapping; then nothing is removed.
+    // removes all mappings to dest, so a new mapping can be added. any mapping to dest other than the opened
+    // mapping is replaced only if the user agrees. the opened mapping (the link the widget was opened from, or
+    // the concat or formula to the opened output field) is always removed, even if dest is another field.
+    // false if the user keeps the existing mapping; then nothing is removed.
     // the map step must not be null
     bool replaceMappings(size32 dest);
 
     // true if tf is the link the widget was opened from
     bool isOpenedLink(const SingleTransform& tf) const;
+
+    // single mapping the widget was opened from, so the widget can show its arguments. null if there is none
+    const SingleTransform* openedTransform() const;
+
+    // concat that writes to the output field the widget was opened from. null if there is none
+    const ConcatTransform* openedConcat() const;
+
+    // formula that writes to the output field the widget was opened from. null if there is none
+    const FormulaTransform* openedFormula() const;
 
     // emits transformCancelled. the map step is shared, so it is not changed
     void cancelTransform();

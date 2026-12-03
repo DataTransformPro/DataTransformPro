@@ -124,6 +124,42 @@ void applyFunction(const QHBoxLayout* tokens, const QString& function) {
     operand->setProperty("functions", operand->property("functions").toStringList() << function);
 }
 
+// reverse of binaryOperatorTokenFromUI. nil and unknown operators show as "+"
+QString binaryOperatorToUI(const Operator op) {
+    switch (op) {
+        case Operator::minus: return "-";
+        case Operator::divide: return "/";
+        case Operator::multiply: return "x";
+        case Operator::power: return "^";
+        default: return "+";
+    }
+}
+
+// reverse of functionTokenFromUI. empty if op is not a function
+QString functionToUI(const Operator op) {
+    switch (op) {
+        case Operator::sqrt: return "sqrt";
+        case Operator::log10: return "log10";
+        case Operator::log2: return "log2";
+        default: return {};
+    }
+}
+
+// reverse of operandToken's wrapping: (sqrt (log2 in.price)) -> in.price, with functions {"log2", "sqrt"} (innermost first)
+const FormulaToken& unwrapFunctions(const FormulaToken& token, QStringList& functions) {
+    const auto* wrapped = std::get_if<FormulaExpression>(&token);
+    if (wrapped == nullptr || wrapped->tokens().size() != 2) {
+        return token;
+    }
+    const auto* function = std::get_if<OperatorToken>(&wrapped->tokens()[0]);
+    if (function == nullptr || functionToUI(function->op()).isEmpty()) {
+        return token;
+    }
+    const FormulaToken& inner = unwrapFunctions(wrapped->tokens()[1], functions);
+    functions << functionToUI(function->op());
+    return inner;
+}
+
 // show rich text on a button, e.g. "log<sub>2</sub>". QPushButton::setText does not render HTML,
 // so a label is laid over the button.
 void buttonRichText(QPushButton* button, const QString& html) {
@@ -174,8 +210,13 @@ AddFormulaWidget::AddFormulaWidget(const DataFrameSpec& input, const DataFrameSp
 
     // currentIndexChanged shows out.field. the input combo resets after each selection, so inField becomes the first operand
     combo::selectField(_ui->outputCombo, outField);
-    combo::selectField(_ui->inputCombo, inField);
-    onInputFieldActivated(_ui->inputCombo->currentIndex());
+    if (const FormulaTransform* formula = openedFormula()) {
+        // the formula to the opened output field is shown, so the user can change it
+        restoreExpression(formula->expression);
+    } else {
+        combo::selectField(_ui->inputCombo, inField);
+        onInputFieldActivated(_ui->inputCombo->currentIndex());
+    }
 
     buttonSuperscriptText(_ui->powerButton, "x", "n");
     buttonSubscriptText(_ui->log10Button, "log", "10");
@@ -277,6 +318,40 @@ void AddFormulaWidget::buildExpression() {
         }
     }
 
+}
+
+/**
+ * Top level tokens alternate operand, operator, operand... An operand is a field, a constant, or a nested
+ * expression made by a function (operandToken). Other nested expressions cannot be shown, and are logged and skipped.
+ */
+void AddFormulaWidget::restoreExpression(const FormulaExpression& expression) {
+    QHBoxLayout* tokens = _ui->tokenLayout;
+    for (const FormulaToken& token : expression.tokens()) {
+        if (const auto* op = std::get_if<OperatorToken>(&token)) {
+            tokens->addWidget(createOperatorCombo(binaryOperatorToUI(op->op())));
+            continue;
+        }
+        QStringList functions;
+        const FormulaToken& operand = unwrapFunctions(token, functions);
+        QLabel* label = nullptr;
+        if (const auto* field = std::get_if<FieldToken>(&operand)) {
+            const QString id = QString::fromStdString(field->id());
+            const int index = _ui->inputCombo->findData(id);
+            // a field removed from the input spec still shows, so the user can see and delete it
+            label = createOperandLabel("in." + (index >= 0 ? _ui->inputCombo->itemText(index) : QString("?")), tokens);
+            label->setProperty("fieldId", id);
+        } else if (const auto* number = std::get_if<NumberToken>(&operand)) {
+            label = createOperandLabel(QLocale().toString(number->value(), 'g', QLocale::FloatingPointShortest), tokens);
+            label->setProperty("constant", number->value());
+        } else {
+            logger->warn("restoreExpression: skipped a nested expression that is not a function");
+            continue;
+        }
+        tokens->addWidget(label);
+        for (const QString& function : functions) {
+            applyFunction(tokens, function);
+        }
+    }
 }
 
 void AddFormulaWidget::save() {

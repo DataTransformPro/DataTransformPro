@@ -295,6 +295,23 @@ TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
     REQUIRE(mapping[1].function.has_value());
 }
 
+TEST_CASE("MapStep - mapTransform stores function name and args", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapTransform(0, makeSubstring(1, 3), 1, "substring", SubstringArgs{.start = 1, .end = 3});
+    step.mapTransform(1, makeAppend("!"), 0);
+
+    const std::vector<SingleTransform>& mapping = step.mapping();
+
+    REQUIRE(2 == mapping.size());
+    REQUIRE("substring" == mapping[0].functionName);
+    const auto* args = std::get_if<SubstringArgs>(&mapping[0].functionArgs);
+    REQUIRE(args != nullptr);
+    REQUIRE(1 == args->start);
+    REQUIRE(3 == args->end);
+    REQUIRE(mapping[1].functionName.empty());
+    REQUIRE(std::holds_alternative<std::monostate>(mapping[1].functionArgs));
+}
+
 TEST_CASE("MapStep - mapTransform index out of bounds throws", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
