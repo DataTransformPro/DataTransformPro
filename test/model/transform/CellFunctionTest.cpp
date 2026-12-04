@@ -29,14 +29,14 @@ TEST_CASE("CellFunction - string factories bind arguments", "[CellFunction]") {
 }
 
 TEST_CASE("CellFunction - toCellFunction finds function by name", "[CellFunction]") {
-    REQUIRE("Abc" == toCellFunction("Capitalize").value()("abc"));
-    REQUIRE("true" == toCellFunction("IsEmpty").value()(""));
-    REQUIRE("3" == toCellFunction("Length").value()("abc"));
-    REQUIRE("abc" == toCellFunction("Lowercase").value()("ABC"));
-    REQUIRE("a b" == toCellFunction("Trim").value()("  a b  "));
-    REQUIRE("  a b" == toCellFunction("TrimEnd").value()("  a b  "));
-    REQUIRE("a b  " == toCellFunction("TrimStart").value()("  a b  "));
-    REQUIRE("ABC" == toCellFunction("Uppercase").value()("abc"));
+    REQUIRE("Abc" == toCellFunction("capitalize").value()("abc"));
+    REQUIRE("true" == toCellFunction("isEmpty").value()(""));
+    REQUIRE("3" == toCellFunction("length").value()("abc"));
+    REQUIRE("abc" == toCellFunction("lowercase").value()("ABC"));
+    REQUIRE("a b" == toCellFunction("trim").value()("  a b  "));
+    REQUIRE("  a b" == toCellFunction("trimEnd").value()("  a b  "));
+    REQUIRE("a b  " == toCellFunction("trimStart").value()("  a b  "));
+    REQUIRE("ABC" == toCellFunction("uppercase").value()("abc"));
 }
 
 TEST_CASE("CellFunction - toCellFunction unknown name is nullopt", "[CellFunction]") {

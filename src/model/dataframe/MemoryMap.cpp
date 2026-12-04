@@ -385,7 +385,7 @@ void MemoryMap::readColumnNames(const std::vector<size64>& cols, size64 lineEnd)
         // an empty last field ("a,") ends at or before its own start; never let end - start underflow
         end = (std::max)(end, start);
 
-        // Trim first - handles surrounding whitespace, and a CRLF file's trailing '\r' on the
+        // trim first - handles surrounding whitespace, and a CRLF file's trailing '\r' on the
         // last column, which would otherwise sit between a closing quote and the field's end
         // and defeat the matching leading/trailing quote check below.
         std::string trimmedName = QString::fromUtf8(reinterpret_cast<const char*>(_map + start), static_cast<qsizetype>(end - start)).trimmed().toStdString();

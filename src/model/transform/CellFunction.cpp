@@ -9,14 +9,14 @@ std::string boolToString(bool value) {
 }
 
 std::optional<CellFunction> toCellFunction(std::string_view functionName) {
-    if (functionName == "Capitalize") return CellFunction(capitalize);
-    if (functionName == "IsEmpty") return makeIsEmpty();
-    if (functionName == "Length") return makeLength();
-    if (functionName == "Lowercase") return CellFunction(lowercase);
-    if (functionName == "Trim") return CellFunction(trim);
-    if (functionName == "TrimEnd") return CellFunction(trimEnd);
-    if (functionName == "TrimStart") return CellFunction(trimStart);
-    if (functionName == "Uppercase") return CellFunction(uppercase);
+    if (functionName == "capitalize") return CellFunction(capitalize);
+    if (functionName == "isEmpty") return makeIsEmpty();
+    if (functionName == "length") return makeLength();
+    if (functionName == "lowercase") return CellFunction(lowercase);
+    if (functionName == "trim") return CellFunction(trim);
+    if (functionName == "trimEnd") return CellFunction(trimEnd);
+    if (functionName == "trimStart") return CellFunction(trimStart);
+    if (functionName == "uppercase") return CellFunction(uppercase);
     return std::nullopt;
 }
 

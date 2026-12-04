@@ -96,7 +96,7 @@
          </property>
          <item>
           <property name="text">
-           <string>Capitalize</string>
+           <string>capitalize</string>
           </property>
          </item>
          <item>
@@ -106,32 +106,32 @@
          </item>
          <item>
           <property name="text">
-           <string>Length</string>
+           <string>length</string>
           </property>
          </item>
          <item>
           <property name="text">
-           <string>Lowercase</string>
+           <string>lowercase</string>
           </property>
          </item>
          <item>
           <property name="text">
-           <string>Trim</string>
+           <string>trim</string>
           </property>
          </item>
          <item>
           <property name="text">
-           <string>TrimEnd</string>
+           <string>trimEnd</string>
           </property>
          </item>
          <item>
           <property name="text">
-           <string>TrimStart</string>
+           <string>trimStart</string>
           </property>
          </item>
          <item>
           <property name="text">
-           <string>Uppercase</string>
+           <string>uppercase</string>
           </property>
          </item>
         </widget>
