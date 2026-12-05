@@ -97,6 +97,9 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
         list->viewport()->installEventFilter(this);
         connect(list->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateLinks(); });
     }
+     //custom css
+    _ui->inputFields->setObjectName("fieldList");
+    _ui->outputFields->setObjectName("fieldList");
     // function boxes are placed inside functionFrame, so they move when it is resized
     _ui->functionFrame->installEventFilter(this);
 

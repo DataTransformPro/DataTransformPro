@@ -723,3 +723,24 @@ QSpinBox {
     font-size: 13px;
 }
 
+
+/** Custom **/
+
+QListWidget#fieldList{
+      background-color: transparent;
+}
+
+/* Base style for each item */
+QListWidget#fieldList::item {
+    color: #bbbbbb;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+    border-radius: 2px;
+    border: 1px solid gray;
+}
+
+QListWidget#fieldList::item:selected {
+    background-color: #89b4fa;
+    color: #bbbbbb;
+    font-weight: bold;
+}

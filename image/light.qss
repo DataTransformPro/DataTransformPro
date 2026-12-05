@@ -27,7 +27,6 @@ QGroupBox::title {
     margin-left: 0.8em;
 }
 
-
 QCheckBox:hover {
 	border:1px solid rgb(255,150,60);
 	border-radius:4px;
@@ -565,5 +564,27 @@ QPushButton#powerButton, QPushButton#sqrtButton, QPushButton#log10Button, QPushB
 QSpinBox {
     min-height: 1.5em;
     max-height: 1.5em;
+}
+
+
+/** Custom **/
+
+QListWidget#fieldList{
+      background-color: transparent;
+}
+
+/* Base style for each item */
+QListWidget#fieldList::item {
+    color: #1e1d23;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+    border-radius: 2px;
+    border: 1px solid gray;
+}
+
+QListWidget#fieldList::item:selected {
+    background-color: #89b4fa;
+    color: #1e1d23;
+    font-weight: bold;
 }
 
