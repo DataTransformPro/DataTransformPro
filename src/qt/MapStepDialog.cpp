@@ -31,8 +31,16 @@ constexpr double linkHitDistance = linkWidth / 2.0 + 1.0;
 constexpr int boxMargin = 8;
 // space between a function box's text and its left and right sides
 constexpr int boxPadding = 12;
+// margin-bottom of "QListWidget#fieldList::item" and "QLabel#functionBox" in the theme style sheets.
+// visualItemRect() includes it, so the visible item is this much shorter than its rect
+constexpr int fieldItemMargin = 4;
 constexpr const char* formulaName = "formula";
 constexpr const char* defaultFunctionName = "function";
+
+// vertical centre of the visible part of a field row or function box (rect without its bottom margin)
+int visibleCentreY(const QRect& rect) {
+    return rect.top() + (rect.height() - fieldItemMargin) / 2;
+}
 
 // field Ids used by expression and its nested expressions, each Id once
 void collectFieldIds(const FormulaExpression& expression, std::vector<Id>& ids) {
@@ -93,7 +101,6 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
         list->setDragDropMode(QAbstractItemView::NoDragDrop);
         list->setDragEnabled(false);
         list->setAcceptDrops(false);
-        list->setStyleSheet("QListWidget::item { min-height: 1.4em; }");
         list->viewport()->installEventFilter(this);
         connect(list->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateLinks(); });
     }
@@ -191,7 +198,7 @@ QListWidget* MapStepDialog::listForViewport(const QObject* viewport) const {
 QPoint MapStepDialog::anchorPoint(const QListWidget* list, const QListWidgetItem* item) const {
     const QRect itemRect = list->visualItemRect(item);
     const int x = (list == _ui->inputFields) ? itemRect.right() : itemRect.left();
-    const QPoint viewportPoint(x, itemRect.center().y());
+    const QPoint viewportPoint(x, visibleCentreY(itemRect));
     return list->viewport()->mapTo(this, viewportPoint);
 }
 
@@ -343,8 +350,10 @@ std::vector<QLine> MapStepDialog::boxLines(const FunctionBox& box) const {
         return {};
     }
     const QRect boxRect(box.label->mapTo(this, QPoint(0, 0)), box.label->size());
-    const QPoint boxLeft(boxRect.left(), boxRect.center().y());
-    const QPoint boxRight(boxRect.right(), boxRect.center().y());
+    // the box has the same rect as its output row, so this is level with the output anchor
+    const int centreY = visibleCentreY(boxRect);
+    const QPoint boxLeft(boxRect.left(), centreY);
+    const QPoint boxRight(boxRect.right(), centreY);
     const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
 
     std::vector<QLine> lines;
@@ -384,8 +393,8 @@ QListWidgetItem* MapStepDialog::inputItem(const Id& fieldId) const {
 void MapStepDialog::addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name) {
     auto label = std::make_unique<QLabel>(name, _ui->functionFrame);
     label->setAlignment(Qt::AlignCenter);
+    label->setObjectName("functionBox");
     // the selector stops the box from taking the background of functionFrame's style sheet
-    label->setStyleSheet("QLabel { background-color: palette(base); color: palette(text); min-height: 1.2em; border: 1px solid palette(text); }");
     label->setToolTip(name + tr(" (double click to change)"));
     label->installEventFilter(this);  // double click opens FunctionDialog
     label->setMaximumWidth(200);
@@ -395,7 +404,8 @@ void MapStepDialog::addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWi
 }
 
 /**
- * Each function box is as high as an output row, and is level with its output field.
+ * Each function box has the same top and height as its output row, so (with the same bottom margin in the
+ * style sheet) its visible box is level with the visible output field.
  * It is as wide as its function name (never wider than functionFrame), and centred in functionFrame.
  * A box whose output field is scrolled out of view is hidden.
  */
@@ -414,9 +424,9 @@ void MapStepDialog::updateLinks() {
         }
         // as wide as the function name, centred in functionFrame
         const int width = std::min(box.label->sizeHint().width() + 2 * boxPadding, maxWidth);
-        const int height = _ui->outputFields->visualItemRect(box.output).height() - 2;
-        const QPoint centre = _ui->functionFrame->mapFrom(this, to);
-        box.label->setGeometry((frameWidth - width) / 2, centre.y() - height / 2, width, height);
+        const QRect rowRect = _ui->outputFields->visualItemRect(box.output);
+        const QPoint rowTop = _ui->functionFrame->mapFrom(this, _ui->outputFields->viewport()->mapTo(this, rowRect.topLeft()));
+        box.label->setGeometry((frameWidth - width) / 2, rowTop.y(), width, rowRect.height());
         box.label->show();
     }
     _overlay->update();

@@ -737,10 +737,19 @@ QListWidget#fieldList::item {
     margin-bottom: 4px;
     border-radius: 2px;
     border: 1px solid gray;
+    min-height: 1.4em;
 }
 
 QListWidget#fieldList::item:selected {
     background-color: #89b4fa;
     color: #bbbbbb;
     font-weight: bold;
+}
+
+QLabel#functionBox {
+    color: #bbbbbb;
+    min-height: 1.2em;
+    border: 1px solid grey;
+    padding: 4px 6px;
+    margin-bottom: 4px;
 }
