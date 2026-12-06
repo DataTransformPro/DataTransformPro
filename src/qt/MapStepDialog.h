@@ -6,6 +6,7 @@
 #include <QDialog>
 #include <QLine>
 #include <QPoint>
+#include <QRegion>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -71,6 +72,7 @@ class MapStepDialog : public QDialog {
     void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
     void fitListWidths() const;
     void paintLinks(QPainter& painter) const;
+    QRegion linkClipRegion() const;
     // lines (dialog coordinates) of a link: through its function box if it has one. empty if scrolled out of view
     std::vector<QLine> linkLines(const FieldLink& link) const;
     // lines (dialog coordinates) from the box's visible inputs to the box, and from the box to its output
@@ -81,7 +83,7 @@ class MapStepDialog : public QDialog {
     void openFunctionDialog(const QListWidgetItem* input, const QListWidgetItem* output);
     void addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name);
     // move each function box next to its output field, then repaint the links
-    void updateLinks();
+    void updateLinks() const;
     void updateBoxSelection();
     std::optional<FieldLink> linkAt(const QPoint& pos) const;
     void deleteLink(const FieldLink& link);

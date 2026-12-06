@@ -43,6 +43,11 @@ int visibleCentreY(const QRect& rect) {
     return rect.top() + (rect.height() - fieldItemMargin) / 2;
 }
 
+// visible part of a field row or function box (rect without its bottom margin)
+QRect visibleRect(const QRect& rect) {
+    return rect.adjusted(0, 0, 0, -fieldItemMargin);
+}
+
 // field Ids used by expression and its nested expressions, each Id once
 void collectFieldIds(const FormulaExpression& expression, std::vector<Id>& ids) {
     for (const FormulaToken& token : expression.tokens()) {
@@ -200,7 +205,8 @@ QListWidget* MapStepDialog::listForViewport(const QObject* viewport) const {
  */
 QPoint MapStepDialog::anchorPoint(const QListWidget* list, const QListWidgetItem* item) const {
     const QRect itemRect = list->visualItemRect(item);
-    const int x = (list == _ui->inputFields) ? itemRect.right() : itemRect.left();
+    // the first pixel outside the field border: right() is the last pixel of the right border
+    const int x = (list == _ui->inputFields) ? itemRect.right() + 1 : itemRect.left();
     const QPoint viewportPoint(x, visibleCentreY(itemRect));
     return list->viewport()->mapTo(this, viewportPoint);
 }
@@ -339,7 +345,8 @@ std::vector<QLine> MapStepDialog::linkLines(const FieldLink& link) const {
     if (const FunctionBox* box = boxFor(link.second)) {
         return boxLines(*box);
     }
-    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
+    // 1 pixel wider: an input anchor is the first pixel right of its field, which can be just outside the viewport
+    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size() + QSize(1, 0));
     const QRect outputArea(_ui->outputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->outputFields->viewport()->size());
 
     const QPoint from = anchorPoint(_ui->inputFields, link.first);
@@ -364,8 +371,9 @@ std::vector<QLine> MapStepDialog::boxLines(const FunctionBox& box) const {
     // the box has the same rect as its output row, so this is level with the output anchor
     const int centreY = visibleCentreY(boxRect);
     const QPoint boxLeft(boxRect.left(), centreY);
-    const QPoint boxRight(boxRect.right(), centreY);
-    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size());
+    const QPoint boxRight(boxRect.right() + 1, centreY);
+    // 1 pixel wider: an input anchor is the first pixel right of its field, which can be just outside the viewport
+    const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size() + QSize(1, 0));
 
     std::vector<QLine> lines;
     for (const QListWidgetItem* input : box.inputs) {
@@ -420,7 +428,7 @@ void MapStepDialog::addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWi
  * It is as wide as its function name (never wider than functionFrame), and centred in functionFrame.
  * A box whose output field is scrolled out of view is hidden.
  */
-void MapStepDialog::updateLinks() {
+void MapStepDialog::updateLinks() const {
     if (!_overlay) {
         return;
     }
@@ -587,7 +595,10 @@ void MapStepDialog::rebuildLinks() {
 }
 
 void MapStepDialog::paintLinks(QPainter& painter) const {
-    painter.setPen(QPen(palette().color(QPalette::Highlight), linkWidth));
+    // flat caps stop at the line's end points. the default square cap goes linkWidth / 2 into the field border
+    painter.setPen(QPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap));
+    // a flat cap is square to its line, so a sloped line's end would still cover part of a border without this
+    painter.setClipRegion(linkClipRegion());
     for (const FieldLink& link : _links) {
         // links with a function are drawn with their box below. lines of fields scrolled out of view are skipped
         if (boxFor(link.second) == nullptr) {
@@ -602,10 +613,41 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
         }
     }
 
+    // the drag line may cross the field under the cursor
+    painter.setClipping(false);
     if (_dragging && _dragItem != nullptr) {
-        painter.setPen(QPen(palette().color(QPalette::Highlight), 2, Qt::DashLine));
+        painter.setPen(QPen(palette().color(QPalette::Highlight), 2, Qt::DashLine, Qt::FlatCap));
         painter.drawLine(anchorPoint(_dragList, _dragItem), _dragCurrent);
     }
+}
+
+/**
+ * Region links are drawn in (dialog coordinates): the dialog without the visible linked fields and function boxes,
+ * so no link end is drawn on a field or box border.
+ */
+QRegion MapStepDialog::linkClipRegion() const {
+    QRegion region(rect());
+    const auto removeField = [this, &region](const QListWidget* list, const QListWidgetItem* item) {
+        // only the part in view: a field scrolled out of view must not clip the dialog outside its list
+        const QRect itemRect = visibleRect(list->visualItemRect(item)).intersected(list->viewport()->rect());
+        if (!itemRect.isEmpty()) {
+            region -= QRect(list->viewport()->mapTo(this, itemRect.topLeft()), itemRect.size());
+        }
+    };
+    for (const FieldLink& link : _links) {
+        removeField(_ui->inputFields, link.first);
+        removeField(_ui->outputFields, link.second);
+    }
+    for (const FunctionBox& box : _functionBoxes) {
+        for (const QListWidgetItem* input : box.inputs) {
+            removeField(_ui->inputFields, input);
+        }
+        removeField(_ui->outputFields, box.output);
+        if (!box.label->isHidden()) {
+            region -= visibleRect(QRect(box.label->mapTo(this, QPoint(0, 0)), box.label->size()));
+        }
+    }
+    return region;
 }
 
 /**
