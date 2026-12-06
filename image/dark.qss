@@ -750,6 +750,11 @@ QLabel#functionBox {
     color: #bbbbbb;
     min-height: 1.2em;
     border: 1px solid grey;
-    padding: 4px 6px;
+    border-radius: 4px;
+    padding: 2px 4px;
     margin-bottom: 4px;
+}
+
+QLabel#functionBox[selected="true"] {
+    border: 2px solid #89b4fa;
 }

@@ -11,6 +11,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScrollBar>
+#include <QStyle>
 #include <QTimer>
 #include <algorithm>
 #include <functional>
@@ -104,6 +105,8 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
         list->viewport()->installEventFilter(this);
         connect(list->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateLinks(); });
     }
+    // a function box is selected when its output field is selected
+    connect(_ui->outputFields, &QListWidget::itemSelectionChanged, this, [this] { updateBoxSelection(); });
      //custom css
     _ui->inputFields->setObjectName("fieldList");
     _ui->outputFields->setObjectName("fieldList");
@@ -208,6 +211,14 @@ bool MapStepDialog::eventFilter(QObject* watched, QEvent* event) {
             updateLinks();
         }
         return QDialog::eventFilter(watched, event);
+    }
+    if (event->type() == QEvent::MouseButtonPress) {
+        const auto it = std::ranges::find_if(_functionBoxes, [watched](const FunctionBox& box) { return box.label.get() == watched; });
+        if (it != _functionBoxes.end()) {
+            // selecting the output field selects the box (updateBoxSelection)
+            _ui->outputFields->setCurrentItem(it->output);
+            return QDialog::eventFilter(watched, event);
+        }
     }
     if (event->type() == QEvent::MouseButtonDblClick) {
         const auto it = std::ranges::find_if(_functionBoxes, [watched](const FunctionBox& box) { return box.label.get() == watched; });
@@ -433,6 +444,22 @@ void MapStepDialog::updateLinks() {
 }
 
 /**
+ * QLabel has no :selected state, so a box carries a "selected" property for the
+ * QLabel#functionBox[selected="true"] style sheet rule. The style is re-polished when the property changes.
+ */
+void MapStepDialog::updateBoxSelection() {
+    for (const FunctionBox& box : _functionBoxes) {
+        const bool selected = box.output->isSelected();
+        if (box.label->property("selected").toBool() == selected) {
+            continue;
+        }
+        box.label->setProperty("selected", selected);
+        box.label->style()->unpolish(box.label.get());
+        box.label->style()->polish(box.label.get());
+    }
+}
+
+/**
  * Visible link nearest to pos (dialog coordinates).
  *
  * @return empty if no visible link is within linkHitDistance of pos
@@ -555,6 +582,7 @@ void MapStepDialog::rebuildLinks() {
         }
         addFunctionBox(std::move(inputs), outputItem, formulaName);
     }
+    updateBoxSelection();
     updateLinks();
 }
 

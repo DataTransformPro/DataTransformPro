@@ -598,6 +598,6 @@ QLabel#functionBox {
     margin-bottom: 4px;
 }
 
-QLabel#functionBox:selected {
+QLabel#functionBox[selected="true"] {
     border: 2px solid #89b4fa;
 }

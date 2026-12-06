@@ -82,6 +82,7 @@ class MapStepDialog : public QDialog {
     void addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name);
     // move each function box next to its output field, then repaint the links
     void updateLinks();
+    void updateBoxSelection();
     std::optional<FieldLink> linkAt(const QPoint& pos) const;
     void deleteLink(const FieldLink& link);
     // replace _links with one link per single mapping in _mapStep, then repaint
