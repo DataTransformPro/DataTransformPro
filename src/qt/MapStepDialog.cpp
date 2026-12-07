@@ -26,6 +26,8 @@ namespace dtp {
 namespace {
 
 constexpr int linkWidth = 4;
+// QColor::darker() factor for the links of a selected function box (100 = unchanged)
+constexpr int selectedLinkDarkness = 125;
 // a right click this many pixels or less from the centre of a link selects it
 constexpr double linkHitDistance = linkWidth / 2.0 + 1.0;
 // space between a function box and the sides of functionFrame
@@ -132,6 +134,8 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
+        // style sheets cannot align item text, so field names are centred here
+        item->setTextAlignment(Qt::AlignCenter);
         _ui->inputFields->addItem(item);
     }
 
@@ -141,6 +145,7 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
+        item->setTextAlignment(Qt::AlignCenter);
         _ui->outputFields->addItem(item);
     }
     fitListWidths();
@@ -164,6 +169,7 @@ void MapStepDialog::fitListWidths() const {
 MapStepDialog::~MapStepDialog() {
     // overlay paints from _ui, so remove it first
     _overlay.reset();
+    _functionBoxes.clear();
     delete _ui;
 }
 
@@ -465,6 +471,10 @@ void MapStepDialog::updateBoxSelection() {
         box.label->style()->unpolish(box.label.get());
         box.label->style()->polish(box.label.get());
     }
+    // the links of a selected box are drawn darker
+    if (_overlay) {
+        _overlay->update();
+    }
 }
 
 /**
@@ -596,7 +606,11 @@ void MapStepDialog::rebuildLinks() {
 
 void MapStepDialog::paintLinks(QPainter& painter) const {
     // flat caps stop at the line's end points. the default square cap goes linkWidth / 2 into the field border
-    painter.setPen(QPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap));
+    const QPen linkPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap);
+    // the lines of a selected function box are slightly darker
+    QPen selectedPen(linkPen);
+    selectedPen.setColor(linkPen.color().darker(selectedLinkDarkness));
+    painter.setPen(linkPen);
     // a flat cap is square to its line, so a sloped line's end would still cover part of a border without this
     painter.setClipRegion(linkClipRegion());
     for (const FieldLink& link : _links) {
@@ -608,6 +622,7 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
         }
     }
     for (const FunctionBox& box : _functionBoxes) {
+        painter.setPen(box.output->isSelected() ? selectedPen : linkPen);
         for (const QLine& line : boxLines(box)) {
             painter.drawLine(line);
         }
