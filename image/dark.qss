@@ -66,6 +66,7 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
     color: #bbbbbb;
     min-width: 3em;
     padding: 0px 1px 2px 3px;
+    selection-color: #ffffff;
     selection-background-color: #4b6eaf;
 }/*:focus
 {
@@ -79,7 +80,7 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
 :read-only {
     background-color: transparent;
     border: 1px solid #535353;
-    color: #999999;
+    color: #aaaaaa;
 }
 :no-frame {
     border-width: 0;
@@ -177,6 +178,7 @@ QPushButton:disabled {
 Utils--QtColorButton:open,
 QPushButton:open {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QPushButton::menu-indicator  {
     subcontrol-origin: content;
@@ -229,7 +231,7 @@ QComboBox::drop-down {
     border-left: 1px solid #646464;
 }
 QComboBox QAbstractItemView {
-    border: 1px solid red;/*black;*/
+    border: 1px solid #646464;
     /*selection-background-color: #d2d2d2;
     selection-color: #404040;
     show-decoration-selected: 1; /* make the selection span the entire width of the view */
@@ -241,27 +243,21 @@ QComboBox QAbstractItemView {
  *
  * TODO: Checked circle is hard to spot
  */
+/* drawn like light.qss. the border is the only edge of the control: 3.32:1 */
 QRadioButton::indicator {
-    width: 13px;
-    height: 13px;
+    width: 10px;
+    height: 10px;
+    border-style: solid;
+    border-radius: 5px;
+    border-width: 1px;
 }
 QRadioButton::indicator:unchecked {
-    image: url(:/qmldesigner/images/radiobutton_unchecked.png);
-}
-QRadioButton::indicator:unchecked:hover {
-    image: url(:/qmldesigner/images/radiobutton_unchecked_hover.png);
-}
-QRadioButton::indicator:unchecked:pressed {
-    image: url(:/qmldesigner/images/radiobutton_unchecked_pressed.png);
+    border-color: #909090;
+    background-color: transparent;
 }
 QRadioButton::indicator:checked {
-    image: url(:/qmldesigner/images/radiobutton_checked.png);
-}
-QRadioButton::indicator:checked:hover {
-    image: url(:/qmldesigner/images/radiobutton_checked_hover.png);
-}
-QRadioButton::indicator:checked:pressed {
-    image: url(:/qmldesigner/images/radiobutton_checked_pressed.png);
+    border-color: #89b4fa;
+    background-color: #89b4fa;
 }
 
 
@@ -317,6 +313,7 @@ QTabBar::tab:left {
 }
 QTabBar::tab:selected {
     background-color: #41516d;
+    color: #ffffff;
 }
 QTabBar::tab:top:selected {
     border-bottom-color: #41516d;
@@ -362,12 +359,12 @@ QTableView {
     alternate-background-color: #414547; /* Dont work without setAlternatingRowColors(true) */
 }
 QTableView QTableCornerButton::section {
-    background-color: green; /*FIXME*/
-    border: 2px outset blue; /*FIXME*/
+    background-color: #393c3e;
+    border: 1px solid #323232;
 }
 QHeaderView::section {
     background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #54585b, stop:1 #393c3e);
-    color: #bbbbbb;
+    color: #dddddd;
     padding: 1px 2px 1px 4px;
 
     border: 1px solid #323232;
@@ -380,7 +377,7 @@ QHeaderView::section {
     /*min-height: 15px;*/
 }
 QHeaderView::section:hover {
-    background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #64686b, stop:1 #494c4e);
+    background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #5a5e61, stop:1 #45484a);
     border-bottom-color: #424242;
 }
 QHeaderView::section:first {
@@ -417,6 +414,7 @@ QMenuBar {
 }
 QMenuBar::item:pressed {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QMenuBar::item:selected:!pressed {
     background-color: #585b5d;
@@ -432,14 +430,15 @@ QMenu::item:disabled {
 }
 QMenu::item:selected {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QMenu::icon {
     border: 0px solid transparent;
     background-color: transparent;
 }
 QMenu::icon:checked {
-    background-color: blue;
-    border: 1px inset red;
+    background-color: #4b6eaf;
+    border: 1px solid #646464;
     position: absolute;
     top: 1px;
     right: 1px;
@@ -544,7 +543,7 @@ QStatusBar QLabel {
  */
 QAbstractItemView {
     border: 1px solid #323232;
-    selection-color: #bbbbbb;
+    selection-color: #ffffff;
     selection-background-color: #4b6eaf;
     alternate-background-color: #414547; /* Works only if setAlternatingRowColors(true) */
     show-decoration-selected: 1;
@@ -562,12 +561,6 @@ QAbstractItemView::item {
 QAbstractItemView::item:alternate {
     background-color: #414547;
 }
-QListWidgetItem,
-QTreeWidgetItem  {
-    background-color: red;
-    color: yellow;
-    border: 1px solid purple;
-}
 QAbstractItemView::text {
     color: #bbbbbb;
 }
@@ -575,9 +568,11 @@ QTreeView::branch:hover,
 QAbstractItemView::item:hover {
     background-color: rgba(255, 255, 255, 0.05);
 }
+/* white text on the selection blue: 5.06:1 (#bbbbbb was 2.64:1) */
 QTreeView::branch:selected:active,
 QAbstractItemView::item:selected {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 /* No way due to another bug :(
 QTreeView::branch:selected:active,
@@ -598,12 +593,12 @@ QTreeView::branch:!has-children:!has-siblings:adjoins-item {
 QTreeView::branch:has-children:!has-siblings:closed,
 QTreeView::branch:closed:has-children:has-siblings {
     border-image: none;
-    image: url(:/qmldesigner/images/triangle_horz.png);
+    image: url(:/image/plus-icon.png);
 }
 QTreeView::branch:open:has-children:!has-siblings,
 QTreeView::branch:open:has-children:has-siblings {
     border-image: none;
-    image: url(:/qmldesigner/images/triangle_vert.png);
+    image: url(:/image/minus-icon.png);
 }
 
 /*
@@ -615,23 +610,13 @@ QToolBar {
 }
 
 /*
- * Resizing widget (bottom right in Qt Creator, inside status bar)
- */
-
-QSizeGrip {
-    image: url(:/qmldesigner/images/sizegrip.png);
-    width: 16px;
-    height: 16px;
-}
-
-/*
  * ToolTip
  */
 
 QToolTip, QTipLabel {
     border: 1px solid #9a9a66;
     border-radius: 3px;
-    background: #5c5c42;
+    background: #4a4a35;
     color: #bbbbbb;
     margin: 0;
     padding: 0;
@@ -729,7 +714,8 @@ QSpinBox {
 /* MapStepDialog: one canvas holds the input fields, the function boxes and the output fields */
 QFrame#mappingCanvas {
     background-color: #2b2b2b;
-    border: 1px solid #555555;
+    selection-background-color: #89b4fa; /* selected and drag link colour (QPalette::Highlight), as the selected box */
+    border: 1px solid #8a8a8a; /* 4.1:1 on the canvas - the border is the only edge of the canvas */
 }
 
 QFrame#mappingCanvas QFrame#functionFrame {
@@ -765,16 +751,21 @@ QListWidget#fieldList::item:selected {
     color: #89b4fa;
 }
 
+/* stops the QAbstractItemView::item:hover background, as in light.qss */
+QListWidget#fieldList::item:hover {
+    background-color: transparent;
+}
+
 /* the icon is drawn over the background gradient, at the left of the padding */
 QLabel#functionBox {
     color: #bbbbbb;
     min-height: 1.2em;
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #5c5634, stop:1 #4a4426);
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3d4148, stop:1 #3d4148);
     background-image: url(:/image/function_dark.png);
     background-repeat: no-repeat;
     background-position: left center;
     background-origin: padding;
-    border: 1px solid #9a8a40;
+    border: 1px solid #9ca3af; /* 5.58:1 on the canvas - the border is the only edge of the box */
     border-radius: 0px;
     padding: 1px 4px 1px 25px;
     margin-bottom: 4px;

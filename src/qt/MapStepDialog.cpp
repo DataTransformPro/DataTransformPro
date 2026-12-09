@@ -663,7 +663,7 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
     linkColor.setAlpha(linkAlpha);
     const QPen linkPen(linkColor, linkWidth, Qt::SolidLine, Qt::FlatCap);
     // the lines of a selected function box use the highlight colour
-    const QPen selectedPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap);
+    const QPen selectedPen(_ui->mappingCanvas->palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap);
     // a port is drawn on each end of each visible line, after the lines, so it covers their ends
     std::vector<std::pair<QPoint, const QPen*>> ports;
     const auto drawLines = [&painter, &ports](const std::vector<QLine>& lines, const QPen& pen) {
@@ -696,7 +696,7 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
 
     // the drag line may cross the field under the cursor
     if (_dragging && _dragItem != nullptr) {
-        painter.setPen(QPen(palette().color(QPalette::Highlight), 2, Qt::DashLine, Qt::FlatCap));
+        painter.setPen(QPen(_ui->mappingCanvas->palette().color(QPalette::Highlight), 2, Qt::DashLine, Qt::FlatCap));
         painter.drawLine(anchorPoint(_dragList, _dragItem), _dragCurrent);
     }
 }

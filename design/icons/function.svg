@@ -2,8 +2,8 @@
   <!-- colours match QLabel#functionBox in image/light.qss -->
   <defs>
     <linearGradient id="boxGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#cefab9"/>
-      <stop offset="1" stop-color="#cefab9"/>
+      <stop offset="0" stop-color="#e9edf2"/>
+      <stop offset="1" stop-color="#e9edf2"/>
     </linearGradient>
   </defs>
   <rect x="0" y="0" width="19" height="19" fill="url(#boxGrad)"/>
