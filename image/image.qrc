@@ -39,5 +39,17 @@
     <file>spin_down_dark.png</file>
     <file>spin_down_hover_dark.png</file>
     <file>spin_down_off_dark.png</file>
+    <file>field_text.png</file>
+    <file>field_text@2x.png</file>
+    <file>field_integer.png</file>
+    <file>field_integer@2x.png</file>
+    <file>field_real.png</file>
+    <file>field_real@2x.png</file>
+    <file>field_boolean.png</file>
+    <file>field_boolean@2x.png</file>
+    <file>function.png</file>
+    <file>function@2x.png</file>
+    <file>function_dark.png</file>
+    <file>function_dark@2x.png</file>
   </qresource>
 </RCC>

@@ -12,6 +12,7 @@
 #include <QPainter>
 #include <QScrollBar>
 #include <QStyle>
+#include <QStyleOptionViewItem>
 #include <QTimer>
 #include <algorithm>
 #include <functional>
@@ -25,11 +26,17 @@ namespace dtp {
 
 namespace {
 
-constexpr int linkWidth = 4;
-// QColor::darker() factor for the links of a selected function box (100 = unchanged)
-constexpr int selectedLinkDarkness = 125;
+constexpr double linkWidth = 1.5;
+// alpha of the link colour (window text colour), so links are grey, not black
+constexpr int linkAlpha = 170;
 // a right click this many pixels or less from the centre of a link selects it
-constexpr double linkHitDistance = linkWidth / 2.0 + 1.0;
+constexpr double linkHitDistance = 3.0;
+// radius of the small circle (port) drawn at each end of a link
+constexpr int portRadius = 3;
+// space between the end of an input field name and its port
+constexpr int portGap = 3;
+// size of the field type icons (image/field_*.png)
+constexpr QSize fieldIconSize(20, 16);
 // space between a function box and the sides of functionFrame
 constexpr int boxMargin = 8;
 // space between a function box's text and its left and right sides
@@ -48,6 +55,48 @@ int visibleCentreY(const QRect& rect) {
 // visible part of a field row or function box (rect without its bottom margin)
 QRect visibleRect(const QRect& rect) {
     return rect.adjusted(0, 0, 0, -fieldItemMargin);
+}
+
+// icon for a field type. types without their own icon (category, date) use the text icon
+QIcon fieldIcon(const ColumnType type) {
+    switch (type) {
+        case booleanColumn:
+            return QIcon(":/image/field_boolean.png");
+        case integerColumn:
+            return QIcon(":/image/field_integer.png");
+        case realColumn:
+        case numericColumn:
+            return QIcon(":/image/field_real.png");
+        default:
+            return QIcon(":/image/field_text.png");
+    }
+}
+
+/**
+ * x (viewport coordinates) of the end of an item's text. The style gives the text rect (after the icon and the
+ * style sheet padding); the text starts one focus frame margin inside it, as QCommonStyle draws it.
+ */
+int textEnd(const QListWidget* list, const QListWidgetItem* item) {
+    QStyleOptionViewItem option;
+    option.initFrom(list);
+    option.widget = list;
+    option.rect = list->visualItemRect(item);
+    option.text = item->text();
+    option.icon = item->icon();
+    option.font = list->font();
+    option.decorationSize = list->iconSize();
+    option.decorationPosition = QStyleOptionViewItem::Left;
+    option.displayAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+    option.features = QStyleOptionViewItem::HasDisplay;
+    if (!option.icon.isNull()) {
+        option.features |= QStyleOptionViewItem::HasDecoration;
+    }
+    const QStyle* style = list->style();
+    const QRect textRect = style->subElementRect(QStyle::SE_ItemViewItemText, &option, list);
+    const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, list) + 1;
+    const int width = QFontMetrics(option.font).horizontalAdvance(option.text);
+    // a long name is elided at the right side of the text rect
+    return std::min(textRect.left() + textMargin + width, textRect.right());
 }
 
 // field Ids used by expression and its nested expressions, each Id once
@@ -114,7 +163,7 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
     }
     // a function box is selected when its output field is selected
     connect(_ui->outputFields, &QListWidget::itemSelectionChanged, this, [this] { updateBoxSelection(); });
-     //custom css
+    // custom css
     _ui->inputFields->setObjectName("fieldList");
     _ui->outputFields->setObjectName("fieldList");
     // function boxes are placed inside functionFrame, so they move when it is resized
@@ -128,14 +177,17 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
 }
 
 void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrameSpec& output) const {
+    _ui->inputFields->setIconSize(fieldIconSize);
+    _ui->outputFields->setIconSize(fieldIconSize);
     for (size32 i = 0; i < input.size(); i++) {
         QListWidgetItem* item = new QListWidgetItem();
         const FieldSpecPtr field = input.getField(i);
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
-        // style sheets cannot align item text, so field names are centred here
-        item->setTextAlignment(Qt::AlignCenter);
+        item->setIcon(fieldIcon(field->type()));
+        // links start at the end of an input field name (textEnd), which expects left aligned text
+        item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         _ui->inputFields->addItem(item);
     }
 
@@ -145,18 +197,19 @@ void MapStepDialog::initializeFields(const DataFrameSpec& input, const DataFrame
         // store field Id from dataframe in data
         item->setText(QString::fromStdString(field->name()));
         item->setData(Qt::UserRole, QString::fromStdString(field->id()));
-        item->setTextAlignment(Qt::AlignCenter);
+        item->setIcon(fieldIcon(field->type()));
+        item->setTextAlignment(Qt::AlignLeft | Qt::AlignVCenter);
         _ui->outputFields->addItem(item);
     }
     fitListWidths();
 }
 
 /**
- * Make each field list only as wide as its longest field, plus 20 pixels,
+ * Make each field list only as wide as its longest field, plus 30 pixels (room for a port and the scroll bar),
  * kept between 150 and 400 pixels. Call this after the fields are added.
  */
 void MapStepDialog::fitListWidths() const {
-    constexpr int extraWidth = 20;
+    constexpr int extraWidth = 30;
     constexpr int minListWidth = 150;
     constexpr int maxListWidth = 400;
     for (QListWidget* list : {_ui->inputFields, _ui->outputFields}) {
@@ -206,13 +259,12 @@ QListWidget* MapStepDialog::listForViewport(const QObject* viewport) const {
 }
 
 /**
- * Point (in dialog coordinates) where a line attaches to an item:
- * right edge for input fields, left edge for output fields.
+ * Point (in dialog coordinates) where a line attaches to an item. A port (small circle) is drawn on it.
+ * Input fields: just right of the end of the field name. Output fields: in the left padding, before the icon.
  */
 QPoint MapStepDialog::anchorPoint(const QListWidget* list, const QListWidgetItem* item) const {
     const QRect itemRect = list->visualItemRect(item);
-    // the first pixel outside the field border: right() is the last pixel of the right border
-    const int x = (list == _ui->inputFields) ? itemRect.right() + 1 : itemRect.left();
+    const int x = (list == _ui->inputFields) ? textEnd(list, item) + portGap + portRadius : itemRect.left() + portRadius;
     const QPoint viewportPoint(x, visibleCentreY(itemRect));
     return list->viewport()->mapTo(this, viewportPoint);
 }
@@ -376,8 +428,9 @@ std::vector<QLine> MapStepDialog::boxLines(const FunctionBox& box) const {
     const QRect boxRect(box.label->mapTo(this, QPoint(0, 0)), box.label->size());
     // the box has the same rect as its output row, so this is level with the output anchor
     const int centreY = visibleCentreY(boxRect);
-    const QPoint boxLeft(boxRect.left(), centreY);
-    const QPoint boxRight(boxRect.right() + 1, centreY);
+    // the box ports touch the box sides
+    const QPoint boxLeft(boxRect.left() - portRadius, centreY);
+    const QPoint boxRight(boxRect.right() + 1 + portRadius, centreY);
     // 1 pixel wider: an input anchor is the first pixel right of its field, which can be just outside the viewport
     const QRect inputArea(_ui->inputFields->viewport()->mapTo(this, QPoint(0, 0)), _ui->inputFields->viewport()->size() + QSize(1, 0));
 
@@ -417,7 +470,8 @@ QListWidgetItem* MapStepDialog::inputItem(const Id& fieldId) const {
 
 void MapStepDialog::addFunctionBox(std::vector<QListWidgetItem*> inputs, QListWidgetItem* output, const QString& name) {
     auto label = std::make_unique<QLabel>(name, _ui->functionFrame);
-    label->setAlignment(Qt::AlignCenter);
+    // the function icon is at the left of the box (style sheet background-image), so the name follows it
+    label->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     label->setObjectName("functionBox");
     // the selector stops the box from taking the background of functionFrame's style sheet
     label->setToolTip(name + tr(" (double click to change)"));
@@ -605,31 +659,42 @@ void MapStepDialog::rebuildLinks() {
 }
 
 void MapStepDialog::paintLinks(QPainter& painter) const {
-    // flat caps stop at the line's end points. the default square cap goes linkWidth / 2 into the field border
-    const QPen linkPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap);
-    // the lines of a selected function box are slightly darker
-    QPen selectedPen(linkPen);
-    selectedPen.setColor(linkPen.color().darker(selectedLinkDarkness));
-    painter.setPen(linkPen);
-    // a flat cap is square to its line, so a sloped line's end would still cover part of a border without this
+    QColor linkColor = _ui->mappingCanvas->palette().color(QPalette::WindowText);
+    linkColor.setAlpha(linkAlpha);
+    const QPen linkPen(linkColor, linkWidth, Qt::SolidLine, Qt::FlatCap);
+    // the lines of a selected function box use the highlight colour
+    const QPen selectedPen(palette().color(QPalette::Highlight), linkWidth, Qt::SolidLine, Qt::FlatCap);
+    // a port is drawn on each end of each visible line, after the lines, so it covers their ends
+    std::vector<std::pair<QPoint, const QPen*>> ports;
+    const auto drawLines = [&painter, &ports](const std::vector<QLine>& lines, const QPen& pen) {
+        painter.setPen(pen);
+        for (const QLine& line : lines) {
+            painter.drawLine(line);
+            ports.emplace_back(line.p1(), &pen);
+            ports.emplace_back(line.p2(), &pen);
+        }
+    };
+
     painter.setClipRegion(linkClipRegion());
     for (const FieldLink& link : _links) {
         // links with a function are drawn with their box below. lines of fields scrolled out of view are skipped
         if (boxFor(link.second) == nullptr) {
-            for (const QLine& line : linkLines(link)) {
-                painter.drawLine(line);
-            }
+            drawLines(linkLines(link), linkPen);
         }
     }
     for (const FunctionBox& box : _functionBoxes) {
-        painter.setPen(box.output->isSelected() ? selectedPen : linkPen);
-        for (const QLine& line : boxLines(box)) {
-            painter.drawLine(line);
-        }
+        drawLines(boxLines(box), box.output->isSelected() ? selectedPen : linkPen);
     }
 
-    // the drag line may cross the field under the cursor
     painter.setClipping(false);
+    painter.setBrush(_ui->mappingCanvas->palette().color(QPalette::Window));
+    for (const auto& [centre, pen] : ports) {
+        painter.setPen(QPen(pen->color(), 1.0));
+        painter.drawEllipse(centre, portRadius, portRadius);
+    }
+    painter.setBrush(Qt::NoBrush);
+
+    // the drag line may cross the field under the cursor
     if (_dragging && _dragItem != nullptr) {
         painter.setPen(QPen(palette().color(QPalette::Highlight), 2, Qt::DashLine, Qt::FlatCap));
         painter.drawLine(anchorPoint(_dragList, _dragItem), _dragCurrent);
@@ -637,27 +702,12 @@ void MapStepDialog::paintLinks(QPainter& painter) const {
 }
 
 /**
- * Region links are drawn in (dialog coordinates): the dialog without the visible linked fields and function boxes,
- * so no link end is drawn on a field or box border.
+ * Region links are drawn in (dialog coordinates): the dialog without the visible function boxes,
+ * so no link end is drawn on a box border. Fields have no border, so links may start and end inside their rows.
  */
 QRegion MapStepDialog::linkClipRegion() const {
     QRegion region(rect());
-    const auto removeField = [this, &region](const QListWidget* list, const QListWidgetItem* item) {
-        // only the part in view: a field scrolled out of view must not clip the dialog outside its list
-        const QRect itemRect = visibleRect(list->visualItemRect(item)).intersected(list->viewport()->rect());
-        if (!itemRect.isEmpty()) {
-            region -= QRect(list->viewport()->mapTo(this, itemRect.topLeft()), itemRect.size());
-        }
-    };
-    for (const FieldLink& link : _links) {
-        removeField(_ui->inputFields, link.first);
-        removeField(_ui->outputFields, link.second);
-    }
     for (const FunctionBox& box : _functionBoxes) {
-        for (const QListWidgetItem* input : box.inputs) {
-            removeField(_ui->inputFields, input);
-        }
-        removeField(_ui->outputFields, box.output);
         if (!box.label->isHidden()) {
             region -= visibleRect(QRect(box.label->mapTo(this, QPoint(0, 0)), box.label->size()));
         }
@@ -670,17 +720,16 @@ QRegion MapStepDialog::linkClipRegion() const {
  *
  * @return false if the output field is already mapped (from this or another input field)
  */
-bool MapStepDialog::createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
+bool MapStepDialog::createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) const {
     QString sourceField = inputField->text();
     QString destField = outputField->text();
     Id sourceId = inputField->data(Qt::UserRole).toString().toStdString();
     Id destId = outputField->data(Qt::UserRole).toString().toStdString();
     const bool created = _mapStep->map(sourceId, destId);
-    std::cout << sourceId << " -> " << destId << std::endl;
     return created;
 }
 
-void MapStepDialog::removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) {
+void MapStepDialog::removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) const {
     const Id sourceId = inputField->data(Qt::UserRole).toString().toStdString();
     const Id destId = outputField->data(Qt::UserRole).toString().toStdString();
     _mapStep->removeMapping(_mapStep->inputFields().getPosition(sourceId), _mapStep->outputFields().getPosition(destId));

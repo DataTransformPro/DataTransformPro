@@ -68,8 +68,8 @@ class MapStepDialog : public QDialog {
     void contextMenuEvent(QContextMenuEvent* event) override;
 
    private:
-    bool createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
-    void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField);
+    bool createMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) const;
+    void removeMapping(const QListWidgetItem* inputField, const QListWidgetItem* outputField) const;
     void fitListWidths() const;
     void paintLinks(QPainter& painter) const;
     QRegion linkClipRegion() const;

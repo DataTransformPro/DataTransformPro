@@ -14,22 +14,33 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    loadStyleSheet(app, ":/image/light.qss");
+    loadStyleSheet(app, ":/image/dark.qss");
 
+    // mixed types, so each field type icon is shown
     DataFrameSpec input("input");
-    for (const char* name : {"id", "name", "age", "color"}) {
-        input.appendField(std::make_shared<FieldSpec>(name, characterColumn));
-    }
+    input.appendField(std::make_shared<FieldSpec>("id", integerColumn));
+    input.appendField(std::make_shared<FieldSpec>("name", characterColumn));
+    input.appendField(std::make_shared<FieldSpec>("age", characterColumn));
+    input.appendField(std::make_shared<FieldSpec>("color", characterColumn));
+    input.appendField(std::make_shared<FieldSpec>("weight", realColumn));
+    input.appendField(std::make_shared<FieldSpec>("active", booleanColumn));
     DataFrameSpec output("output");
-    for (const char* name : {"identifier", "surname", "carColor", "starsign", "balance"}) {
-        output.appendField(std::make_shared<FieldSpec>(name, characterColumn));
-    }
+    output.appendField(std::make_shared<FieldSpec>("identifier", integerColumn));
+    output.appendField(std::make_shared<FieldSpec>("surname", characterColumn));
+    output.appendField(std::make_shared<FieldSpec>("carColor", characterColumn));
+    output.appendField(std::make_shared<FieldSpec>("starsign", characterColumn));
+    output.appendField(std::make_shared<FieldSpec>("balance", realColumn));
+    output.appendField(std::make_shared<FieldSpec>("enabled", booleanColumn));
 
     // positions: name = 1, age = 2 in input; surname = 1, carColor = 2 in output
     const auto mapStep = std::make_shared<MapStep>("Map", input, output);
     mapStep->mapTransform(1, lowercase, 1, FUNC_LOWERCASE);
     mapStep->mapTransform(2, uppercase, 2, FUNC_UPPERCASE);
 
+    // plain mappings (no function): id -> identifier, weight -> balance, active -> enabled
+    mapStep->map(0, 0);
+    mapStep->map(4, 4);
+    mapStep->map(5, 5);
     MapStepDialog dialog(input, output, mapStep);
     dialog.setWindowTitle("Map Step");
 

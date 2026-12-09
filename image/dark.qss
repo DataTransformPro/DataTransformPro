@@ -726,32 +726,57 @@ QSpinBox {
 
 /** Custom **/
 
+/* MapStepDialog: one canvas holds the input fields, the function boxes and the output fields */
+QFrame#mappingCanvas {
+    background-color: #2b2b2b;
+    border: 1px solid #555555;
+}
+
+QFrame#mappingCanvas QFrame#functionFrame {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#mappingCanvas QLabel#inputLabel,
+QFrame#mappingCanvas QLabel#functionLabel,
+QFrame#mappingCanvas QLabel#outputLabel {
+    color: #bbbbbb;
+    background-color: transparent;
+}
+
 QListWidget#fieldList{
       background-color: transparent;
+      border: none;
 }
 
-/* Base style for each item */
+/* Base style for each item. padding-left leaves room for the port of an output field link */
 QListWidget#fieldList::item {
     color: #bbbbbb;
-    padding: 4px 6px;
+    padding: 1px 4px 1px 14px;
     margin-bottom: 4px;
-    border-radius: 2px;
-    border: 1px solid gray;
-    min-height: 1.4em;
+    border: none;
+    min-height: 1.2em;
 }
 
+/* no bold: links start at the end of the field name, so its width must not change */
 QListWidget#fieldList::item:selected {
-    background-color: #89b4fa;
-    color: #bbbbbb;
-    font-weight: bold;
+    /* stops the QAbstractItemView::item:selected background. the text colour shows the selection, as in light.qss */
+    background-color: transparent;
+    color: #89b4fa;
 }
 
+/* the icon is drawn over the background gradient, at the left of the padding */
 QLabel#functionBox {
     color: #bbbbbb;
     min-height: 1.2em;
-    border: 1px solid grey;
-    border-radius: 4px;
-    padding: 2px 4px;
+    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #5c5634, stop:1 #4a4426);
+    background-image: url(:/image/function_dark.png);
+    background-repeat: no-repeat;
+    background-position: left center;
+    background-origin: padding;
+    border: 1px solid #9a8a40;
+    border-radius: 0px;
+    padding: 1px 4px 1px 25px;
     margin-bottom: 4px;
 }
 
