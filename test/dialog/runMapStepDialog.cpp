@@ -14,7 +14,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    loadStyleSheet(app, ":/image/light.qss");
+    loadStyleSheet(app, ":/image/dark.qss");
 
     // mixed types, so each field type icon is shown
     DataFrameSpec input("input");

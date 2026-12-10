@@ -10,8 +10,8 @@ A well-designed application should communicate the same meaning,
 hierarchy, state and interaction through colour regardless of whether
 the user selects light or dark mode.
 
-This is particularly important for a data-oriented desktop application
-such as a Qt6/C++ application, where users may spend hours looking at
+This is particularly important for a data-oriented application
+like DataTransformPro, where users may spend hours looking at
 tables, data grids, dialogs, charts and interactive controls.
 
 Sections 1–10 are general guidance. Section 11 describes how

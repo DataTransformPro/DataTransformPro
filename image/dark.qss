@@ -728,11 +728,13 @@ QFrame#mappingCanvas QLabel#functionLabel,
 QFrame#mappingCanvas QLabel#outputLabel {
     color: #bbbbbb;
     background-color: transparent;
+    font-weight: bold;
 }
 
 QListWidget#fieldList{
       background-color: transparent;
       border: none;
+      margin-top: 10px;
 }
 
 /* Base style for each item. padding-left leaves room for the port of an output field link */
