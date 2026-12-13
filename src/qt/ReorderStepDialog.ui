@@ -29,7 +29,14 @@
         </widget>
        </item>
        <item>
-        <widget class="QListWidget" name="inputFields"/>
+        <widget class="QListWidget" name="inputFields">
+         <property name="dragEnabled">
+          <bool>true</bool>
+         </property>
+         <property name="dragDropMode">
+          <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>
@@ -86,7 +93,14 @@
         </widget>
        </item>
        <item>
-        <widget class="QListWidget" name="outputFields"/>
+        <widget class="QListWidget" name="outputFields">
+         <property name="dragEnabled">
+          <bool>true</bool>
+         </property>
+         <property name="dragDropMode">
+          <enum>QAbstractItemView::DragDropMode::DragDrop</enum>
+         </property>
+        </widget>
        </item>
       </layout>
      </item>

@@ -29,6 +29,7 @@ int main(int argc, char* argv[]) {
     dialog.setWindowTitle("Reorder Step");
 
     if (dialog.exec() == QDialog::Accepted) {
+        reorderStep->debugPrint();
         std::cout << "Accepted" << std::endl;
     } else {
         std::cout << "Cancelled" << std::endl;

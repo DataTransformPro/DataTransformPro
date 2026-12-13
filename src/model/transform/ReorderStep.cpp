@@ -1,9 +1,40 @@
 #include "ReorderStep.h"
 
 #include <algorithm>
+#include <iostream>
 #include <numeric>
 
 namespace dtp {
+
+namespace {
+
+// field name at pos, or "?" if pos is out of range
+std::string fieldName(const DataFrameSpec& spec, size32 pos) {
+    return pos < spec.size() ? spec.getField(pos)->name() : std::string("?");
+}
+
+void printFields(std::ostream& out, const char* title, const DataFrameSpec& spec) {
+    out << "  " << title << " '" << spec.name() << "' (" << spec.size() << " fields)\n";
+    for (size32 i = 0; i < spec.size(); ++i) {
+        const FieldSpecPtr& field = spec.getField(i);
+        out << "    " << i << ": " << field->name() << " [" << columnTypeToString(field->type()) << "] id=" << field->id() << "\n";
+    }
+}
+
+}  // namespace
+
+void ReorderStep::debugPrint() const {
+    std::ostream& out = std::cout;
+    out << "ReorderStep '" << name() << "' id=" << id() << "\n";
+    printFields(out, "input", _input);
+    printFields(out, "output", _output);
+
+    out << "  order (" << _order.size() << ")\n";
+    for (size32 i = 0; i < _order.size(); ++i) {
+        out << "    " << _order[i] << " " << fieldName(_input, _order[i]) << " -> " << i << " " << fieldName(_output, i) << "\n";
+    }
+    out.flush();
+}
 
 /**
  * each output field starts by reading the input field at the same position

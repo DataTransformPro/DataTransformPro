@@ -4,6 +4,10 @@
 #include "ui_ReorderStepDialog.h"
 #include "widget/FieldIcon.h"
 
+#include <QDropEvent>
+#include <QPainter>
+#include <QProxyStyle>
+
 #include <algorithm>
 #include <vector>
 
@@ -15,6 +19,28 @@ constexpr int InputPositionRole = Qt::UserRole;
 int inputPosition(const QListWidgetItem* item) {
     return item->data(InputPositionRole).toInt();
 }
+
+// draws the drop indicator of a list as a thin line between two items
+class DropLineStyle : public QProxyStyle {
+   public:
+    void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
+                       const QWidget* widget) const override {
+        if (element != PE_IndicatorItemViewItemDrop) {
+            QProxyStyle::drawPrimitive(element, option, painter, widget);
+            return;
+        }
+        // a rectangle (not a line) is a drop on an item or on the viewport: do not draw it
+        if (option->rect.height() > 0) {
+            return;
+        }
+        const QPalette& palette = widget != nullptr ? widget->palette() : option->palette;
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing, false);
+        painter->setPen(QPen(palette.color(QPalette::Highlight), 2));
+        painter->drawLine(option->rect.left(), option->rect.top(), option->rect.right(), option->rect.top());
+        painter->restore();
+    }
+};
 }  // namespace
 
 /**
@@ -33,8 +59,9 @@ ReorderStepDialog::ReorderStepDialog(ReorderStepPtr reorderStep, QWidget* parent
 
     connect(_ui->allRightButton, &QPushButton::clicked, this, [this] { moveAllRight(); });
     connect(_ui->allLeftButton, &QPushButton::clicked, this, [this] { moveAllLeft(); });
-    connect(_ui->singleRightButton, &QPushButton::clicked, this, [this] { moveSelectedRight(); });
+    connect(_ui->singleRightButton, &QPushButton::clicked, this, [this] { moveSelectedRight(-1); });
     connect(_ui->singleLeftButton, &QPushButton::clicked, this, [this] { moveSelectedLeft(); });
+    initializeDragAndDrop();
     initializeFields();
 }
 
@@ -45,6 +72,69 @@ ReorderStepDialog::~ReorderStepDialog() {
 void ReorderStepDialog::accept() {
     applyOrder();
     QDialog::accept();
+}
+
+/**
+ * A drag moves fields between the lists, so a field is never in both lists. The output list
+ * reorders by drag and drop. The input list does not reorder: the event filter puts a dropped field
+ * back at its input field position.
+ */
+void ReorderStepDialog::initializeDragAndDrop() {
+    for (QListWidget* list : {_ui->inputFields, _ui->outputFields}) {
+        list->setDragEnabled(true);
+        list->setAcceptDrops(true);
+        list->setDragDropMode(QAbstractItemView::DragDrop);
+        list->setDefaultDropAction(Qt::MoveAction);
+        list->viewport()->installEventFilter(this);
+    }
+    _ui->inputFields->setDropIndicatorShown(false);
+    _ui->outputFields->setDropIndicatorShown(true);
+
+    // the dialog owns the style, as QWidget::setStyle does not take ownership
+    auto* style = new DropLineStyle();
+    style->setParent(this);
+    _ui->outputFields->setStyle(style);
+}
+
+bool ReorderStepDialog::eventFilter(QObject* watched, QEvent* event) {
+    const QEvent::Type type = event->type();
+    if (type != QEvent::DragEnter && type != QEvent::DragMove && type != QEvent::Drop) {
+        return QDialog::eventFilter(watched, event);
+    }
+    auto* dropEvent = static_cast<QDropEvent*>(event);
+
+    if (watched == _ui->outputFields->viewport()) {
+        // a copy (e.g. with the option key held) would duplicate the field
+        dropEvent->setDropAction(Qt::MoveAction);
+        if (type != QEvent::Drop || dropEvent->source() != _ui->inputFields) {
+            return QDialog::eventFilter(watched, event);
+        }
+        // the dialog moves the fields, so a copy from the input list cannot leave a duplicate
+        moveSelectedRight(outputDropRow(dropEvent->position().toPoint()));
+        // the fields are already moved, so the input list must not remove the selected items again
+        dropEvent->setDropAction(Qt::CopyAction);
+        dropEvent->accept();
+        return true;
+    }
+    if (watched != _ui->inputFields->viewport()) {
+        return QDialog::eventFilter(watched, event);
+    }
+
+    // the input list only accepts fields from the output list
+    if (dropEvent->source() != _ui->outputFields) {
+        dropEvent->ignore();
+        return true;
+    }
+    if (type == QEvent::Drop) {
+        // the dragged fields are the selected output fields
+        moveSelectedLeft();
+        // the fields are already moved, so the output list must not remove the selected items again
+        dropEvent->setDropAction(Qt::CopyAction);
+    } else {
+        dropEvent->setDropAction(Qt::MoveAction);
+    }
+    dropEvent->accept();
+    return true;
 }
 
 /**
@@ -93,14 +183,29 @@ void ReorderStepDialog::moveAllLeft() const {
 }
 
 /**
- * appends the selected input fields to the output, in input field order
+ * inserts the selected input fields in the output at row (-1 appends), in input field order
  */
-void ReorderStepDialog::moveSelectedRight() const {
+void ReorderStepDialog::moveSelectedRight(int row) const {
     QList<QListWidgetItem*> selected = _ui->inputFields->selectedItems();
     std::ranges::sort(selected, {}, inputPosition);
-    for (QListWidgetItem* item : selected) {
-        _ui->outputFields->addItem(_ui->inputFields->takeItem(_ui->inputFields->row(item)));
+    if (row < 0 || row > _ui->outputFields->count()) {
+        row = _ui->outputFields->count();
     }
+    for (QListWidgetItem* item : selected) {
+        _ui->outputFields->insertItem(row++, _ui->inputFields->takeItem(_ui->inputFields->row(item)));
+    }
+}
+
+/**
+ * the output row for a drop at the viewport point: the drop line is above or below the item under the point
+ */
+int ReorderStepDialog::outputDropRow(const QPoint& point) const {
+    const QModelIndex index = _ui->outputFields->indexAt(point);
+    if (!index.isValid()) {
+        return _ui->outputFields->count();
+    }
+    const QRect rect = _ui->outputFields->visualRect(index);
+    return point.y() < rect.center().y() ? index.row() : index.row() + 1;
 }
 
 void ReorderStepDialog::moveSelectedLeft() const {

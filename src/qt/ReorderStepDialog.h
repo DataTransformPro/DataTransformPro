@@ -28,14 +28,24 @@ class ReorderStepDialog : public QDialog {
     // writes the output field order to the step, then closes the dialog
     void accept() override;
 
+   protected:
+    // drops on the input list put the fields back in input field order, and the input list does not reorder
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
    private:
+    void initializeDragAndDrop();
+
     void initializeFields() const;
 
     void moveAllRight() const;
 
     void moveAllLeft() const;
 
-    void moveSelectedRight() const;
+    // inserts the selected input fields at the output row; -1 appends them
+    void moveSelectedRight(int row) const;
+
+    // the output row where a drop at the output viewport point inserts fields
+    int outputDropRow(const QPoint& point) const;
 
     void moveSelectedLeft() const;
 
