@@ -378,6 +378,8 @@ set(PROJECT_SOURCES
         src/qt/widget/ComboHelper.cpp
         src/qt/widget/DialogHelper.h
         src/qt/widget/DialogHelper.cpp
+        src/qt/widget/FieldIcon.h
+        src/qt/widget/FieldIcon.cpp
         src/plugin/PluginLibrary.cpp
         src/plugin/PluginLibrary.h
         src/plugin/PluginEntry.cpp
@@ -496,6 +498,9 @@ set(PROJECT_SOURCES
         src/model/arithmetic/OperatorToken.h
         src/model/arithmetic/FormulaExpression.cpp
         src/model/arithmetic/FormulaExpression.h
+        src/qt/ReorderStepDialog.cpp
+        src/qt/ReorderStepDialog.h
+        src/qt/ReorderStepDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -593,6 +598,12 @@ add_executable(RunTransformBuildTabDialog
 
 add_executable(RunMapStepDialog
         test/dialog/runMapStepDialog.cpp
+        test/dialog/DialogRunnerHelper.h
+        ${PROJECT_SOURCES}
+)
+
+add_executable(RunReorderStepDialog
+        test/dialog/runReorderStepDialog.cpp
         test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
@@ -700,6 +711,14 @@ target_link_libraries(RunMapStepDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunReorderStepDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 target_link_libraries(RunFunctionDialog
         cpptrace::cpptrace
         plugin_api
@@ -726,6 +745,8 @@ target_sources(RunRenameDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunTransformBuildTabDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunMapStepDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunReorderStepDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunFunctionDialog PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -913,7 +934,7 @@ if(WIN32)
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
     foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
             RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog
-            RunMapStepDialog RunFunctionDialog RunAddStringFunctionWidget)
+            RunMapStepDialog RunReorderStepDialog RunFunctionDialog)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
                         --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw

@@ -121,8 +121,6 @@ void MapStep::debugPrint() const {
 MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, input, output) {
 }
 
-
-
 void MapStep::removeMapping(size32 input, size32 output) {
     std::erase_if(_mapping, [input, output](const SingleTransform& tf) { return tf.inputPos == input && tf.outputPos == output; });
 }

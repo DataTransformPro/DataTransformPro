@@ -39,6 +39,7 @@ void TransformBuildTab::setTransform(const TransformPtr& transform, TransformQtM
 
 void TransformBuildTab::initStepList() {
   QListWidget* steps = _ui->stepList;
+    steps->addItem(MAP_STEP);
     steps->addItem(REORDER_STEP);
     steps->addItem(TRANSFORM_STEP);
 }
@@ -51,7 +52,7 @@ void TransformBuildTab::initTransformView() {
     connect(view, &QAbstractItemView::doubleClicked, this, &TransformBuildTab::onStepDoubleClicked);
 }
 
-void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) {
+void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
     if (!index.isValid()) {
         return;
     }

@@ -9,6 +9,7 @@ namespace dtp {
 // the step types a user can drop on the model
 inline const QString REORDER_STEP = "Reorder Fields";
 inline const QString TRANSFORM_STEP = "Transform Values";
+inline const QString MAP_STEP = "Map Values";
 
 /**
  * Model used in Transform Builder Tab. User defining transform

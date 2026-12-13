@@ -567,9 +567,15 @@ QFrame#mappingCanvas QFrame#functionFrame {
     border: none;
 }
 
-QFrame#mappingCanvas QLabel#inputLabel,
-QFrame#mappingCanvas QLabel#functionLabel,
-QFrame#mappingCanvas QLabel#outputLabel {
+/* *StepDialog and transform widgets: title above the input fields and the output fields */
+QLabel#inputFieldTitle,
+QLabel#outputFieldTitle {
+    color: #222222;
+    background-color: transparent;
+    font-weight: bold;
+}
+
+QFrame#mappingCanvas QLabel#functionLabel {
     color: #222222;
     background-color: transparent;
     font-weight: bold;

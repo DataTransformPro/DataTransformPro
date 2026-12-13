@@ -48,6 +48,7 @@ class ReorderStep : public InOutStep {
     ReorderStep& operator=(ReorderStep&&) = delete;
 };
 
+using ReorderStepPtr = std::shared_ptr<ReorderStep>;
 }  // namespace dtp
 
 #endif

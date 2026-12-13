@@ -21,7 +21,9 @@ namespace {
 // a new step reads and writes the fields of the transform's input frame. Null if name is not a step type
 FunctionStepPtr createStep(const QString& name, const DataFramePtr& frame) {
     if (name == REORDER_STEP) {
-        return std::make_shared<ReorderStep>(name.toStdString(), makeDataFrameSpec(frame), makeDataFrameSpec(frame));
+        // output starts empty: the user chooses the output fields in ReorderStepDialog
+        const DataFrameSpec input = makeDataFrameSpec(frame);
+        return std::make_shared<ReorderStep>(name.toStdString(), input, DataFrameSpec(input.name()));
     }
     if (name == TRANSFORM_STEP) {
         return std::make_shared<MapStep>(name.toStdString(), makeDataFrameSpec(frame), makeDataFrameSpec(frame));

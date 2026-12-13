@@ -35,7 +35,7 @@ class TransformBuildTab : public QFrame {
 
    private slots:
     // a row in the transform view was double-clicked. Opens the step for that row
-    void onStepDoubleClicked(const QModelIndex& index);
+    void onStepDoubleClicked(const QModelIndex& index) const;
 
    private:
     void initStepList();

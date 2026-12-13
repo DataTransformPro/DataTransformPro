@@ -19,6 +19,7 @@
 #include "transform/FunctionNames.h"
 #include "ui_MapStepDialog.h"
 #include "widget/DialogHelper.h"
+#include "widget/FieldIcon.h"
 
 #include <iostream>
 
@@ -35,8 +36,6 @@ constexpr double linkHitDistance = 3.0;
 constexpr int portRadius = 3;
 // space between the end of an input field name and its port
 constexpr int portGap = 3;
-// size of the field type icons (image/field_*.png)
-constexpr QSize fieldIconSize(20, 16);
 // space between a function box and the sides of functionFrame
 constexpr int boxMargin = 8;
 // space between a function box's text and its left and right sides
@@ -55,21 +54,6 @@ int visibleCentreY(const QRect& rect) {
 // visible part of a field row or function box (rect without its bottom margin)
 QRect visibleRect(const QRect& rect) {
     return rect.adjusted(0, 0, 0, -fieldItemMargin);
-}
-
-// icon for a field type. types without their own icon (category, date) use the text icon
-QIcon fieldIcon(const ColumnType type) {
-    switch (type) {
-        case booleanColumn:
-            return QIcon(":/image/field_boolean.png");
-        case integerColumn:
-            return QIcon(":/image/field_integer.png");
-        case realColumn:
-        case numericColumn:
-            return QIcon(":/image/field_real.png");
-        default:
-            return QIcon(":/image/field_text.png");
-    }
 }
 
 /**

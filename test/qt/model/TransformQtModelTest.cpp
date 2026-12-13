@@ -107,7 +107,8 @@ TEST_CASE("TransformBuildTab - drag from step list appends and shows", "[Transfo
     REQUIRE(view);
     REQUIRE(steps->defaultDropAction() == Qt::CopyAction);  // a move removes the item from the step list
 
-    const QModelIndex source = steps->model()->index(1, 0);
+    // step list rows: MAP_STEP, REORDER_STEP, TRANSFORM_STEP
+    const QModelIndex source = steps->model()->index(2, 0);
     const std::unique_ptr<QMimeData> data(steps->model()->mimeData({source}));
 
     SECTION("on the empty area of the view") {
@@ -120,5 +121,5 @@ TEST_CASE("TransformBuildTab - drag from step list appends and shows", "[Transfo
     REQUIRE(2 == view->model()->rowCount());
     REQUIRE(view->model()->index(0, 1).data().toString() == "first");
     REQUIRE(view->model()->index(1, 1).data().toString() == TRANSFORM_STEP);
-    REQUIRE(2 == steps->count());
+    REQUIRE(3 == steps->count());
 }

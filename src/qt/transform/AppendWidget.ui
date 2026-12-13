@@ -29,7 +29,7 @@
      <item>
       <layout class="QVBoxLayout" name="verticalLayout">
        <item>
-        <widget class="QLabel" name="inputLabel">
+        <widget class="QLabel" name="inputFieldTitle">
          <property name="minimumSize">
           <size>
            <width>100</width>
@@ -75,7 +75,7 @@
      <item>
       <layout class="QVBoxLayout" name="verticalLayout_2">
        <item>
-        <widget class="QLabel" name="outputLabel">
+        <widget class="QLabel" name="outputFieldTitle">
          <property name="minimumSize">
           <size>
            <width>100</width>

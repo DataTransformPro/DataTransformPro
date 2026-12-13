@@ -31,7 +31,7 @@
               <number>0</number>
              </property>
              <item alignment="Qt::AlignmentFlag::AlignHCenter">
-              <widget class="QLabel" name="inputLabel">
+              <widget class="QLabel" name="inputFieldTitle">
                <property name="text">
                 <string>Input Row</string>
                </property>
@@ -103,7 +103,7 @@
            <item>
             <layout class="QVBoxLayout" name="verticalLayout">
              <item>
-              <widget class="QLabel" name="outputLabel">
+              <widget class="QLabel" name="outputFieldTitle">
                <property name="text">
                 <string>Output Row</string>
                </property>
