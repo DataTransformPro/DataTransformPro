@@ -3,12 +3,14 @@
 
 #include "TransformBuildTab.h"
 #include "ui_TransformBuildTab.h"
+#include "MapStepDialog.h"
+#include "ReorderStepDialog.h"
+#include "model/transform/MapStep.h"
 #include "model/transform/ReorderStep.h"
 #include "qt/model/TransformQtModel.h"
 
 #include <QListWidget>
 #include <QTableView>
-#include <iostream>
 
 namespace dtp {
 TransformBuildTab::TransformBuildTab(QWidget* parent) : QFrame(parent), _ui(new Ui::TransformBuildTab) {
@@ -41,7 +43,6 @@ void TransformBuildTab::initStepList() {
   QListWidget* steps = _ui->stepList;
     steps->addItem(MAP_STEP);
     steps->addItem(REORDER_STEP);
-    steps->addItem(TRANSFORM_STEP);
 }
 
 void TransformBuildTab::initTransformView() {
@@ -53,16 +54,31 @@ void TransformBuildTab::initTransformView() {
 }
 
 void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
-    if (!index.isValid()) {
+    if (!index.isValid() || !_transform) {
         return;
     }
-    const int row = index.row();
-    QItemSelectionModel* model = _ui->transformView->selectionModel();
-    if (model && model->hasSelection()) {
-        QModelIndexList sel = model->selectedRows();
-        if (!sel.isEmpty()) {
-            const QModelIndex selected = sel.first();
-            const FunctionStepPtr step = _transform->step(selected.row());
+    const FunctionStepPtr step = _transform->step(index.row());
+    if (!step) {
+        return;
+    }
+    switch (step->type()) {
+        case StepType::MAP: {
+            const MapStepPtr mapStep = std::dynamic_pointer_cast<MapStep>(step);
+            if (!mapStep) {
+                return;
+            }
+            MapStepDialog dialog(mapStep->inputFields(), mapStep->outputFields(), mapStep, window());
+            dialog.exec();
+            return;
+        }
+        case StepType::REORDER: {
+            const ReorderStepPtr reorderStep = std::dynamic_pointer_cast<ReorderStep>(step);
+            if (!reorderStep) {
+                return;
+            }
+            ReorderStepDialog dialog(reorderStep, window());
+            dialog.exec();
+            return;
         }
     }
 }

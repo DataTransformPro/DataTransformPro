@@ -10,6 +10,9 @@
 namespace dtp {
 
 
+// the kind of a concrete step. A view uses it to choose the dialog that edits the step
+enum class StepType { MAP, REORDER };
+
 struct FunctionItem {
     std::pair<size32,size32> fields;  // input position -> output position
     std::string name;                 // function name, eg. "trim", "add"
@@ -30,6 +33,8 @@ class FunctionStep {
     const Id& id() const;
 
     const std::string& name() const;
+
+    virtual StepType type() const = 0;
 
     virtual TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) = 0;
 

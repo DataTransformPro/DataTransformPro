@@ -12,10 +12,10 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("TransformQtModel", LOG_FILE());
 
-static const size32 COLUMN_STEP_NUMBER = 0;
-static const size32 COLUMN_STEP_NAME = 1;
-static const size32 COLUMN_STEP_STATUS = 2;
-static const size32 COLUMN_STEP_DEBUG_STATUS = 3;
+static constexpr size32 COLUMN_STEP_NUMBER = 0;
+static constexpr size32 COLUMN_STEP_NAME = 1;
+static constexpr size32 COLUMN_STEP_STATUS = 2;
+static constexpr size32 COLUMN_STEP_DEBUG_STATUS = 3;
 
 namespace {
 // a new step reads and writes the fields of the transform's input frame. Null if name is not a step type
@@ -25,7 +25,7 @@ FunctionStepPtr createStep(const QString& name, const DataFramePtr& frame) {
         const DataFrameSpec input = makeDataFrameSpec(frame);
         return std::make_shared<ReorderStep>(name.toStdString(), input, DataFrameSpec(input.name()));
     }
-    if (name == TRANSFORM_STEP) {
+    if (name == MAP_STEP) {
         return std::make_shared<MapStep>(name.toStdString(), makeDataFrameSpec(frame), makeDataFrameSpec(frame));
     }
     return nullptr;

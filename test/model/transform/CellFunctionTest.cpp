@@ -42,7 +42,7 @@ TEST_CASE("CellFunction - toCellFunction finds function by name", "[CellFunction
 TEST_CASE("CellFunction - toCellFunction unknown name is nullopt", "[CellFunction]") {
     REQUIRE_FALSE(toCellFunction("Unknown").has_value());
     REQUIRE_FALSE(toCellFunction("").has_value());
-    REQUIRE_FALSE(toCellFunction("uppercase").has_value());
+    REQUIRE_FALSE(toCellFunction("Uppercase").has_value());  // names are case-sensitive
 }
 
 TEST_CASE("CellFunction - factory keeps its own copy of arguments", "[CellFunction]") {

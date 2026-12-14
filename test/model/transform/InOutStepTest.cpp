@@ -21,6 +21,9 @@ class TestInOutStep : public InOutStep {
    public:
     using InOutStep::InOutStep;
 
+    // any value: these tests do not use the step type
+    StepType type() const override { return StepType::MAP; }
+
     TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override { return {}; }
 };
 

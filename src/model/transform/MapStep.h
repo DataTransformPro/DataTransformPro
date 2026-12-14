@@ -121,6 +121,8 @@ class MapStep : public InOutStep {
     // output positions of single mappings in the order they were mapped, empty if input is not mapped
     std::vector<size32> mappingsFor(size32 input) const;
 
+    StepType type() const override { return StepType::MAP; }
+
     TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     // prints name, input/output fields and all single, concat and formula mappings to std::cout

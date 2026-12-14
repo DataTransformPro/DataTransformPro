@@ -54,7 +54,7 @@ TEST_CASE("TransformQtModel - drop creates step of the dragged type", "[Transfor
     TransformQtModel model(transform);
 
     const auto reorder = dragData(REORDER_STEP);
-    const auto map = dragData(TRANSFORM_STEP);
+    const auto map = dragData(MAP_STEP);
     REQUIRE(model.dropMimeData(reorder.get(), Qt::CopyAction, -1, -1, QModelIndex()));
     REQUIRE(model.dropMimeData(map.get(), Qt::CopyAction, -1, -1, QModelIndex()));
 
@@ -68,13 +68,13 @@ TEST_CASE("TransformQtModel - drop on a row still appends", "[TransformQtModel]"
     const TransformPtr transform = smallTransform();
     TransformQtModel model(transform);
     const auto reorder = dragData(REORDER_STEP);
-    const auto map = dragData(TRANSFORM_STEP);
+    const auto map = dragData(MAP_STEP);
 
     REQUIRE(model.dropMimeData(reorder.get(), Qt::CopyAction, -1, -1, QModelIndex()));
     REQUIRE(model.dropMimeData(map.get(), Qt::CopyAction, 0, 0, QModelIndex()));
 
     REQUIRE(2 == model.rowCount(QModelIndex()));
-    REQUIRE(model.index(1, 1).data().toString() == TRANSFORM_STEP);
+    REQUIRE(model.index(1, 1).data().toString() == MAP_STEP);
 }
 
 TEST_CASE("TransformQtModel - rejects unknown step and move action", "[TransformQtModel]") {
@@ -107,8 +107,8 @@ TEST_CASE("TransformBuildTab - drag from step list appends and shows", "[Transfo
     REQUIRE(view);
     REQUIRE(steps->defaultDropAction() == Qt::CopyAction);  // a move removes the item from the step list
 
-    // step list rows: MAP_STEP, REORDER_STEP, TRANSFORM_STEP
-    const QModelIndex source = steps->model()->index(2, 0);
+    // step list rows: MAP_STEP, REORDER_STEP
+    const QModelIndex source = steps->model()->index(0, 0);
     const std::unique_ptr<QMimeData> data(steps->model()->mimeData({source}));
 
     SECTION("on the empty area of the view") {
@@ -120,6 +120,6 @@ TEST_CASE("TransformBuildTab - drag from step list appends and shows", "[Transfo
 
     REQUIRE(2 == view->model()->rowCount());
     REQUIRE(view->model()->index(0, 1).data().toString() == "first");
-    REQUIRE(view->model()->index(1, 1).data().toString() == TRANSFORM_STEP);
-    REQUIRE(3 == steps->count());
+    REQUIRE(view->model()->index(1, 1).data().toString() == MAP_STEP);
+    REQUIRE(2 == steps->count());
 }
