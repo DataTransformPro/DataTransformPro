@@ -124,21 +124,24 @@ void ReorderStep::clearOutputFields() {
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count
  */
-TransformResult ReorderStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
-    TransformResult result;
-    result.stepId = id();
-    result.stepName = name();
+TransformResultPtr ReorderStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
+    // a result is allocated only on failure, so a successful row costs no allocation
+    const auto failure = [this](std::string message) {
+        TransformResultPtr result = std::make_shared<TransformResult>();
+        result->stepId = id();
+        result->stepName = name();
+        result->message = std::move(message);
+        return result;
+    };
 
     outputRow.resize(_order.size());
     for (size32 i = 0; i < _order.size(); i++) {
         if (_order[i] >= inputRow.size()) {
-            result.message = "Input index " + std::to_string(_order[i]) + " is beyond row size " + std::to_string(inputRow.size());
-            return result;
+            return failure("Input index " + std::to_string(_order[i]) + " is beyond row size " + std::to_string(inputRow.size()));
         }
         outputRow[i].assign(inputRow[_order[i]]);
     }
 
-    result.success = true;
-    return result;
+    return nullptr;
 }
 }  // namespace dtp

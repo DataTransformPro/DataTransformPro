@@ -335,14 +335,18 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count; strings are reused to keep their capacity
  */
-TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
-    TransformResult result;
-    result.stepId = id();
-    result.stepName = name();
+TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
+    // a result is allocated only on failure, so a successful row costs no allocation
+    const auto failure = [this](std::string message) {
+        TransformResultPtr result = std::make_shared<TransformResult>();
+        result->stepId = id();
+        result->stepName = name();
+        result->message = std::move(message);
+        return result;
+    };
 
     if (!_formulas.empty()) {
-        result.message = "Formula evaluation is not supported yet";
-        return result;
+        return failure("Formula evaluation is not supported yet");
     }
 
     outputRow.resize(_output.size());
@@ -352,8 +356,7 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
 
     for (const SingleTransform& tf : _mapping) {
         if (tf.inputPos >= inputRow.size()) {
-            result.message = "Input index " + std::to_string(tf.inputPos) + " is beyond row size " + std::to_string(inputRow.size());
-            return result;
+            return failure("Input index " + std::to_string(tf.inputPos) + " is beyond row size " + std::to_string(inputRow.size()));
         }
         if (!tf.function) {
             outputRow[tf.outputPos].assign(inputRow[tf.inputPos]);
@@ -362,8 +365,7 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
         try {
             outputRow[tf.outputPos] = (*tf.function)(inputRow[tf.inputPos]);
         } catch (const std::exception& e) {
-            result.message = "Input index " + std::to_string(tf.inputPos) + " to output " + std::to_string(tf.outputPos) + ": " + e.what();
-            return result;
+            return failure("Input index " + std::to_string(tf.inputPos) + " to output " + std::to_string(tf.outputPos) + ": " + e.what());
         }
     }
 
@@ -372,8 +374,7 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
         for (size_t i = 0; i < ct.inputPos.size(); ++i) {
             const size32 pos = ct.inputPos[i];
             if (pos >= inputRow.size()) {
-                result.message = "Input index " + std::to_string(pos) + " is beyond row size " + std::to_string(inputRow.size());
-                return result;
+                return failure("Input index " + std::to_string(pos) + " is beyond row size " + std::to_string(inputRow.size()));
             }
             if (i > 0) {
                 value.append(ct.separator);
@@ -382,8 +383,7 @@ TransformResult MapStep::execute(std::vector<std::string_view>& inputRow, std::v
         }
     }
 
-    result.success = true;
-    return result;
+    return nullptr;
 }
 
 }  // namespace dtp

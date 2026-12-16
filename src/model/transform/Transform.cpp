@@ -84,8 +84,8 @@ size32 Transform::size() const {
     return _steps.size();
 }
 
-TransformResult Transform::execute() const {
-    TransformResult result;
+TransformResultPtr Transform::execute() const {
+    TransformResultPtr result = std::make_shared<TransformResult>();
 
     std::ofstream transformed(_outputFrame.string(), std::ios::out);
 
@@ -102,11 +102,12 @@ TransformResult Transform::execute() const {
             _inputFrame->row(i, row);
             for (size32 s = 0; s < _steps.size(); s++) {
                 std::vector<std::string>& outputRow = outputRows[s % 2];
-                TransformResult stepResult = _steps[s]->execute(row, outputRow);
-                if (!stepResult.success) {
-                    stepResult.transformId = _id;
-                    stepResult.transformName = _name;
-                    stepResult.row = i + 1;
+                TransformResultPtr stepResult = _steps[s]->execute(row, outputRow);
+                // a step returns nullptr on success
+                if (stepResult) {
+                    stepResult->transformId = _id;
+                    stepResult->transformName = _name;
+                    stepResult->row = i + 1;
                     return stepResult;
                 }
                 // safe to overwrite: the step has finished reading row
@@ -123,15 +124,15 @@ TransformResult Transform::execute() const {
             transformed << '\n';
             row.clear();
         }
-        result.success = true;
+        result->success = true;
     } catch (TransformException& e) {
-        result.success = false;
-        result.message = e.error();
+        result->success = false;
+        result->message = e.error();
     } catch (std::exception& e) {
-        result.success = false;
-        result.message = e.what();
+        result->success = false;
+        result->message = e.what();
     } catch (...) {
-        result.success = false;
+        result->success = false;
     }
     transformed.close();
     return result;

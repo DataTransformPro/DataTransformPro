@@ -123,7 +123,7 @@ class MapStep : public InOutStep {
 
     StepType type() const override { return StepType::MAP; }
 
-    TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
+    TransformResultPtr execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     // prints name, input/output fields and all single, concat and formula mappings to std::cout
     void debugPrint() const;

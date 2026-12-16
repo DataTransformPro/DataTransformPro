@@ -88,7 +88,7 @@ TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
 
-    REQUIRE(transform.execute().success);
+    REQUIRE(transform.execute()->success);
     // input quotes are kept as-is in the output
     REQUIRE(",,\"serge\"\n,,\"kathy\"\n,,\"paul\"\n" == readFile(outputFrame("transform_chained_steps.csv")));
 }
@@ -106,12 +106,41 @@ TEST_CASE("Transform - execute feeds step output to next step", "[Transform]") {
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
 
-    const TransformResult result = transform.execute();
+    const TransformResultPtr result = transform.execute();
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE("second" == result.stepName);
-    REQUIRE(transform.id() == result.transformId);
-    REQUIRE(1 == result.row);
+    REQUIRE_FALSE(result->success);
+    REQUIRE("second" == result->stepName);
+    REQUIRE(transform.id() == result->transformId);
+    REQUIRE(1 == result->row);
+}
+
+TEST_CASE("Transform - failed step result names the transform", "[Transform]") {
+    Transform transform(loadSmallCsv(), outputFrame("transform_failed_step_name.csv"));
+    transform.setName("my transform");
+    // the first step narrows each row to 1 value, so the second step's read at position 2 fails
+    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    first->clearOutputFields();
+    first->addOutputField(std::make_shared<FieldSpec>("out-1", "out-1", integerColumn));
+    first->map(0, 0);
+    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    second->map(2, 0);
+    const Id stepId = second->id();
+    transform.addStep(std::move(first));
+    transform.addStep(std::move(second));
+
+    const TransformResultPtr result = transform.execute();
+
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
+    REQUIRE(stepId == result->stepId);
+    REQUIRE("my transform" == result->transformName);
+}
+
+TEST_CASE("Transform - each execute returns a new result", "[Transform]") {
+    Transform transform(loadSmallCsv(), outputFrame("transform_new_result.csv"));
+
+    REQUIRE(transform.execute() != transform.execute());
 }
 
 TEST_CASE("Transform - not copyable or movable", "[Transform]") {

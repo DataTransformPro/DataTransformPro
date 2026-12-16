@@ -249,10 +249,7 @@ TEST_CASE("MapStep - execute copies mapped values", "[MapStep]") {
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output;
 
-    const TransformResult result = step.execute(input, output);
-
-    REQUIRE(result.success);
-    REQUIRE(step.id() == result.stepId);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"c", "a", "a"} == output);
 }
 
@@ -262,7 +259,7 @@ TEST_CASE("MapStep - execute leaves unmapped outputs empty", "[MapStep]") {
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output{"old-1", "old-2", "old-3", "old-4"};
 
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"", "b", ""} == output);
 }
 
@@ -272,11 +269,12 @@ TEST_CASE("MapStep - execute fails on short input row", "[MapStep]") {
     std::vector<std::string_view> input{"a"};
     std::vector<std::string> output;
 
-    const TransformResult result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(input, output);
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE_FALSE(result.message.empty());
-    REQUIRE(step.name() == result.stepName);
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
+    REQUIRE(step.name() == result->stepName);
 }
 
 TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
@@ -347,7 +345,7 @@ TEST_CASE("MapStep - mapTransform same pair keeps first function", "[MapStep]") 
     std::vector<std::string> output;
 
     REQUIRE(1 == step.mapping().size());
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"a!", "", ""} == output);
 }
 
@@ -359,7 +357,7 @@ TEST_CASE("MapStep - execute applies transform functions", "[MapStep]") {
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output;
 
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"a!", ">a", "c"} == output);
 }
 
@@ -369,10 +367,11 @@ TEST_CASE("MapStep - execute fails when a transform throws", "[MapStep]") {
     std::vector<std::string_view> input{"abc", "b", "c"};
     std::vector<std::string> output;
 
-    const TransformResult result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(input, output);
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE_FALSE(result.message.empty());
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
 }
 
 TEST_CASE("MapStep - remove input field keeps transform", "[MapStep]") {
@@ -385,7 +384,7 @@ TEST_CASE("MapStep - remove input field keeps transform", "[MapStep]") {
     std::vector<std::string> output;
 
     REQUIRE(Positions{1} == step.mappingsFor(0));
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"", "b!", ""} == output);
 }
 
@@ -404,7 +403,7 @@ TEST_CASE("MapStep - execute joins concat inputs in order", "[MapStep]") {
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output{"old-1", "old-2", "old-3"};
 
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"a", "cac", ""} == output);
     REQUIRE(1 == step.concatMapping().size());
     REQUIRE(step.mappingsFor(2).empty());
@@ -436,10 +435,11 @@ TEST_CASE("MapStep - execute fails on short row for concat", "[MapStep]") {
     std::vector<std::string_view> input{"a"};
     std::vector<std::string> output;
 
-    const TransformResult result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(input, output);
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE_FALSE(result.message.empty());
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
 }
 
 TEST_CASE("MapStep - remove input field removes concat using it", "[MapStep]") {
@@ -485,7 +485,7 @@ TEST_CASE("MapStep - execute puts concat separator between values", "[MapStep]")
     std::vector<std::string_view> input{"a", "", "c"};
     std::vector<std::string> output;
 
-    REQUIRE(step.execute(input, output).success);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(std::vector<std::string>{"a, , c", "c", ""} == output);
     REQUIRE(", " == step.concatMapping()[0].separator);
 }
@@ -561,10 +561,11 @@ TEST_CASE("MapStep - execute with formula fails as unsupported", "[MapStep]") {
     std::vector<std::string_view> input{"1", "2", "3"};
     std::vector<std::string> output;
 
-    const TransformResult result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(input, output);
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE_FALSE(result.message.empty());
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
 }
 
 TEST_CASE("MapStep - removeOutputMappings frees only that output", "[MapStep]") {

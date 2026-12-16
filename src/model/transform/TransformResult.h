@@ -1,5 +1,6 @@
 #ifndef DTP_TRANSFORMRESULT_H
 #define DTP_TRANSFORMRESULT_H
+#include <memory>
 #include <string>
 
 #include "core/Id.h"
@@ -15,6 +16,8 @@ struct TransformResult {
     std::string stepName;
     size64 row{};
 };
+
+using TransformResultPtr = std::shared_ptr<TransformResult>;
 
 }  // namespace dtp
 

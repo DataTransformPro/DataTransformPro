@@ -501,6 +501,10 @@ set(PROJECT_SOURCES
         src/qt/ReorderStepDialog.cpp
         src/qt/ReorderStepDialog.h
         src/qt/ReorderStepDialog.ui
+        src/model/transform/RunHistory.cpp
+        src/model/transform/RunHistory.h
+        src/model/transform/SingleRun.cpp
+        src/model/transform/SingleRun.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -790,6 +794,8 @@ add_executable(UnitTests
         test/model/transform/ReorderStepTest.cpp
         test/model/transform/MapStepTest.cpp
         test/model/transform/TransformTest.cpp
+        test/model/transform/SingleRunTest.cpp
+        test/model/transform/RunHistoryTest.cpp
         test/model/arithmetic/FormulaTokenTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h

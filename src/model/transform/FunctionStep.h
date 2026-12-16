@@ -36,7 +36,8 @@ class FunctionStep {
 
     virtual StepType type() const = 0;
 
-    virtual TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) = 0;
+    // returns nullptr on success; a failure result names the step and its error message
+    virtual TransformResultPtr execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) = 0;
 
     FunctionStep(const FunctionStep&) = delete;
 

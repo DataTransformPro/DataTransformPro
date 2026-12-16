@@ -24,7 +24,7 @@ class TestInOutStep : public InOutStep {
     // any value: these tests do not use the step type
     StepType type() const override { return StepType::MAP; }
 
-    TransformResult execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override { return {}; }
+    TransformResultPtr execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override { return nullptr; }
 };
 
 Order order(const DataFrameSpec& spec) {

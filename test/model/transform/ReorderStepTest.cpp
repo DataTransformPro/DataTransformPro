@@ -169,10 +169,7 @@ TEST_CASE("ReorderStep - execute copies values in new order", "[ReorderStep]") {
     // TODO should output contain old-4 value as well
     Values output{"old-1", "old-2", "old-3", "old-4"};
 
-    const TransformResult result = step.execute(input, output);
-
-    REQUIRE(result.success);
-    REQUIRE(step.id() == result.stepId);
+    REQUIRE(nullptr == step.execute(input, output));
     REQUIRE(Values{"2", "3", "1"} == output);
 }
 
@@ -181,11 +178,12 @@ TEST_CASE("ReorderStep - execute fails on short input row", "[ReorderStep]") {
     std::vector<std::string_view> input{"1", "2"};
     Values output;
 
-    const TransformResult result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(input, output);
 
-    REQUIRE_FALSE(result.success);
-    REQUIRE_FALSE(result.message.empty());
-    REQUIRE(step.name() == result.stepName);
+    REQUIRE(result);
+    REQUIRE_FALSE(result->success);
+    REQUIRE_FALSE(result->message.empty());
+    REQUIRE(step.name() == result->stepName);
 }
 
 TEST_CASE("ReorderStep - is an InOutStep, not copyable/movable", "[ReorderStep]") {

@@ -45,7 +45,7 @@ class Transform {
 
     void removeStep(const Id& step);
 
-    TransformResult execute() const;
+    TransformResultPtr execute() const;
 
     size32 size() const;
 
