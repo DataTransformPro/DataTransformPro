@@ -82,13 +82,13 @@ TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
     Transform transform(loadSmallCsv(), outputFrame("transform_chained_steps.csv"));
     auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     first->map(0, 2);
-    first->map(2, 0);
     auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     second->map(2, 2);
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
 
-    REQUIRE(transform.execute()->success);
+    TransformResultPtr result = transform.execute();
+    REQUIRE(result->success);
     // input quotes are kept as-is in the output
     REQUIRE(",,\"serge\"\n,,\"kathy\"\n,,\"paul\"\n" == readFile(outputFrame("transform_chained_steps.csv")));
 }
