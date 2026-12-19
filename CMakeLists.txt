@@ -864,6 +864,7 @@ add_executable(UnitTests
         test/plugin/PluginLibraryTest.cpp
         test/helper/ApplicationHelper.cpp
         test/helper/SamplePluginHelper.h
+        test/helper/TempCleanupListener.cpp
         test/plugin/PluginEntryTest.cpp
         test/qt/KernelDataMessageTest.cpp
         test/qt/StatisticsMessageTest.cpp
