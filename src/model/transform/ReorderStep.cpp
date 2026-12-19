@@ -125,15 +125,6 @@ void ReorderStep::clearOutputFields() {
  * @param outputRow resized to the output field count
  */
 TransformResultPtr ReorderStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
-    // a result is allocated only on failure, so a successful row costs no allocation
-    const auto failure = [this](std::string message) {
-        TransformResultPtr result = std::make_shared<TransformResult>();
-        result->stepId = id();
-        result->stepName = name();
-        result->message = std::move(message);
-        return result;
-    };
-
     outputRow.resize(_order.size());
     for (size32 i = 0; i < _order.size(); i++) {
         if (_order[i] >= inputRow.size()) {

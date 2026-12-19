@@ -43,6 +43,12 @@ class FunctionStep {
 
     FunctionStep(FunctionStep&&) = delete;
 
+   protected:
+    // a failure result for execute(), naming this step. allocate only on failure, so a successful row costs no allocation
+    TransformResultPtr failure(std::string message) const;
+
+   public:
+
     FunctionStep& operator=(const FunctionStep&) = delete;
 
     FunctionStep& operator=(FunctionStep&&) = delete;

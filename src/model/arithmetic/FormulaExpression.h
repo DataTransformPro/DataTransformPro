@@ -2,6 +2,7 @@
 #define DTP_FORMULAEXPRESSION_H
 #include "FormulaToken.h"
 
+#include <functional>
 #include <vector>
 
 namespace dtp {
@@ -24,6 +25,11 @@ class FormulaExpression {
 
     // tokens in the order they were added
     const std::vector<FormulaToken>& tokens() const;
+
+    // value of the field a FieldToken names. throws if the field has no value, eg. it is not a number
+    using FieldValue = std::function<double(const Id&)>;
+
+    double evaluate(const FieldValue& fieldValue) const;
 
     FormulaExpression(const FormulaExpression&) = default;
 

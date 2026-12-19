@@ -555,17 +555,41 @@ TEST_CASE("MapStep - clear removes formulas", "[MapStep]") {
     REQUIRE(step.formulaMapping().empty());
 }
 
-TEST_CASE("MapStep - execute with formula fails as unsupported", "[MapStep]") {
+TEST_CASE("MapStep - execute formula adds field and constant", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(1, 1);
+    step.mapFormula(plusOne(inputId(step, 0)), 2);
+    std::vector<std::string_view> input{"1.5", "b", "c"};
+    std::vector<std::string> output;
+
+    REQUIRE(nullptr == step.execute(input, output));
+    REQUIRE(std::vector<std::string>{"", "b", "2.5"} == output);
+}
+
+TEST_CASE("MapStep - execute formula fails on non-numeric input", "[MapStep]") {
     MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 0)), 0);
-    std::vector<std::string_view> input{"1", "2", "3"};
+    std::vector<std::string_view> input{"abc", "2", "3"};
     std::vector<std::string> output;
 
     const TransformResultPtr result = step.execute(input, output);
 
     REQUIRE(result);
     REQUIRE_FALSE(result->success);
-    REQUIRE_FALSE(result->message.empty());
+    REQUIRE(step.id() == result->stepId);
+    REQUIRE(result->message.find("abc") != std::string::npos);
+
+    std::vector<std::string_view> empty{"", "2", "3"};
+    REQUIRE(step.execute(empty, output));
+}
+
+TEST_CASE("MapStep - execute formula fails on short input row", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.mapFormula(plusOne(inputId(step, 2)), 0);
+    std::vector<std::string_view> input{"1"};
+    std::vector<std::string> output;
+
+    REQUIRE(step.execute(input, output));
 }
 
 TEST_CASE("MapStep - removeOutputMappings frees only that output", "[MapStep]") {

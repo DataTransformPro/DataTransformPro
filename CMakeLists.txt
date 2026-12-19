@@ -797,6 +797,7 @@ add_executable(UnitTests
         test/model/transform/SingleRunTest.cpp
         test/model/transform/RunHistoryTest.cpp
         test/model/arithmetic/FormulaTokenTest.cpp
+        test/model/arithmetic/FormulaExpressionTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
         test/core/pubsub/NumberMessage.cpp

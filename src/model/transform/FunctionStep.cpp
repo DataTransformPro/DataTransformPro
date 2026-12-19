@@ -12,4 +12,12 @@ const Id& FunctionStep::id() const {
 const std::string& FunctionStep::name() const {
     return _name;
 }
+
+TransformResultPtr FunctionStep::failure(std::string message) const {
+    TransformResultPtr result = std::make_shared<TransformResult>();
+    result->stepId = _id;
+    result->stepName = _name;
+    result->message = std::move(message);
+    return result;
+}
 }  // namespace dtp

@@ -48,7 +48,7 @@ struct ConcatTransform {
     std::string separator;
 };
 
-// formula over input fields (FieldToken Ids), written to outputPos. stored only: execute() does not evaluate it yet
+// formula over input fields (FieldToken Ids), evaluated as real numbers by execute() and written to outputPos
 struct FormulaTransform {
     FormulaExpression expression;
     size32 outputPos;

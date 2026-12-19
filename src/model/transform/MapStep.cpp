@@ -1,5 +1,8 @@
 #include "MapStep.h"
 
+#include "NumericFunction.h"
+#include "StringFunction.h"
+
 #include <algorithm>
 #include <iostream>
 #include <optional>
@@ -31,23 +34,6 @@ bool usesField(const FormulaExpression& expression, const Id& id) {
         }
         return false;
     });
-}
-
-const char* operatorSymbol(Operator op) {
-    switch (op) {
-        case Operator::nil: return "nil";
-        case Operator::plus: return "+";
-        case Operator::minus: return "-";
-        case Operator::multiply: return "*";
-        case Operator::divide: return "/";
-        case Operator::modulus: return "%";
-        case Operator::power: return "^";
-        case Operator::sqrt: return "sqrt";
-        case Operator::log2: return "log2";
-        case Operator::log10: return "log10";
-        case Operator::equals: return "=";
-    }
-    return "?";
 }
 
 // field name for a position in spec, or "?" if out of bounds
@@ -329,26 +315,16 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
 /**
  * copies each mapped input value to its output position, applying the mapping's function if it has one.
  * Each concat joins its input values, with its separator between each 2 values, into its output position.
+ * Each formula reads its input fields as real numbers (toReal) and writes its result as text (toString).
+ * Formula precedence: ^ (right associative), then * / %, then + -. sqrt/log2/log10 give nan/-inf as std:: does.
  * Unmapped outputs are empty.
- * fails if a mapped input position is beyond the end of inputRow, or if a function throws
+ * fails if a mapped input position is beyond the end of inputRow, if a function throws, or if a formula
+ * input is not a number or the formula is malformed
  *
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count; strings are reused to keep their capacity
  */
 TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
-    // a result is allocated only on failure, so a successful row costs no allocation
-    const auto failure = [this](std::string message) {
-        TransformResultPtr result = std::make_shared<TransformResult>();
-        result->stepId = id();
-        result->stepName = name();
-        result->message = std::move(message);
-        return result;
-    };
-
-    if (!_formulas.empty()) {
-        return failure("Formula evaluation is not supported yet");
-    }
-
     outputRow.resize(_output.size());
     for (std::string& value : outputRow) {
         value.clear();
@@ -380,6 +356,29 @@ TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std
                 value.append(ct.separator);
             }
             value.append(inputRow[pos]);
+        }
+    }
+
+    // formulas name input fields by Id: read the field's value in inputRow as a real number
+    const auto fieldValue = [this, &inputRow](const Id& id) {
+        const std::optional<size32> pos = findPosition(_input, id);
+        if (!pos) {
+            throw std::invalid_argument("unknown input field id " + id);
+        }
+        if (*pos >= inputRow.size()) {
+            throw std::out_of_range("Input index " + std::to_string(*pos) + " is beyond row size " + std::to_string(inputRow.size()));
+        }
+        try {
+            return toReal(inputRow[*pos]);
+        } catch (const std::exception& e) {
+            throw std::invalid_argument("field " + _input.getField(*pos)->name() + ": " + e.what());
+        }
+    };
+    for (const FormulaTransform& ft : _formulas) {
+        try {
+            outputRow[ft.outputPos] = toString(ft.expression.evaluate(fieldValue));
+        } catch (const std::exception& e) {
+            return failure("Formula to output " + std::to_string(ft.outputPos) + ": " + e.what());
         }
     }
 
