@@ -3,6 +3,7 @@
 #include "FormulaToken.h"
 
 #include <functional>
+#include <optional>
 #include <vector>
 
 namespace dtp {
@@ -26,10 +27,15 @@ class FormulaExpression {
     // tokens in the order they were added
     const std::vector<FormulaToken>& tokens() const;
 
-    // value of the field a FieldToken names. throws if the field has no value, eg. it is not a number
-    using FieldValue = std::function<double(const Id&)>;
+    // value of the field a FieldToken names, or std::nullopt if it has none (a missing value).
+    // throws if the field has a value that is not a number
+    using FieldValue = std::function<std::optional<double>(const Id&)>;
 
-    double evaluate(const FieldValue& fieldValue) const;
+    /**
+     * @return std::nullopt if fieldValue gives std::nullopt for a field; the remaining fields are not read
+     * @throws std::invalid_argument if the expression is malformed; exceptions from fieldValue pass through
+     */
+    std::optional<double> evaluate(const FieldValue& fieldValue) const;
 
     FormulaExpression(const FormulaExpression&) = default;
 

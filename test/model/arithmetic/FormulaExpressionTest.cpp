@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <cmath>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -32,8 +33,11 @@ FormulaExpression apply(Operator op, FormulaToken operand) {
     return formula({OperatorToken(op), std::move(operand)});
 }
 
-// fields "a" = 2, "b" = 3, "c" = 4. any other id throws
-double fieldValue(const Id& id) {
+// fields "a" = 2, "b" = 3, "c" = 4, and "m" has no value (missing). any other id throws
+std::optional<double> fieldValue(const Id& id) {
+    if (id == "m") {
+        return std::nullopt;
+    }
     static const std::map<Id, double> values{{"a", 2.0}, {"b", 3.0}, {"c", 4.0}};
     const auto it = values.find(id);
     if (it == values.end()) {
@@ -42,8 +46,11 @@ double fieldValue(const Id& id) {
     return it->second;
 }
 
+// value of expression, which must have one
 double eval(const FormulaExpression& expression) {
-    return expression.evaluate(fieldValue);
+    const std::optional<double> value = expression.evaluate(fieldValue);
+    REQUIRE(value.has_value());
+    return *value;
 }
 
 }  // namespace
@@ -111,11 +118,14 @@ TEST_CASE("FormulaExpression - evaluate malformed throws", "[FormulaExpression]"
     REQUIRE_THROWS_AS(eval(FormulaExpression()), std::invalid_argument);
     REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), PLUS, FormulaExpression()})), std::invalid_argument);
     REQUIRE_THROWS_AS(eval(formula({OperatorToken(Operator::sqrt)})), std::invalid_argument);
-    // operator at the start or end, 2 operands or 2 operators in a row
+    // binary operator at the start, operator at the end, 2 operands or 2 binary operators in a row
     REQUIRE_THROWS_AS(eval(formula({PLUS, FieldToken("a")})), std::invalid_argument);
     REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), PLUS})), std::invalid_argument);
+    REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), MINUS})), std::invalid_argument);
+    REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), PLUS, MINUS})), std::invalid_argument);
+    REQUIRE_THROWS_AS(eval(formula({MINUS})), std::invalid_argument);
     REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), NumberToken(1)})), std::invalid_argument);
-    REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), PLUS, MINUS, NumberToken(1)})), std::invalid_argument);
+    REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), TIMES, PLUS, NumberToken(1)})), std::invalid_argument);
     // not binary operators
     REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), OperatorToken(Operator::equals), NumberToken(1)})), std::invalid_argument);
     REQUIRE_THROWS_AS(eval(formula({FieldToken("a"), OperatorToken(Operator::nil), NumberToken(1)})), std::invalid_argument);
@@ -131,11 +141,63 @@ TEST_CASE("FormulaExpression - evaluate reads each field token", "[FormulaExpres
     std::vector<Id> read;
     const FormulaExpression expression = formula({FieldToken("a"), PLUS, formula({FieldToken("b"), TIMES, FieldToken("a")})});
 
-    const double value = expression.evaluate([&read](const Id& id) {
+    const std::optional<double> value = expression.evaluate([&read](const Id& id) {
         read.push_back(id);
         return fieldValue(id);
     });
 
     REQUIRE(8.0 == value);
     REQUIRE(std::vector<Id>{"a", "b", "a"} == read);
+}
+
+TEST_CASE("FormulaExpression - evaluate minus sign", "[FormulaExpression]") {
+    REQUIRE(-2.0 == eval(formula({MINUS, FieldToken("a")})));
+    // a minus sign after a binary operator: 3 - -2 = 5, 3 * -2 = -6
+    REQUIRE(5.0 == eval(formula({FieldToken("b"), MINUS, MINUS, FieldToken("a")})));
+    REQUIRE(-6.0 == eval(formula({FieldToken("b"), TIMES, MINUS, FieldToken("a")})));
+    // 2 minus signs cancel: - - 2 = 2
+    REQUIRE(2.0 == eval(formula({MINUS, MINUS, FieldToken("a")})));
+    // before a bracket and a function: -(2 + 3) = -5, -sqrt(4) = -2
+    REQUIRE(-5.0 == eval(formula({MINUS, formula({FieldToken("a"), PLUS, FieldToken("b")})})));
+    REQUIRE(-2.0 == eval(formula({MINUS, apply(Operator::sqrt, FieldToken("c"))})));
+    // inside a function: sqrt(- -4) = 2
+    REQUIRE(2.0 == eval(formula({apply(Operator::sqrt, formula({MINUS, MINUS, FieldToken("c")}))})));
+}
+
+TEST_CASE("FormulaExpression - minus sign binds looser than power", "[FormulaExpression]") {
+    // - 2 ^ 2 = -(2 ^ 2) = -4, not 4
+    REQUIRE(-4.0 == eval(formula({MINUS, FieldToken("a"), POWER, NumberToken(2)})));
+    // - 2 ^ 3 ^ 2 = -(2 ^ 9) = -512
+    REQUIRE(-512.0 == eval(formula({MINUS, FieldToken("a"), POWER, FieldToken("b"), POWER, NumberToken(2)})));
+    // 2 ^ - 1 = 0.5, and 2 ^ - 1 ^ 2 = 2 ^ -(1 ^ 2) = 0.5
+    REQUIRE(0.5 == eval(formula({FieldToken("a"), POWER, MINUS, NumberToken(1)})));
+    REQUIRE(0.5 == eval(formula({FieldToken("a"), POWER, MINUS, NumberToken(1), POWER, NumberToken(2)})));
+    // but tighter than * and +: - 2 * 3 + 4 = -2, 4 - - 2 ^ 2 = 8
+    REQUIRE(-2.0 == eval(formula({MINUS, FieldToken("a"), TIMES, FieldToken("b"), PLUS, FieldToken("c")})));
+    REQUIRE(8.0 == eval(formula({FieldToken("c"), MINUS, MINUS, FieldToken("a"), POWER, NumberToken(2)})));
+}
+
+TEST_CASE("FormulaExpression - evaluate missing value gives nullopt", "[FormulaExpression]") {
+    REQUIRE_FALSE(formula({FieldToken("m")}).evaluate(fieldValue));
+    REQUIRE_FALSE(formula({FieldToken("a"), PLUS, FieldToken("m")}).evaluate(fieldValue));
+    REQUIRE_FALSE(formula({MINUS, apply(Operator::sqrt, formula({FieldToken("m")}))}).evaluate(fieldValue));
+}
+
+TEST_CASE("FormulaExpression - missing value stops reading fields", "[FormulaExpression]") {
+    std::vector<Id> read;
+    const FormulaExpression expression = formula({FieldToken("a"), PLUS, FieldToken("m"), PLUS, FieldToken("b")});
+
+    const std::optional<double> value = expression.evaluate([&read](const Id& id) {
+        read.push_back(id);
+        return fieldValue(id);
+    });
+
+    REQUIRE_FALSE(value);
+    REQUIRE(std::vector<Id>{"a", "m"} == read);
+}
+
+TEST_CASE("FormulaExpression - missing value does not hide malformed", "[FormulaExpression]") {
+    // the missing field comes first, the error is later and nested
+    const FormulaExpression expression = formula({FieldToken("m"), PLUS, formula({FieldToken("a"), PLUS})});
+    REQUIRE_THROWS_AS(expression.evaluate(fieldValue), std::invalid_argument);
 }

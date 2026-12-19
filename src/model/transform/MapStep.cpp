@@ -2,6 +2,7 @@
 
 #include "NumericFunction.h"
 #include "StringFunction.h"
+#include "core/StrUtil.h"
 
 #include <algorithm>
 #include <iostream>
@@ -315,8 +316,8 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
 /**
  * copies each mapped input value to its output position, applying the mapping's function if it has one.
  * Each concat joins its input values, with its separator between each 2 values, into its output position.
- * Each formula reads its input fields as real numbers (toReal) and writes its result as text (toString).
- * Formula precedence: ^ (right associative), then * / %, then + -. sqrt/log2/log10 give nan/-inf as std:: does.
+ * Each formula reads its input fields as real numbers (toReal) and writes its result as text (toString),
+ * or leaves its output empty if an input field is empty or "NA". See FormulaExpression::evaluate.
  * Unmapped outputs are empty.
  * fails if a mapped input position is beyond the end of inputRow, if a function throws, or if a formula
  * input is not a number or the formula is malformed
@@ -359,8 +360,11 @@ TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std
         }
     }
 
-    // formulas name input fields by Id: read the field's value in inputRow as a real number
-    const auto fieldValue = [this, &inputRow](const Id& id) {
+    // formulas name input fields by Id: read the field's value in inputRow as a real number.
+    // an empty or "NA" cell is a missing value (as determineColumnType in Column.cpp): no value
+    // cost: findPosition is a linear search of the input fields, once per field token per row. Kept simple on purpose;
+    // if profiling shows a cost, store each formula's field positions and update them when input fields change
+    const auto fieldValue = [this, &inputRow](const Id& id) -> std::optional<double> {
         const std::optional<size32> pos = findPosition(_input, id);
         if (!pos) {
             throw std::invalid_argument("unknown input field id " + id);
@@ -368,15 +372,22 @@ TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std
         if (*pos >= inputRow.size()) {
             throw std::out_of_range("Input index " + std::to_string(*pos) + " is beyond row size " + std::to_string(inputRow.size()));
         }
+        const std::string_view cell = inputRow[*pos];
+        if (cell.empty() || strutil::equalsIgnoreCase(cell, "NA")) {
+            return std::nullopt;
+        }
         try {
-            return toReal(inputRow[*pos]);
+            return toReal(cell);
         } catch (const std::exception& e) {
             throw std::invalid_argument("field " + _input.getField(*pos)->name() + ": " + e.what());
         }
     };
     for (const FormulaTransform& ft : _formulas) {
         try {
-            outputRow[ft.outputPos] = toString(ft.expression.evaluate(fieldValue));
+            // a missing value leaves the output empty, as it was cleared above
+            if (const std::optional<double> value = ft.expression.evaluate(fieldValue)) {
+                outputRow[ft.outputPos] = toString(*value);
+            }
         } catch (const std::exception& e) {
             return failure("Formula to output " + std::to_string(ft.outputPos) + ": " + e.what());
         }

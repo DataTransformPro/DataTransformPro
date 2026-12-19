@@ -578,9 +578,20 @@ TEST_CASE("MapStep - execute formula fails on non-numeric input", "[MapStep]") {
     REQUIRE_FALSE(result->success);
     REQUIRE(step.id() == result->stepId);
     REQUIRE(result->message.find("abc") != std::string::npos);
+}
 
-    std::vector<std::string_view> empty{"", "2", "3"};
-    REQUIRE(step.execute(empty, output));
+TEST_CASE("MapStep - execute formula leaves output empty if NA", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.map(1, 1);
+    step.mapFormula(plusOne(inputId(step, 0)), 2);
+    std::vector<std::string> output;
+
+    // empty and NA (any case) are missing values: the formula output is empty, the row does not fail
+    for (const std::string_view missing : {"", "NA", "na"}) {
+        std::vector<std::string_view> input{missing, "b", "c"};
+        REQUIRE(nullptr == step.execute(input, output));
+        REQUIRE(std::vector<std::string>{"", "b", ""} == output);
+    }
 }
 
 TEST_CASE("MapStep - execute formula fails on short input row", "[MapStep]") {
