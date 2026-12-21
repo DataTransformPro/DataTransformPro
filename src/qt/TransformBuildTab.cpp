@@ -57,7 +57,7 @@ void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
     if (!index.isValid() || !_transform) {
         return;
     }
-    const FunctionStepPtr step = _transform->step(index.row());
+    const TransformStepPtr step = _transform->step(index.row());
     if (!step) {
         return;
     }

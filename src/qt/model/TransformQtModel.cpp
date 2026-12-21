@@ -19,7 +19,7 @@ static constexpr size32 COLUMN_STEP_DEBUG_STATUS = 3;
 
 namespace {
 // a new step reads and writes the fields of the transform's input frame. Null if name is not a step type
-FunctionStepPtr createStep(const QString& name, const DataFramePtr& frame) {
+TransformStepPtr createStep(const QString& name, const DataFramePtr& frame) {
     if (name == REORDER_STEP) {
         // output starts empty: the user chooses the output fields in ReorderStepDialog
         const DataFrameSpec input = makeDataFrameSpec(frame);
@@ -77,7 +77,7 @@ QVariant TransformQtModel::data(const QModelIndex& index, int role) const {
             case COLUMN_STEP_NUMBER:
                 return QString::number(index.row() + 1);
             case COLUMN_STEP_NAME: {
-                FunctionStepPtr step = _transform->step(index.row());
+                TransformStepPtr step = _transform->step(index.row());
                 return QString::fromStdString(step->name());
             }
             case COLUMN_STEP_STATUS:
@@ -114,7 +114,7 @@ bool TransformQtModel::dropMimeData(const QMimeData* data, Qt::DropAction action
 
         const QString name = roles.value(Qt::DisplayRole).toString();
         try {
-            const FunctionStepPtr step = createStep(name, _transform->inputFrame());
+            const TransformStepPtr step = createStep(name, _transform->inputFrame());
             if (!step) {
                 logger->warn("Ignored drop of unknown step type: {}", name.toStdString());
                 continue;
@@ -129,7 +129,7 @@ bool TransformQtModel::dropMimeData(const QMimeData* data, Qt::DropAction action
     return added;
 }
 
-void TransformQtModel::addStep(const FunctionStepPtr& step) {
+void TransformQtModel::addStep(const TransformStepPtr& step) {
     if (!step) {
         return;
     }

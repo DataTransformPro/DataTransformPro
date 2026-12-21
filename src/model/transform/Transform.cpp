@@ -34,7 +34,7 @@ Transform::Transform(const DataFramePtr& input, const std::filesystem::path& out
     }
 }
 
-FunctionStepPtr Transform::step(size32 index) {
+TransformStepPtr Transform::step(size32 index) {
     if (index >= _steps.size()) {
         throw std::runtime_error("Transform step index out of bounds");
     }
@@ -69,7 +69,7 @@ const std::filesystem::path& Transform::outputFrame() const {
     return _outputFrame;
 }
 
-void Transform::addStep(FunctionStepPtr step) {
+void Transform::addStep(TransformStepPtr step) {
     if (!step) {
         return;
     }
@@ -77,7 +77,7 @@ void Transform::addStep(FunctionStepPtr step) {
 }
 
 void Transform::removeStep(const Id& step) {
-    std::erase_if(_steps, [&step](const FunctionStepPtr& s) { return s->id() == step; });
+    std::erase_if(_steps, [&step](const TransformStepPtr& s) { return s->id() == step; });
 }
 
 size32 Transform::size() const {

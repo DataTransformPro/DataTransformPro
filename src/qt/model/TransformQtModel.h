@@ -38,7 +38,7 @@ class TransformQtModel : public QAbstractTableModel {
     bool dropMimeData(const QMimeData* data, Qt::DropAction action, int row, int column, const QModelIndex& parent) override;
 
     // appends to the end of the transform
-    void addStep(const FunctionStepPtr& step);
+    void addStep(const TransformStepPtr& step);
 
     TransformQtModel(const TransformQtModel&) = delete;
 

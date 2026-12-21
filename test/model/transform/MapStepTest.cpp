@@ -1,4 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
+#include <algorithm>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -15,6 +17,26 @@ using namespace dtp;
 namespace {
 
 using Positions = std::vector<size32>;
+
+using Order = std::vector<std::string>;
+
+// field ids of spec, in order
+Order order(const DataFrameSpec& spec) {
+    Order ids;
+    for (const auto& field : spec.fields()) {
+        ids.push_back(field->id());
+    }
+    return ids;
+}
+
+// field names of spec, in order
+Order names(const DataFrameSpec& spec) {
+    Order result;
+    for (const auto& field : spec.fields()) {
+        result.push_back(field->name());
+    }
+    return result;
+}
 
 // id the ctor gave the small.csv input column at col
 Id inputId(const MapStep& step, size32 col) {
@@ -389,7 +411,10 @@ TEST_CASE("MapStep - remove input field keeps transform", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - is an InOutStep, not copyable/movable", "[MapStep]") {
+    REQUIRE(std::is_base_of_v<TransformStep, MapStep>);
+    REQUIRE(std::is_base_of_v<FunctionStep, MapStep>);
     REQUIRE(std::is_base_of_v<InOutStep, MapStep>);
+    REQUIRE(std::has_virtual_destructor_v<TransformStep>);
     REQUIRE_FALSE(std::is_copy_constructible_v<MapStep>);
     REQUIRE_FALSE(std::is_copy_assignable_v<MapStep>);
     REQUIRE_FALSE(std::is_move_constructible_v<MapStep>);
@@ -640,4 +665,169 @@ TEST_CASE("MapStep - isOutputMapped for each mapping kind", "[MapStep]") {
     step.removeOutputMappings(1);
     REQUIRE_FALSE(step.isOutputMapped(1));
     REQUIRE_THROWS_AS(step.isOutputMapped(3), std::invalid_argument);
+}
+
+// TransformStep, FunctionStep and InOutStep are abstract: their behaviour is tested through MapStep
+
+TEST_CASE("MapStep - each step has its own id", "[MapStep]") {
+    const MapStep first("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep second("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE(first.id() != second.id());
+}
+
+TEST_CASE("MapStep - new step copies dataframe columns", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE(step.id().starts_with("st-"));
+    REQUIRE("map" == step.name());
+    REQUIRE(3 == step.inputSize());
+    REQUIRE(3 == step.outputSize());
+    REQUIRE("small" == step.inputFields().name());
+    REQUIRE("small" == step.outputFields().name());
+    REQUIRE(Order{"name", "age", "value"} == names(step.inputFields()));
+    REQUIRE(Order{"name", "age", "value"} == names(step.outputFields()));
+}
+
+TEST_CASE("MapStep - new step copies dataframe column types", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    for (const DataFrameSpec* spec : {&step.inputFields(), &step.outputFields()}) {
+        const auto& fields = spec->fields();
+        REQUIRE(characterColumn == fields[0]->type());
+        REQUIRE(integerColumn == fields[1]->type());
+        REQUIRE(realColumn == fields[2]->type());
+    }
+}
+
+TEST_CASE("MapStep - copied fields get unique ids", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    Order ids = order(step.inputFields());
+    const Order outputIds = order(step.outputFields());
+    ids.insert(ids.end(), outputIds.begin(), outputIds.end());
+    std::ranges::sort(ids);
+
+    REQUIRE(std::ranges::adjacent_find(ids) == ids.end());
+}
+
+TEST_CASE("MapStep - null input dataframe throws", "[MapStep]") {
+    REQUIRE_THROWS_AS(MapStep("map", makeDataFrameSpec(nullptr), makeDataFrameSpec(loadSmallCsv())), std::invalid_argument);
+}
+
+TEST_CASE("MapStep - null output dataframe throws", "[MapStep]") {
+    REQUIRE_THROWS_AS(MapStep("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(nullptr)), std::invalid_argument);
+}
+
+TEST_CASE("MapStep - add field appends after dataframe columns", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "extra", integerColumn));
+
+    REQUIRE(3 == step.inputSize());
+    REQUIRE(4 == step.outputSize());
+    REQUIRE(Order{"name", "age", "value", "extra"} == names(step.outputFields()));
+}
+
+TEST_CASE("MapStep - remove input and output fields by id", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    step.removeInputField(inputId(step, 0));
+    step.removeOutputField(outputId(step, 1));
+
+    REQUIRE(Order{"age", "value"} == names(step.inputFields()));
+    REQUIRE(Order{"name", "value"} == names(step.outputFields()));
+}
+
+TEST_CASE("MapStep - remove field with unknown id is no-op", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    step.removeInputField(outputId(step, 0));  // output id, not in input
+    step.removeOutputField("missing");
+
+    REQUIRE(Order{"name", "age", "value"} == names(step.inputFields()));
+    REQUIRE(Order{"name", "age", "value"} == names(step.outputFields()));
+}
+
+TEST_CASE("MapStep - clear input and output separately", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    step.clearInputFields();
+
+    REQUIRE(0 == step.inputSize());
+    REQUIRE(3 == step.outputSize());
+
+    step.clearOutputFields();
+
+    REQUIRE(0 == step.outputSize());
+}
+
+TEST_CASE("MapStep - fields keep insertion order", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    step.clearOutputFields();
+    step.addOutputField(std::make_shared<FieldSpec>("c", "c", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("a", "a", integerColumn));
+    step.addOutputField(std::make_shared<FieldSpec>("b", "b", integerColumn));
+
+    REQUIRE(Order{"c", "a", "b"} == order(step.outputFields()));
+    REQUIRE("a" == step.outputFields().fields()[1]->name());
+    REQUIRE(integerColumn == step.outputFields().fields()[1]->type());
+}
+
+TEST_CASE("MapStep - field by index", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE("age" == step.inputField(1)->name());
+    REQUIRE(integerColumn == step.inputField(1)->type());
+    REQUIRE("value" == step.outputField(2)->name());
+    REQUIRE(step.inputField(0)->id() != step.outputField(0)->id());
+}
+
+TEST_CASE("MapStep - field by bad index throws", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE_THROWS_AS(step.inputField(3), std::out_of_range);
+    REQUIRE_THROWS_AS(step.outputField(3), std::out_of_range);
+}
+
+TEST_CASE("MapStep - field by name", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE(inputId(step, 2) == step.inputField("value")->id());
+    REQUIRE(outputId(step, 0) == step.outputField("name")->id());
+}
+
+TEST_CASE("MapStep - field by unknown name throws", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE_THROWS_AS(step.inputField("missing"), std::out_of_range);
+    REQUIRE_THROWS_AS(step.outputField("missing"), std::out_of_range);
+}
+
+TEST_CASE("MapStep - field by duplicate name returns first", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const Id ageId = outputId(step, 1);
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
+
+    REQUIRE(ageId == step.outputField("age")->id());
+}
+
+TEST_CASE("MapStep - fields by name returns all matches in order", "[MapStep]") {
+    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const Id ageId = outputId(step, 1);
+    step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
+
+    const std::vector<FieldSpecPtr> matches = step.outputFields("age");
+
+    REQUIRE(2 == matches.size());
+    REQUIRE(ageId == matches[0]->id());
+    REQUIRE("out-1" == matches[1]->id());
+    REQUIRE(1 == step.inputFields("age").size());
+}
+
+TEST_CASE("MapStep - fields by unknown name is empty", "[MapStep]") {
+    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+
+    REQUIRE(step.inputFields("missing").empty());
+    REQUIRE(step.outputFields("missing").empty());
 }

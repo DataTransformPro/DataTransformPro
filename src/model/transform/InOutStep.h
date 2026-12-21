@@ -14,9 +14,10 @@ protected:
     DataFrameSpec _input;
     DataFrameSpec _output;
 
-   public:
+    // only a concrete step can construct an InOutStep
     InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
 
+   public:
     ~InOutStep() override = default;
 
     void addInputField(const FieldSpecPtr& field);

@@ -505,6 +505,8 @@ set(PROJECT_SOURCES
         src/model/transform/RunHistory.h
         src/model/transform/SingleRun.cpp
         src/model/transform/SingleRun.h
+        src/model/transform/TransformStep.cpp
+        src/model/transform/TransformStep.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -784,12 +786,9 @@ add_executable(UnitTests
         test/model/ScriptTest.cpp
         test/model/transform/FieldSpecTest.cpp
         test/model/transform/DataFrameSpecTest.cpp
-        test/model/transform/FunctionStepTest.cpp
         test/model/transform/NumericFunctionTest.cpp
         test/model/transform/StringFunctionTest.cpp
         test/model/transform/CellFunctionTest.cpp
-        test/model/transform/InOutStepTest.cpp
-        test/model/transform/InStepTest.cpp
         test/model/transform/OutStepTest.cpp
         test/model/transform/ReorderStepTest.cpp
         test/model/transform/MapStepTest.cpp
