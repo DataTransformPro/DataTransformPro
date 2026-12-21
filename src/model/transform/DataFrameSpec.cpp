@@ -1,5 +1,7 @@
 #include "DataFrameSpec.h"
 
+#include "model/dataframe/DataFrame.h"
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -117,4 +119,24 @@ std::vector<std::string> DataFrameSpec::fieldNames() const {
     }
     return names;
 }
+
+/**
+ * each call makes new FieldSpecs, so 2 specs made from the same frame have different field ids
+ *
+ * @throws std::invalid_argument if frame is null or has no metadata
+ */
+DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
+    if (frame == nullptr) {
+        throw std::invalid_argument("makeDataFrameSpec requires a valid Dataframe");
+    }
+    if (!frame->metadata()) {
+        throw std::invalid_argument("makeDataFrameSpec needs a dataframe with valid metadata");
+    }
+    DataFrameSpec spec(frame->name());
+    for (size32 col = 0; col < frame->columnCount(); ++col) {
+        spec.appendField(std::make_shared<FieldSpec>(frame->columnName(col), frame->metadata()->columnType(col)));
+    }
+    return spec;
+}
+
 }  // namespace dtp

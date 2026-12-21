@@ -24,25 +24,6 @@ std::vector<FieldSpecPtr> allByName(const DataFrameSpec& spec, const std::string
 }
 }  // namespace
 
-/**
- * each call makes new FieldSpecs, so 2 specs made from the same frame have different field ids
- *
- * @throws std::invalid_argument if frame is null or has no metadata
- */
-DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
-    if (frame == nullptr) {
-        throw std::invalid_argument("makeDataFrameSpec requires a valid Dataframe");
-    }
-    if (!frame->metadata()) {
-        throw std::invalid_argument("makeDataFrameSpec needs a dataframe with valid metadata");
-    }
-    DataFrameSpec spec(frame->name());
-    for (size32 col = 0; col < frame->columnCount(); ++col) {
-        spec.appendField(std::make_shared<FieldSpec>(frame->columnName(col), frame->metadata()->columnType(col)));
-    }
-    return spec;
-}
-
 InOutStep::InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output)
     : FunctionStep(name), _input(input), _output(output) {
 }

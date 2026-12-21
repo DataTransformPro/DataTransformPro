@@ -507,6 +507,8 @@ set(PROJECT_SOURCES
         src/model/transform/SingleRun.h
         src/model/transform/TransformStep.cpp
         src/model/transform/TransformStep.h
+        src/model/transform/StartStep.cpp
+        src/model/transform/StartStep.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -548,6 +550,8 @@ add_executable(DataTransformPro
         ${PROJECT_SOURCES}
         src/model/transform/StringFunction.h
         src/model/transform/CellFunction.h
+        src/model/transform/StartStep.cpp
+        src/model/transform/StartStep.h
 )
 
 add_dependencies(DataTransformPro check_include_guards)

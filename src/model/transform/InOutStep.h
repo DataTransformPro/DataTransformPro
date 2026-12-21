@@ -2,7 +2,6 @@
 #define DTP_INOUTSTEP_H
 #include "DataFrameSpec.h"
 #include "FunctionStep.h"
-#include "model/dataframe/DataFrame.h"
 
 namespace dtp {
 
@@ -62,9 +61,6 @@ protected:
 
     InOutStep& operator=(InOutStep&&) = delete;
 };
-
-// spec with a new FieldSpec for each column of frame
-DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame);
 
 }  // namespace dtp
 

@@ -1,20 +1,31 @@
 #ifndef DTP_INSTEP_H
 #define DTP_INSTEP_H
 #include "DataFrameSpec.h"
+#include "TransformStep.h"
+#include "model/dataframe/DataFrame.h"
+
+#include <string>
+#include <unordered_map>
 
 namespace dtp {
 
 /**
  * Create a spec
  */
-class InStep {
+class InStep : public TransformStep {
+    std::unordered_map<Id, DataFrameSpecPtr> _input;
+
 protected:
-    DataFrameSpec _input;
+    explicit InStep(const std::string& name);
 
    public:
-    InStep(const Id& inputId, const std::string& inputName);
+    ~InStep() override = default;
 
-    ~InStep() = default;
+    void addInput(const DataFramePtr& input);
+
+    void removeInput(const Id& dataframeId);
+
+    void clearInputs();
 
     InStep(const InStep&) = delete;
 

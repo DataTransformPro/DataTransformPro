@@ -3,10 +3,13 @@
 #include "FieldSpec.h"
 #include "core/Id.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace dtp {
+
+class DataFrame;
 
 /**
  * Design time definition of a dataframe, used for generating trasnforms
@@ -58,6 +61,11 @@ class DataFrameSpec {
 
     const std::string& name() const;
 };
+
+using DataFrameSpecPtr = std::shared_ptr<DataFrameSpec>;
+
+// spec with a new FieldSpec for each column of frame
+DataFrameSpec makeDataFrameSpec(const std::shared_ptr<DataFrame>& frame);
 
 }  // namespace dtp
 
