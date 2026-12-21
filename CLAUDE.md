@@ -33,6 +33,7 @@ active dev platform.
 - Early returns.
 - Keep functions focused.
 - Avoid unnecessary virtual interfaces.
+- An abstract class should have a protected constructor.
 - `std::` prefix on all std types.
 - Use simplest form of sort function wherever possible. If necessary, sort with C++20 ranges. `std::ranges::sort(range, comparator, projection)`, e.g.
   `std::ranges::sort(points, {}, &Point::x)`.
