@@ -443,6 +443,8 @@ set(PROJECT_SOURCES
         src/model/transform/ReorderStep.h
         src/model/transform/InOutStep.cpp
         src/model/transform/InOutStep.h
+        src/model/transform/InStep.cpp
+        src/model/transform/InStep.h
         src/model/transform/OutStep.cpp
         src/model/transform/OutStep.h
         src/model/transform/MapStep.cpp
@@ -548,6 +550,8 @@ add_executable(DataTransformPro
         ${PROJECT_SOURCES}
         src/model/transform/StringFunction.h
         src/model/transform/CellFunction.h
+        src/model/transform/StartStep.cpp
+        src/model/transform/StartStep.h
 )
 
 add_dependencies(DataTransformPro check_include_guards)
