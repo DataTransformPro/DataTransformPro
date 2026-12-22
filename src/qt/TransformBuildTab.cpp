@@ -62,6 +62,9 @@ void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
         return;
     }
     switch (step->type()) {
+        case StepType::START:
+            // no dialog edits a StartStep yet
+            return;
         case StepType::MAP: {
             const MapStepPtr mapStep = std::dynamic_pointer_cast<MapStep>(step);
             if (!mapStep) {

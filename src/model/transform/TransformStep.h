@@ -10,7 +10,7 @@
 namespace dtp {
 
 // the kind of a concrete step. A view uses it to choose the dialog that edits the step
-enum class StepType { MAP, REORDER };
+enum class StepType { START, MAP, REORDER };
 
 /**
  * abstract base for every step of a Transform. a step converts one input row to one output row

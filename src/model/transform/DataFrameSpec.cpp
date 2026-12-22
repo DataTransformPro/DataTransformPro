@@ -123,7 +123,7 @@ std::vector<std::string> DataFrameSpec::fieldNames() const {
 /**
  * each call makes new FieldSpecs, so 2 specs made from the same frame have different field ids
  *
- * @throws std::invalid_argument if frame is null or has no metadata
+ * @throws std::invalid_argument if frame is null, has no metadata or is not loaded
  */
 DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
     if (frame == nullptr) {
@@ -131,6 +131,9 @@ DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
     }
     if (!frame->metadata()) {
         throw std::invalid_argument("makeDataFrameSpec needs a dataframe with valid metadata");
+    }
+    if (!frame->isLoaded()) {
+        throw std::invalid_argument("makeDataFrameSpec needs a loaded dataframe");
     }
     DataFrameSpec spec(frame->name());
     for (size32 col = 0; col < frame->columnCount(); ++col) {

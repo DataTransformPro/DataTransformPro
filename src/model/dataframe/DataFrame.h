@@ -49,6 +49,10 @@ class DataFrame : public ISubscriber {
     // file can be abandoned promptly (cooperative cancellation) rather than run to completion.
     void load(const std::atomic<bool>* cancelRequested = nullptr);
 
+    // true once load() has succeeded; a failed or cancelled load does not change it. Not thread safe,
+    // so do not poll it while load() runs on another thread. Data accessors return empty values if false.
+    bool isLoaded() const;
+
     const std::string& columnName(size64 col) const;
 
     const std::vector<std::string>& columnNames() const;

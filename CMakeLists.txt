@@ -790,6 +790,7 @@ add_executable(UnitTests
         test/model/transform/StringFunctionTest.cpp
         test/model/transform/CellFunctionTest.cpp
         test/model/transform/OutStepTest.cpp
+        test/model/transform/StartStepTest.cpp
         test/model/transform/ReorderStepTest.cpp
         test/model/transform/MapStepTest.cpp
         test/model/transform/TransformTest.cpp
