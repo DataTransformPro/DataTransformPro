@@ -1,8 +1,13 @@
 #include "StartStep.h"
 
+#include "StringFunction.h"
+
 #include <ranges>
 
 namespace dtp {
+
+StartStep::StartStep() : _name("Specify data frames") {
+}
 
 StartStep::StartStep(const std::string& name) : _name(name) {
 }
@@ -53,6 +58,11 @@ DataFrameSpecPtr StartStep::inputByName(const std::string& dataframe) {
         if (spec->name() == dataframe) return spec;
     }
     return nullptr;
+}
+
+void StartStep::setName(const std::string& name) {
+    if (trim(name).empty()) return;
+    _name = name;
 }
 
 const std::string& StartStep::name() const {

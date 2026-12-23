@@ -1,10 +1,12 @@
 #ifndef DTP_TRANSFORMSTEP_H
 #define DTP_TRANSFORMSTEP_H
+#include "DataFrameSpec.h"
 #include "TransformResult.h"
 #include "core/Id.h"
 
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace dtp {

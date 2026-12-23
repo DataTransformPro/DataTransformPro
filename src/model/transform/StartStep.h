@@ -5,6 +5,7 @@
 #include "TransformStep.h"
 #include "model/dataframe/DataFrame.h"
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -21,11 +22,16 @@ class StartStep {
     std::unordered_map<Id, DataFrameSpecPtr> _input;
 
    public:
+    StartStep();
+
     explicit StartStep(const std::string& name);
 
     ~StartStep() = default;
 
     static StepType type();
+
+    // ignores a blank name
+    void setName(const std::string& name);
 
     const std::string& name() const;
 
@@ -50,6 +56,8 @@ class StartStep {
 
     StartStep& operator=(StartStep&&) = delete;
 };
+
+using StartStepPtr = std::shared_ptr<StartStep>;
 
 }  // namespace dtp
 

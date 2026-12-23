@@ -114,7 +114,7 @@ bool TransformQtModel::dropMimeData(const QMimeData* data, Qt::DropAction action
 
         const QString name = roles.value(Qt::DisplayRole).toString();
         try {
-            const TransformStepPtr step = createStep(name, _transform->inputFrame());
+            const TransformStepPtr step = createStep(name, _transform->inputFrame()); //TODO FIX
             if (!step) {
                 logger->warn("Ignored drop of unknown step type: {}", name.toStdString());
                 continue;

@@ -28,10 +28,8 @@ void writeCsvField(std::ostream& out, std::string_view field) {
 }
 }  // namespace
 
-Transform::Transform(const DataFramePtr& input, const std::filesystem::path& output) : _id(generateId("tr")), _inputFrame(input), _outputFrame(output) {
-    if (_inputFrame == nullptr) {
-        throw std::runtime_error("Transform requires a valid input Dataframe");
-    }
+Transform::Transform(const std::string& name)
+    : _id(generateId("tr")), _name(name) {
 }
 
 TransformStepPtr Transform::step(size32 index) {
@@ -49,6 +47,10 @@ const std::string& Transform::name() const {
     return _name;
 }
 
+const StartStep& Transform::start() const {
+    return _start;
+}
+
 void Transform::setName(const std::string& name) {
     _name = name;
 }
@@ -59,14 +61,6 @@ const std::string& Transform::description() const {
 
 void Transform::setDescription(const std::string& description) {
     _description = description;
-}
-
-const DataFramePtr& Transform::inputFrame() const {
-    return _inputFrame;
-}
-
-const std::filesystem::path& Transform::outputFrame() const {
-    return _outputFrame;
 }
 
 void Transform::addStep(TransformStepPtr step) {
@@ -84,7 +78,13 @@ size32 Transform::size() const {
     return _steps.size();
 }
 
+/**
+ *
+ * @return Collect all output dataframes in all steps and write them to CSV
+ */
 TransformResultPtr Transform::execute() const {
+    // for each output Dataframe
+    /*
     TransformResultPtr result = std::make_shared<TransformResult>();
 
     std::ofstream transformed(_outputFrame.string(), std::ios::out);
@@ -136,5 +136,7 @@ TransformResultPtr Transform::execute() const {
     }
     transformed.close();
     return result;
+    */
+    return nullptr;
 }
 }  // namespace dtp

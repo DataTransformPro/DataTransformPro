@@ -1,11 +1,15 @@
 #ifndef DTP_TRANSFORM_H
 #define DTP_TRANSFORM_H
+
+#include "StartStep.h"
 #include "TransformResult.h"
 #include "TransformStep.h"
 #include "model/dataframe/DataFrame.h"
 
-#include <vector>
+#include <filesystem>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace dtp {
 
@@ -16,12 +20,13 @@ class Transform {
     Id _id;
     std::string _name;
     std::string _description;
+    StartStep _start;
     std::vector<TransformStepPtr> _steps;
-    DataFramePtr _inputFrame;
-    std::filesystem::path _outputFrame;  // batch write to this
+    std::unordered_map<Id, DataFrameSpecPtr> _pipeline; //all variable created
+    //std::filesystem::path _outputFrame;  // batch write to this
 
    public:
-    Transform(const DataFramePtr& input, const std::filesystem::path& output);
+    Transform(const std::string& name);
 
     ~Transform() = default;
 
@@ -29,15 +34,13 @@ class Transform {
 
     const std::string& name() const;
 
+    const StartStep& start() const;
+
     void setName(const std::string& name);
 
     const std::string& description() const;
 
     void setDescription(const std::string& description);
-
-    const DataFramePtr& inputFrame() const;
-
-    const std::filesystem::path& outputFrame() const;
 
     void addStep(TransformStepPtr step);
 

@@ -509,6 +509,8 @@ set(PROJECT_SOURCES
         src/model/transform/TransformStep.h
         src/model/transform/StartStep.cpp
         src/model/transform/StartStep.h
+        src/model/transform/Pipeline.cpp
+        src/model/transform/Pipeline.h
 )
 
 add_executable(PreferenceFileGenerator
@@ -795,6 +797,7 @@ add_executable(UnitTests
         test/model/transform/CellFunctionTest.cpp
         test/model/transform/OutStepTest.cpp
         test/model/transform/StartStepTest.cpp
+        test/model/transform/PipelineTest.cpp
         test/model/transform/ReorderStepTest.cpp
         test/model/transform/MapStepTest.cpp
         test/model/transform/TransformTest.cpp
