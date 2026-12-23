@@ -326,7 +326,7 @@ std::vector<size32> MapStep::mappingsFor(size32 input) const {
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count; strings are reused to keep their capacity
  */
-TransformResultPtr MapStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
+TransformResultPtr MapStep::execute(const ExecutionStatePtr& config, std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
     outputRow.resize(_output.size());
     for (std::string& value : outputRow) {
         value.clear();

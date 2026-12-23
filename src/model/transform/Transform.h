@@ -1,6 +1,7 @@
 #ifndef DTP_TRANSFORM_H
 #define DTP_TRANSFORM_H
 
+#include "ExecutionState.h"
 #include "Pipeline.h"
 #include "StartStep.h"
 #include "TransformResult.h"
@@ -25,10 +26,10 @@ class Transform {
     std::vector<TransformStepPtr> _steps;
     PipelinePtr _pipeline;  // variables and dataframes shared by all steps. Never null
     //std::filesystem::path _outputFrame;  // batch write to this
+    ExecutionStatePtr _config;
 
    public:
-    Transform(const std::string& name);
-
+    Transform(const std::string& name, const UserPreferenceListPtr& userPreferenceList);
     ~Transform() = default;
 
     const Id& id() const;

@@ -16,9 +16,11 @@
 #include "transform/SubstringWidget.h"
 #include "transform/UnaryFunctionWidget.h"
 
-static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
+
 
 namespace dtp {
+
+static auto logger = spdlog::basic_logger_mt("FunctionDialog", dtp::LOG_FILE());
 
 FunctionDialog::FunctionDialog(const DataFrameSpec& input, const DataFrameSpec& output, const FieldSpecPtr& inField, const FieldSpecPtr& outField,
                                const MapStepPtr& mapStep, const QString& function, QWidget* parent)

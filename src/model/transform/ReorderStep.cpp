@@ -125,7 +125,7 @@ void ReorderStep::clearOutputFields() {
  * @param inputRow values in input field order
  * @param outputRow resized to the output field count
  */
-TransformResultPtr ReorderStep::execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
+TransformResultPtr ReorderStep::execute(const ExecutionStatePtr& config, std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
     outputRow.resize(_order.size());
     for (size32 i = 0; i < _order.size(); i++) {
         if (_order[i] >= inputRow.size()) {

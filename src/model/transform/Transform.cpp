@@ -5,9 +5,18 @@
 #include <array>
 #include <fstream>
 
+#include "io/Directory.h"
+#include "spdlog/sinks/basic_file_sink.h"
+
 namespace dtp {
 
+static auto logger = spdlog::basic_logger_mt("Transform", LOG_FILE());
+
 namespace {
+
+constexpr char* RUNTIME_DIR = "runtime";
+constexpr char* TRANSFORM_RUNTIME_DIR = "transform";
+
 // Writes one CSV field (RFC 4180). A field already wrapped in quotes (a raw input cell keeps its
 // quotes) is written as-is, so the output keeps the input's quoting. Otherwise a field containing a
 // comma, quote or line break is wrapped in quotes, and each quote inside it is doubled.
@@ -28,8 +37,12 @@ void writeCsvField(std::ostream& out, std::string_view field) {
 }
 }  // namespace
 
-Transform::Transform(const std::string& name)
-    : _id(generateId("tr")), _name(name), _pipeline(std::make_shared<Pipeline>()) {
+Transform::Transform(const std::string& name, const UserPreferenceListPtr& userPreferenceList)
+    : _id(generateId("tr")), _name(name), _pipeline(std::make_shared<Pipeline>(userPreferenceList)) {
+    std::filesystem::path transformRuntimeDir = std::filesystem::path(dtp::homeDirectory()) / RUNTIME_DIR / TRANSFORM_RUNTIME_DIR;
+    create_directories(transformRuntimeDir);
+
+    _config = std::make_shared<ExecutionState>(transformRuntimeDir);
 }
 
 TransformStepPtr Transform::step(size32 index) {
@@ -87,6 +100,13 @@ size32 Transform::size() const {
  * @return Collect all output dataframes in all steps and write them to CSV
  */
 TransformResultPtr Transform::execute() const {
+
+    Id runtimeId = dtp::generateUuid();
+
+    std::filesystem::path runtimeDir = _config->createSingleRuntimeDirectory(runtimeId);
+
+    logger->info("Generated single instance runtime directory: {}", runtimeDir);
+
     // for each output Dataframe
     /*
     TransformResultPtr result = std::make_shared<TransformResult>();

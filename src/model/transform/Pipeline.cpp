@@ -32,7 +32,8 @@ bool matchesType(const VariableValue& value, ColumnType type) {
 }
 }  // namespace
 
-Pipeline::Pipeline() = default;
+Pipeline::Pipeline(const UserPreferenceListPtr& userPreferenceList) : _userPreferenceList(userPreferenceList) {
+}
 
 /**
  * adding a variable with the same id again replaces it, and clears its value
@@ -60,7 +61,7 @@ bool Pipeline::addDataframe(DataFrameSpecPtr df) {
     const Id specId = df->id();
     const DataFrameSpecPtr sameName = dataframeByName(df->name());
     if (sameName && sameName->id() != specId) return false;
-    _dataframes.insert_or_assign(specId, DataFrameVariable{std::move(df), nullptr});
+    _dataframeVariables.insert_or_assign(specId, DataFrameVariable{std::move(df), nullptr});
     return true;
 }
 
@@ -69,7 +70,7 @@ const std::unordered_map<Id, Variable>& Pipeline::variables() const {
 }
 
 const std::unordered_map<Id, DataFrameVariable>& Pipeline::dataframes() const {
-    return _dataframes;
+    return _dataframeVariables;
 }
 
 FieldSpecPtr Pipeline::variable(const Id& specId) const {
@@ -85,12 +86,12 @@ FieldSpecPtr Pipeline::variableByName(const std::string& name) const {
 }
 
 DataFrameSpecPtr Pipeline::dataframe(const Id& specId) const {
-    const auto it = _dataframes.find(specId);
-    return it == _dataframes.end() ? nullptr : it->second.spec;
+    const auto it = _dataframeVariables.find(specId);
+    return it == _dataframeVariables.end() ? nullptr : it->second.spec;
 }
 
 DataFrameSpecPtr Pipeline::dataframeByName(const std::string& name) const {
-    for (const auto& df : _dataframes | std::views::values) {
+    for (const auto& df : _dataframeVariables | std::views::values) {
         if (df.spec->name() == name) return df.spec;
     }
     return nullptr;
@@ -127,16 +128,16 @@ const VariableValue* Pipeline::value(const Id& specId) const {
  * @return false if specId is unknown, or value is not loaded or does not have the spec's fields, in order
  */
 bool Pipeline::setDataframeValue(const Id& specId, DataFramePtr value) {
-    const auto it = _dataframes.find(specId);
-    if (it == _dataframes.end()) return false;
+    const auto it = _dataframeVariables.find(specId);
+    if (it == _dataframeVariables.end()) return false;
     if (value && (!value->isLoaded() || value->columnNames() != it->second.spec->fieldNames())) return false;
     it->second.value = std::move(value);
     return true;
 }
 
 DataFramePtr Pipeline::dataframeValue(const Id& specId) const {
-    const auto it = _dataframes.find(specId);
-    return it == _dataframes.end() ? nullptr : it->second.value;
+    const auto it = _dataframeVariables.find(specId);
+    return it == _dataframeVariables.end() ? nullptr : it->second.value;
 }
 
 void Pipeline::removeVariable(const Id& specId) {
@@ -144,7 +145,7 @@ void Pipeline::removeVariable(const Id& specId) {
 }
 
 void Pipeline::removeDataframe(const Id& specId) {
-    _dataframes.erase(specId);
+    _dataframeVariables.erase(specId);
 }
 
 void Pipeline::deleteVariables() {
@@ -152,7 +153,7 @@ void Pipeline::deleteVariables() {
 }
 
 void Pipeline::deleteDataframes() {
-    _dataframes.clear();
+    _dataframeVariables.clear();
 }
 
 void Pipeline::clear() {
@@ -174,8 +175,28 @@ void Pipeline::resetVariables() {
  * On UI thread only
  */
 void Pipeline::resetDataframes() {
-    for (auto& df : _dataframes | std::views::values) {
-        df.value = nullptr; //just delete it
+    for (auto& df : _dataframeVariables | std::views::values) {
+        df.value = nullptr;  // just delete it
+    }
+}
+
+/**
+ *
+ */
+void Pipeline::createRuntime(const ExecutionStatePtr& config) {
+    // variables - nothing to do. ALl done in design phase
+    // for (auto& var : _variables | std::views::values) {
+    // }
+
+    // data frames
+    for (auto& dfv : _dataframeVariables | std::views::values) {
+        DataFrameSpecPtr spec = dfv.spec;
+        DataFramePtr df = std::make_shared<DataFrame>(spec->name(), _userPreferenceList);
+        std::filesystem::path runtimePath = config->runtimeInstanceDirectory() / spec->name();
+        runtimePath.replace_extension(CSV_EXTENSION);
+        // DF --> path/<df_name.ext>
+        df->load(runtimePath);
+        dfv.value  = df;
     }
 }
 }  // namespace dtp

@@ -1,6 +1,7 @@
 #ifndef DTP_PIPELINE_H
 #define DTP_PIPELINE_H
 #include "DataFrameSpec.h"
+#include "ExecutionState.h"
 #include "FieldSpec.h"
 #include "core/Global.h"
 #include "core/Id.h"
@@ -33,13 +34,15 @@ struct DataFrameVariable {
  *
  * Equivalent to the scope of variables defined in a single script.
  *
+ * Creates dataframe MM files in temp execution directory
+ *
  */
 class Pipeline {
     std::unordered_map<Id, Variable> _variables;
-    std::unordered_map<Id, DataFrameVariable> _dataframes;
-
+    std::unordered_map<Id, DataFrameVariable> _dataframeVariables;
+    UserPreferenceListPtr _userPreferenceList;
    public:
-    Pipeline();
+    Pipeline(const UserPreferenceListPtr& userPreferenceList);
 
     ~Pipeline() = default;
 
@@ -63,6 +66,8 @@ class Pipeline {
     DataFrameSpecPtr dataframe(const Id& specId) const;
 
     DataFrameSpecPtr dataframeByName(const std::string& name) const;
+
+    void createRuntime(const ExecutionStatePtr& config);
 
     // returns false, and keeps the current value, if specId is unknown or value does not match the variable's type
     bool setValue(const Id& specId, VariableValue value);

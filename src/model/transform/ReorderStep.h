@@ -39,7 +39,7 @@ class ReorderStep : public InOutStep {
 
     StepType type() const override { return StepType::REORDER; }
 
-    TransformResultPtr execute(std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
+    TransformResultPtr execute(const ExecutionStatePtr& config, std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     // prints name, input/output fields and the input position of each output field to std::cout
     void debugPrint() const;
