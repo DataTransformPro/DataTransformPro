@@ -31,7 +31,7 @@ DataFrameSpec outputSpec() {
 }
 
 MapStepPtr mapStep() {
-    return std::make_shared<MapStep>("Map", inputSpec(), outputSpec());
+    return std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), inputSpec(), outputSpec());
 }
 
 // drives the widget through its .ui child widgets, as the user does

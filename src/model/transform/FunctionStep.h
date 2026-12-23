@@ -24,7 +24,7 @@ class FunctionStep : public TransformStep {
 
    protected:
     // only a concrete step can construct a FunctionStep
-    explicit FunctionStep(const std::string& name);
+    FunctionStep(const std::string& name, PipelinePtr pipeline);
 
    public:
     ~FunctionStep() override = default;

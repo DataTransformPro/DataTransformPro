@@ -20,7 +20,7 @@ std::filesystem::path outputFrame(const std::string& fileName) {
 
 TransformPtr makeTransform(const std::string& fileName) {
     auto transform = std::make_shared<Transform>(loadSmallCsv(), outputFrame(fileName));
-    auto step = std::make_unique<MapStep>("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto step = std::make_unique<MapStep>("map", transform->pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step->map(0, 0);
     transform->addStep(std::move(step));
     return transform;
@@ -29,11 +29,11 @@ TransformPtr makeTransform(const std::string& fileName) {
 // the first step narrows each row to 1 value, so the second step's read at position 2 fails
 TransformPtr makeFailingTransform(const std::string& fileName) {
     auto transform = std::make_shared<Transform>(loadSmallCsv(), outputFrame(fileName));
-    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto first = std::make_unique<MapStep>("first", transform->pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     first->clearOutputFields();
     first->addOutputField(std::make_shared<FieldSpec>("out-1", "out-1", integerColumn));
     first->map(0, 0);
-    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto second = std::make_unique<MapStep>("second", transform->pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     second->map(2, 0);
     transform->addStep(std::move(first));
     transform->addStep(std::move(second));

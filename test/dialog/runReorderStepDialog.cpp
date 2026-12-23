@@ -24,7 +24,7 @@ int main(int argc, char* argv[]) {
     spec.appendField(std::make_shared<FieldSpec>("active", booleanColumn));
 
     // output starts empty, as TransformQtModel creates it
-    const auto reorderStep = std::make_shared<ReorderStep>("Reorder", spec, DataFrameSpec(spec.name()));
+    const auto reorderStep = std::make_shared<ReorderStep>("Reorder", std::make_shared<Pipeline>(), spec, DataFrameSpec(spec.name()));
     ReorderStepDialog dialog(reorderStep);
     dialog.setWindowTitle("Reorder Step");
 

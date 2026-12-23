@@ -1,6 +1,7 @@
 #ifndef DTP_TRANSFORMSTEP_H
 #define DTP_TRANSFORMSTEP_H
 #include "DataFrameSpec.h"
+#include "Pipeline.h"
 #include "TransformResult.h"
 #include "core/Id.h"
 
@@ -22,8 +23,12 @@ class TransformStep {
     std::string _name;
 
    protected:
+    // shared with the Transform and its other steps. Never null
+    PipelinePtr _pipeline;
+
     // only a concrete step can construct a TransformStep
-    explicit TransformStep(const std::string& name);
+    // throws std::invalid_argument if pipeline is null
+    TransformStep(const std::string& name, PipelinePtr pipeline);
 
     // a failure result for execute(), naming this step. allocate only on failure, so a successful row costs no allocation
     TransformResultPtr failure(std::string message) const;

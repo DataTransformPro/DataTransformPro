@@ -68,7 +68,7 @@ class MapStep : public InOutStep {
     bool canMap(size32 src, size32 dest) const;
 
    public:
-    MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
+    MapStep(const std::string& name, PipelinePtr pipeline, const DataFrameSpec& input, const DataFrameSpec& output);
 
     ~MapStep() override = default;
 

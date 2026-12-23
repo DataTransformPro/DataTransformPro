@@ -26,7 +26,7 @@ int main(int argc, char* argv[]) {
     FieldSpecPtr inputField = input.getField(0);
     FieldSpecPtr outputField = input.getField(1);
     // as if the link from the first input field to the first output field was chosen
-    const MapStepPtr mapStep = std::make_shared<MapStep>("Map", input, output);
+    const MapStepPtr mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), input, output);
     FunctionDialog dialog(input, output, inputField, outputField, mapStep);
     dialog.setWindowTitle("Function");
 

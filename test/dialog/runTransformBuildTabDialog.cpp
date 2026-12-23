@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
     const DataFramePtr gen3 = loader.dataFrame();
     const TransformPtr transform = std::make_shared<Transform>("my transform");
     transform->setName("gen3_200");
-    transform->addStep(std::make_shared<ReorderStep>("Reorder Fields", makeDataFrameSpec(gen3), makeDataFrameSpec(gen3)));
+    transform->addStep(std::make_shared<ReorderStep>("Reorder Fields", transform->pipeline(), makeDataFrameSpec(gen3), makeDataFrameSpec(gen3)));
     TransformQtModel model(transform);
 
     // declared after tabs and model: each tab is destroyed first, and removes itself from tabs

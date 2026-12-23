@@ -1,10 +1,11 @@
 #include "InStep.h"
 
 #include <memory>
+#include <utility>
 
 namespace dtp {
 
-InStep::InStep(const std::string& name) : TransformStep(name) {
+InStep::InStep(const std::string& name, PipelinePtr pipeline) : TransformStep(name, std::move(pipeline)) {
 }
 
 void InStep::addInput(const DataFramePtr& input) {

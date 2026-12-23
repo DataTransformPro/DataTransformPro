@@ -1,9 +1,16 @@
 #ifndef DTP_VARIABLESTEP_H
 #define DTP_VARIABLESTEP_H
+#include "TransformStep.h"
 
 namespace dtp {
 
-class VariableStep {
+/**
+ * create or define variables
+ * one of these must be the first step in a transform
+ */
+class VariableStep : public TransformStep {
+
+
    public:
     VariableStep(const VariableStep&) = delete;
 

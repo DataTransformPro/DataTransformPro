@@ -14,7 +14,7 @@ protected:
     DataFrameSpec _output;
 
     // only a concrete step can construct an InOutStep
-    InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output);
+    InOutStep(const std::string& name, PipelinePtr pipeline, const DataFrameSpec& input, const DataFrameSpec& output);
 
    public:
     ~InOutStep() override = default;

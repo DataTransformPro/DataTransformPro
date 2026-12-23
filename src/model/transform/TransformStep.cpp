@@ -1,8 +1,14 @@
 #include "TransformStep.h"
 
+#include <stdexcept>
+#include <utility>
+
 namespace dtp {
 
-TransformStep::TransformStep(const std::string& name) : _id(generateId("st")), _name(name) {
+TransformStep::TransformStep(const std::string& name, PipelinePtr pipeline) : _id(generateId("st")), _name(name), _pipeline(std::move(pipeline)) {
+    if (!_pipeline) {
+        throw std::invalid_argument("pipeline cannot be null");
+    }
 }
 
 const Id& TransformStep::id() const {

@@ -29,7 +29,7 @@ void writeCsvField(std::ostream& out, std::string_view field) {
 }  // namespace
 
 Transform::Transform(const std::string& name)
-    : _id(generateId("tr")), _name(name) {
+    : _id(generateId("tr")), _name(name), _pipeline(std::make_shared<Pipeline>()) {
 }
 
 TransformStepPtr Transform::step(size32 index) {
@@ -49,6 +49,10 @@ const std::string& Transform::name() const {
 
 const StartStep& Transform::start() const {
     return _start;
+}
+
+const PipelinePtr& Transform::pipeline() const {
+    return _pipeline;
 }
 
 void Transform::setName(const std::string& name) {

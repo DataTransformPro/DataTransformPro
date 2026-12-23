@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iterator>
 #include <stdexcept>
+#include <utility>
 
 namespace dtp {
 
@@ -24,8 +25,8 @@ std::vector<FieldSpecPtr> allByName(const DataFrameSpec& spec, const std::string
 }
 }  // namespace
 
-InOutStep::InOutStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output)
-    : FunctionStep(name), _input(input), _output(output) {
+InOutStep::InOutStep(const std::string& name, PipelinePtr pipeline, const DataFrameSpec& input, const DataFrameSpec& output)
+    : FunctionStep(name, std::move(pipeline)), _input(input), _output(output) {
 }
 
 /**

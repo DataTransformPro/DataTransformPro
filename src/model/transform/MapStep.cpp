@@ -8,6 +8,7 @@
 #include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <utility>
 #include <variant>
 
 namespace dtp {
@@ -105,7 +106,7 @@ void MapStep::debugPrint() const {
     out.flush();
 }
 
-MapStep::MapStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, input, output) {
+MapStep::MapStep(const std::string& name, PipelinePtr pipeline, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, std::move(pipeline), input, output) {
 }
 
 void MapStep::removeMapping(size32 input, size32 output) {

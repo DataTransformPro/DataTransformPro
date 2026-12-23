@@ -16,7 +16,7 @@ class InStep : public TransformStep {
     std::unordered_map<Id, DataFrameSpecPtr> _input;
 
 protected:
-    explicit InStep(const std::string& name);
+    InStep(const std::string& name, PipelinePtr pipeline);
 
    public:
     ~InStep() override = default;

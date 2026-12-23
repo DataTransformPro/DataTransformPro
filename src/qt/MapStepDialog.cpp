@@ -133,7 +133,7 @@ MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& ou
     : QDialog(parent), _mapStep(std::move(mapStep)), _input(input), _output(output), _ui(new Ui::MapStepDialog) {
     _ui->setupUi(this);
     if (_mapStep == nullptr) {
-        _mapStep = std::make_shared<MapStep>("Map", input, output);
+        _mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), input, output);
     }
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
 

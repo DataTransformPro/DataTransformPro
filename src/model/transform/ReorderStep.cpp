@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <iostream>
 #include <numeric>
+#include <utility>
 
 namespace dtp {
 
@@ -39,7 +40,7 @@ void ReorderStep::debugPrint() const {
 /**
  * each output field starts by reading the input field at the same position
  */
-ReorderStep::ReorderStep(const std::string& name, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, input, output) {
+ReorderStep::ReorderStep(const std::string& name, PipelinePtr pipeline, const DataFrameSpec& input, const DataFrameSpec& output) : InOutStep(name, std::move(pipeline), input, output) {
     _order.resize(_output.size());
     std::iota(_order.begin(), _order.end(), 0);
 }

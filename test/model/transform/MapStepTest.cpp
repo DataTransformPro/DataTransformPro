@@ -65,14 +65,14 @@ FormulaExpression plusOne(const Id& field, bool nested = false) {
 }  // namespace
 
 TEST_CASE("MapStep - new step has no mappings", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(step.mapping().empty());
     REQUIRE(step.mappingsFor(0).empty());
 }
 
 TEST_CASE("MapStep - basic mapping by id", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     const DataFrameSpec& in = step.inputFields();
     const DataFrameSpec& out = step.outputFields();
@@ -82,7 +82,7 @@ TEST_CASE("MapStep - basic mapping by id", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - basic mapping by index", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     step.map(2, 0);
 
@@ -91,7 +91,7 @@ TEST_CASE("MapStep - basic mapping by index", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map index out of bounds throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.map(3, 0), std::invalid_argument);
     REQUIRE_THROWS_AS(step.map(0, 3), std::invalid_argument);
@@ -99,7 +99,7 @@ TEST_CASE("MapStep - map index out of bounds throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map same pair twice is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(step.map(0, 1));
     REQUIRE_FALSE(step.map(0, 1));
@@ -109,7 +109,7 @@ TEST_CASE("MapStep - map same pair twice is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map output from second input is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(inputId(step, 0), outputId(step, 0));
 
     REQUIRE_FALSE(step.map(inputId(step, 1), outputId(step, 0)));
@@ -120,7 +120,7 @@ TEST_CASE("MapStep - map output from second input is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove mapping frees output for remap", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     step.removeMapping(0, 0);
@@ -131,7 +131,7 @@ TEST_CASE("MapStep - remove mapping frees output for remap", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(0, 1);
     step.map(0, 2);
@@ -143,7 +143,7 @@ TEST_CASE("MapStep - remove mapping keeps other outputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove last mapping keeps fields", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     step.removeMapping(0, 0);
@@ -154,7 +154,7 @@ TEST_CASE("MapStep - remove last mapping keeps fields", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove unknown mapping is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     step.removeMapping(1, 0);
@@ -166,7 +166,7 @@ TEST_CASE("MapStep - remove unknown mapping is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - map unknown field throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Id nameId = inputId(step, 0);
     const Id outId = outputId(step, 0);
 
@@ -177,7 +177,7 @@ TEST_CASE("MapStep - map unknown field throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input field removes its mappings", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(1, 1);
 
@@ -190,7 +190,7 @@ TEST_CASE("MapStep - remove input field removes its mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input field shifts later inputs", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(2, 2);
 
@@ -202,7 +202,7 @@ TEST_CASE("MapStep - remove input field shifts later inputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove output field removes its mappings", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(0, 1);
     step.map(1, 2);
@@ -218,7 +218,7 @@ TEST_CASE("MapStep - remove output field removes its mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove output field shifts later outputs", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(1, 2);
 
@@ -229,7 +229,7 @@ TEST_CASE("MapStep - remove output field shifts later outputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove unknown field keeps mappings", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     step.removeInputField("missing");
@@ -240,19 +240,19 @@ TEST_CASE("MapStep - remove unknown field keeps mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - clear fields removes all mappings", "[MapStep]") {
-    MapStep inputCleared("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep inputCleared("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     inputCleared.map(0, 0);
     inputCleared.clearInputFields();
     REQUIRE(inputCleared.mapping().empty());
 
-    MapStep outputCleared("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep outputCleared("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     outputCleared.map(0, 0);
     outputCleared.clearOutputFields();
     REQUIRE(outputCleared.mapping().empty());
 }
 
 TEST_CASE("MapStep - remove via InOutStep removes mappings", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.map(1, 1);
 
@@ -264,7 +264,7 @@ TEST_CASE("MapStep - remove via InOutStep removes mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute copies mapped values", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(2, 0);
     step.map(0, 1);
     step.map(0, 2);
@@ -276,7 +276,7 @@ TEST_CASE("MapStep - execute copies mapped values", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute leaves unmapped outputs empty", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(1, 1);
     std::vector<std::string_view> input{"a", "b", "c"};
     std::vector<std::string> output{"old-1", "old-2", "old-3", "old-4"};
@@ -286,7 +286,7 @@ TEST_CASE("MapStep - execute leaves unmapped outputs empty", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute fails on short input row", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(2, 0);
     std::vector<std::string_view> input{"a"};
     std::vector<std::string> output;
@@ -300,7 +300,7 @@ TEST_CASE("MapStep - execute fails on short input row", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(2, 0);
     step.mapTransform(0, makeAppend("!"), 1);
 
@@ -316,7 +316,7 @@ TEST_CASE("MapStep - mapping lists pairs in mapped order", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapTransform stores function name and args", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapTransform(0, makeSubstring(1, 3), 1, "substring", SubstringArgs{.start = 1, .end = 3});
     step.mapTransform(1, makeAppend("!"), 0);
 
@@ -333,7 +333,7 @@ TEST_CASE("MapStep - mapTransform stores function name and args", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapTransform index out of bounds throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.mapTransform(3, makeAppend("!"), 0), std::invalid_argument);
     REQUIRE_THROWS_AS(step.mapTransform(0, makeAppend("!"), 3), std::invalid_argument);
@@ -341,7 +341,7 @@ TEST_CASE("MapStep - mapTransform index out of bounds throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapTransform output from second input is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     REQUIRE_FALSE(step.mapTransform(1, makeAppend("!"), 0));
@@ -351,7 +351,7 @@ TEST_CASE("MapStep - mapTransform output from second input is no-op", "[MapStep]
 }
 
 TEST_CASE("MapStep - map output already transformed is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapTransform(0, makeAppend("!"), 0);
 
     REQUIRE_FALSE(step.map(1, 0));
@@ -360,7 +360,7 @@ TEST_CASE("MapStep - map output already transformed is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapTransform same pair keeps first function", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     REQUIRE(step.mapTransform(0, makeAppend("!"), 0));
     REQUIRE_FALSE(step.mapTransform(0, makeAppend("?"), 0));
     std::vector<std::string_view> input{"a", "b", "c"};
@@ -372,7 +372,7 @@ TEST_CASE("MapStep - mapTransform same pair keeps first function", "[MapStep]") 
 }
 
 TEST_CASE("MapStep - execute applies transform functions", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapTransform(0, makeAppend("!"), 0);
     step.mapTransform(0, makePrepend(">"), 1);
     step.map(2, 2);
@@ -384,7 +384,7 @@ TEST_CASE("MapStep - execute applies transform functions", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute fails when a transform throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapTransform(0, makeToInteger(), 0);
     std::vector<std::string_view> input{"abc", "b", "c"};
     std::vector<std::string> output;
@@ -397,7 +397,7 @@ TEST_CASE("MapStep - execute fails when a transform throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input field keeps transform", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.mapTransform(1, makeAppend("!"), 1);
 
@@ -422,7 +422,7 @@ TEST_CASE("MapStep - is an InOutStep, not copyable/movable", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute joins concat inputs in order", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     REQUIRE(step.mapConcat({2, 0, 2}, 1));
     step.map(0, 0);
     std::vector<std::string_view> input{"a", "b", "c"};
@@ -435,7 +435,7 @@ TEST_CASE("MapStep - execute joins concat inputs in order", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapConcat empty or mapped output is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
 
     REQUIRE_FALSE(step.mapConcat({}, 1));
@@ -447,7 +447,7 @@ TEST_CASE("MapStep - mapConcat empty or mapped output is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapConcat index out of bounds throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.mapConcat({0, 3}, 1), std::invalid_argument);
     REQUIRE_THROWS_AS(step.mapConcat({0, 1}, 3), std::invalid_argument);
@@ -455,7 +455,7 @@ TEST_CASE("MapStep - mapConcat index out of bounds throws", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute fails on short row for concat", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapConcat({0, 2}, 0);
     std::vector<std::string_view> input{"a"};
     std::vector<std::string> output;
@@ -468,7 +468,7 @@ TEST_CASE("MapStep - execute fails on short row for concat", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input field removes concat using it", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapConcat({0, 1}, 0);
     step.mapConcat({2, 2}, 1);
 
@@ -480,7 +480,7 @@ TEST_CASE("MapStep - remove input field removes concat using it", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove output field shifts concat output", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapConcat({0, 1}, 0);
     step.mapConcat({1, 2}, 2);
 
@@ -492,7 +492,7 @@ TEST_CASE("MapStep - remove output field shifts concat output", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - clear removes concat mappings", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapConcat({0, 1}, 0);
     step.map(2, 1);
 
@@ -504,7 +504,7 @@ TEST_CASE("MapStep - clear removes concat mappings", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute puts concat separator between values", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     REQUIRE(step.mapConcat({0, 1, 2}, 0, ", "));
     REQUIRE(step.mapConcat({2}, 1, "-"));
     std::vector<std::string_view> input{"a", "", "c"};
@@ -516,7 +516,7 @@ TEST_CASE("MapStep - execute puts concat separator between values", "[MapStep]")
 }
 
 TEST_CASE("MapStep - mapFormula stores formula for output", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(step.mapFormula(plusOne(inputId(step, 0)), 2));
 
@@ -526,7 +526,7 @@ TEST_CASE("MapStep - mapFormula stores formula for output", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapFormula empty or mapped output is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.mapConcat({1, 2}, 1);
 
@@ -541,14 +541,14 @@ TEST_CASE("MapStep - mapFormula empty or mapped output is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - mapFormula output out of bounds throws", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.mapFormula(plusOne(inputId(step, 0)), 3), std::invalid_argument);
     REQUIRE(step.formulaMapping().empty());
 }
 
 TEST_CASE("MapStep - remove input field removes formula using it", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 0)), 0);
     step.mapFormula(plusOne(inputId(step, 1), true), 1);
     step.mapFormula(plusOne(inputId(step, 2)), 2);
@@ -561,7 +561,7 @@ TEST_CASE("MapStep - remove input field removes formula using it", "[MapStep]") 
 }
 
 TEST_CASE("MapStep - remove output field shifts formula outputs", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 0)), 1);
     step.mapFormula(plusOne(inputId(step, 0)), 2);
 
@@ -572,7 +572,7 @@ TEST_CASE("MapStep - remove output field shifts formula outputs", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - clear removes formulas", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 0)), 0);
 
     step.clear();
@@ -581,7 +581,7 @@ TEST_CASE("MapStep - clear removes formulas", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute formula adds field and constant", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(1, 1);
     step.mapFormula(plusOne(inputId(step, 0)), 2);
     std::vector<std::string_view> input{"1.5", "b", "c"};
@@ -592,7 +592,7 @@ TEST_CASE("MapStep - execute formula adds field and constant", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute formula fails on non-numeric input", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 0)), 0);
     std::vector<std::string_view> input{"abc", "2", "3"};
     std::vector<std::string> output;
@@ -606,7 +606,7 @@ TEST_CASE("MapStep - execute formula fails on non-numeric input", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute formula leaves output empty if NA", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(1, 1);
     step.mapFormula(plusOne(inputId(step, 0)), 2);
     std::vector<std::string> output;
@@ -620,7 +620,7 @@ TEST_CASE("MapStep - execute formula leaves output empty if NA", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - execute formula fails on short input row", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.mapFormula(plusOne(inputId(step, 2)), 0);
     std::vector<std::string_view> input{"1"};
     std::vector<std::string> output;
@@ -629,7 +629,7 @@ TEST_CASE("MapStep - execute formula fails on short input row", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - removeOutputMappings frees only that output", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.map(0, 0);
     step.mapConcat({1, 2}, 1);
     step.mapFormula(plusOne(inputId(step, 0)), 2);
@@ -652,7 +652,7 @@ TEST_CASE("MapStep - removeOutputMappings frees only that output", "[MapStep]") 
 }
 
 TEST_CASE("MapStep - isOutputMapped for each mapping kind", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     REQUIRE_FALSE(step.isOutputMapped(0));
 
     step.map(0, 0);
@@ -670,14 +670,14 @@ TEST_CASE("MapStep - isOutputMapped for each mapping kind", "[MapStep]") {
 // TransformStep, FunctionStep and InOutStep are abstract: their behaviour is tested through MapStep
 
 TEST_CASE("MapStep - each step has its own id", "[MapStep]") {
-    const MapStep first("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
-    const MapStep second("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep first("first", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep second("second", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(first.id() != second.id());
 }
 
 TEST_CASE("MapStep - new step copies dataframe columns", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(step.id().starts_with("st-"));
     REQUIRE("map" == step.name());
@@ -690,7 +690,7 @@ TEST_CASE("MapStep - new step copies dataframe columns", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - new step copies dataframe column types", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     for (const DataFrameSpec* spec : {&step.inputFields(), &step.outputFields()}) {
         const auto& fields = spec->fields();
@@ -701,7 +701,7 @@ TEST_CASE("MapStep - new step copies dataframe column types", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - copied fields get unique ids", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     Order ids = order(step.inputFields());
     const Order outputIds = order(step.outputFields());
@@ -711,16 +711,20 @@ TEST_CASE("MapStep - copied fields get unique ids", "[MapStep]") {
     REQUIRE(std::ranges::adjacent_find(ids) == ids.end());
 }
 
+TEST_CASE("MapStep - null pipeline throws", "[MapStep]") {
+    REQUIRE_THROWS_AS(MapStep("map", nullptr, makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())), std::invalid_argument);
+}
+
 TEST_CASE("MapStep - null input dataframe throws", "[MapStep]") {
-    REQUIRE_THROWS_AS(MapStep("map", makeDataFrameSpec(nullptr), makeDataFrameSpec(loadSmallCsv())), std::invalid_argument);
+    REQUIRE_THROWS_AS(MapStep("map", std::make_shared<Pipeline>(), makeDataFrameSpec(nullptr), makeDataFrameSpec(loadSmallCsv())), std::invalid_argument);
 }
 
 TEST_CASE("MapStep - null output dataframe throws", "[MapStep]") {
-    REQUIRE_THROWS_AS(MapStep("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(nullptr)), std::invalid_argument);
+    REQUIRE_THROWS_AS(MapStep("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(nullptr)), std::invalid_argument);
 }
 
 TEST_CASE("MapStep - add field appends after dataframe columns", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     step.addOutputField(std::make_shared<FieldSpec>("out-1", "extra", integerColumn));
 
@@ -730,7 +734,7 @@ TEST_CASE("MapStep - add field appends after dataframe columns", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove input and output fields by id", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     step.removeInputField(inputId(step, 0));
     step.removeOutputField(outputId(step, 1));
@@ -740,7 +744,7 @@ TEST_CASE("MapStep - remove input and output fields by id", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - remove field with unknown id is no-op", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     step.removeInputField(outputId(step, 0));  // output id, not in input
     step.removeOutputField("missing");
@@ -750,7 +754,7 @@ TEST_CASE("MapStep - remove field with unknown id is no-op", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - clear input and output separately", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     step.clearInputFields();
 
@@ -763,7 +767,7 @@ TEST_CASE("MapStep - clear input and output separately", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - fields keep insertion order", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.clearOutputFields();
     step.addOutputField(std::make_shared<FieldSpec>("c", "c", integerColumn));
     step.addOutputField(std::make_shared<FieldSpec>("a", "a", integerColumn));
@@ -775,7 +779,7 @@ TEST_CASE("MapStep - fields keep insertion order", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - field by index", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE("age" == step.inputField(1)->name());
     REQUIRE(integerColumn == step.inputField(1)->type());
@@ -784,28 +788,28 @@ TEST_CASE("MapStep - field by index", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - field by bad index throws", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.inputField(3), std::out_of_range);
     REQUIRE_THROWS_AS(step.outputField(3), std::out_of_range);
 }
 
 TEST_CASE("MapStep - field by name", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(inputId(step, 2) == step.inputField("value")->id());
     REQUIRE(outputId(step, 0) == step.outputField("name")->id());
 }
 
 TEST_CASE("MapStep - field by unknown name throws", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE_THROWS_AS(step.inputField("missing"), std::out_of_range);
     REQUIRE_THROWS_AS(step.outputField("missing"), std::out_of_range);
 }
 
 TEST_CASE("MapStep - field by duplicate name returns first", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Id ageId = outputId(step, 1);
     step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
 
@@ -813,7 +817,7 @@ TEST_CASE("MapStep - field by duplicate name returns first", "[MapStep]") {
 }
 
 TEST_CASE("MapStep - fields by name returns all matches in order", "[MapStep]") {
-    MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Id ageId = outputId(step, 1);
     step.addOutputField(std::make_shared<FieldSpec>("out-1", "age", realColumn));
 
@@ -826,7 +830,7 @@ TEST_CASE("MapStep - fields by name returns all matches in order", "[MapStep]") 
 }
 
 TEST_CASE("MapStep - fields by unknown name is empty", "[MapStep]") {
-    const MapStep step("map", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const MapStep step("map", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(step.inputFields("missing").empty());
     REQUIRE(step.outputFields("missing").empty());

@@ -33,7 +33,7 @@ int main(int argc, char* argv[]) {
     output.appendField(std::make_shared<FieldSpec>("enabled", booleanColumn));
 
     // positions: name = 1, age = 2 in input; surname = 1, carColor = 2 in output
-    const auto mapStep = std::make_shared<MapStep>("Map", input, output);
+    const auto mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), input, output);
     mapStep->mapTransform(1, lowercase, 1, FUNC_LOWERCASE);
     mapStep->mapTransform(2, uppercase, 2, FUNC_UPPERCASE);
 

@@ -39,11 +39,20 @@ TEST_CASE("Transform - new transform has no steps", "[Transform]") {
     REQUIRE(0 == transform.size());
 }
 
+TEST_CASE("Transform - each transform owns its own pipeline", "[Transform]") {
+    const Transform first("first");
+    const Transform second("second");
+
+    REQUIRE(first.pipeline());
+    REQUIRE(second.pipeline());
+    REQUIRE(first.pipeline() != second.pipeline());
+}
+
 TEST_CASE("Transform - addStep", "[Transform]") {
     Transform transform(inputFrame(), outputFrame("transform_add_step.csv"));
 
-    transform.addStep(std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
-    transform.addStep(std::make_unique<ReorderStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
+    transform.addStep(std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
+    transform.addStep(std::make_unique<ReorderStep>("second", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
 
     REQUIRE(2 == transform.size());
 }
@@ -58,8 +67,8 @@ TEST_CASE("Transform - addStep ignores null", "[Transform]") {
 
 TEST_CASE("Transform - removeStep by id", "[Transform]") {
     Transform transform(inputFrame(), outputFrame("transform_remove_step.csv"));
-    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
-    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto first = std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto second = std::make_unique<MapStep>("second", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Id firstId = first->id();
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
@@ -71,7 +80,7 @@ TEST_CASE("Transform - removeStep by id", "[Transform]") {
 
 TEST_CASE("Transform - removeStep with unknown id is no-op", "[Transform]") {
     Transform transform(inputFrame(), outputFrame("transform_remove_unknown_step.csv"));
-    transform.addStep(std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
+    transform.addStep(std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv())));
 
     transform.removeStep("missing");
 
@@ -80,9 +89,9 @@ TEST_CASE("Transform - removeStep with unknown id is no-op", "[Transform]") {
 
 TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
     Transform transform(loadSmallCsv(), outputFrame("transform_chained_steps.csv"));
-    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto first = std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     first->map(0, 2);
-    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto second = std::make_unique<MapStep>("second", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     second->map(2, 2);
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
@@ -96,12 +105,12 @@ TEST_CASE("Transform - execute runs chained steps", "[Transform]") {
 TEST_CASE("Transform - execute feeds step output to next step", "[Transform]") {
     Transform transform(loadSmallCsv(), outputFrame("transform_step_output_to_next.csv"));
     // first step narrows each row to 1 value
-    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto first = std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     first->clearOutputFields();
     first->addOutputField(std::make_shared<FieldSpec>("out-1", "out-1", integerColumn));
     first->map(0, 0);
     // second step reads input position 2, which a 1 value row does not have
-    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto second = std::make_unique<MapStep>("second", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     second->map(2, 0);
     transform.addStep(std::move(first));
     transform.addStep(std::move(second));
@@ -118,11 +127,11 @@ TEST_CASE("Transform - failed step result names the transform", "[Transform]") {
     Transform transform(loadSmallCsv(), outputFrame("transform_failed_step_name.csv"));
     transform.setName("my transform");
     // the first step narrows each row to 1 value, so the second step's read at position 2 fails
-    auto first = std::make_unique<MapStep>("first", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto first = std::make_unique<MapStep>("first", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     first->clearOutputFields();
     first->addOutputField(std::make_shared<FieldSpec>("out-1", "out-1", integerColumn));
     first->map(0, 0);
-    auto second = std::make_unique<MapStep>("second", makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    auto second = std::make_unique<MapStep>("second", transform.pipeline(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     second->map(2, 0);
     const Id stepId = second->id();
     transform.addStep(std::move(first));

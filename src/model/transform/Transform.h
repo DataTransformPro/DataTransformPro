@@ -1,6 +1,7 @@
 #ifndef DTP_TRANSFORM_H
 #define DTP_TRANSFORM_H
 
+#include "Pipeline.h"
 #include "StartStep.h"
 #include "TransformResult.h"
 #include "TransformStep.h"
@@ -22,7 +23,7 @@ class Transform {
     std::string _description;
     StartStep _start;
     std::vector<TransformStepPtr> _steps;
-    std::unordered_map<Id, DataFrameSpecPtr> _pipeline; //all variable created
+    PipelinePtr _pipeline;  // variables and dataframes shared by all steps. Never null
     //std::filesystem::path _outputFrame;  // batch write to this
 
    public:
@@ -35,6 +36,9 @@ class Transform {
     const std::string& name() const;
 
     const StartStep& start() const;
+
+    // pass this to the constructor of each step added to this transform
+    const PipelinePtr& pipeline() const;
 
     void setName(const std::string& name);
 
