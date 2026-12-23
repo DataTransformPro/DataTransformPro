@@ -147,17 +147,35 @@ void Pipeline::removeDataframe(const Id& specId) {
     _dataframes.erase(specId);
 }
 
-void Pipeline::clearVariables() {
+void Pipeline::deleteVariables() {
     _variables.clear();
 }
 
-void Pipeline::clearDataframes() {
+void Pipeline::deleteDataframes() {
     _dataframes.clear();
 }
 
 void Pipeline::clear() {
-    clearVariables();
-    clearDataframes();
+    deleteVariables();
+    deleteDataframes();
 }
 
+/**
+ * reset values only. Usually done before a new execution
+ */
+void Pipeline::resetVariables() {
+    for (auto& var : _variables | std::views::values) {
+        var.value = std::monostate{};
+    }
+}
+
+/**
+ * reset dataframe values only. Usually done before a new execution.
+ * On UI thread only
+ */
+void Pipeline::resetDataframes() {
+    for (auto& df : _dataframes | std::views::values) {
+        df.value = nullptr; //just delete it
+    }
+}
 }  // namespace dtp

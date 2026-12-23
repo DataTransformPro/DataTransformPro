@@ -29,7 +29,7 @@ struct DataFrameVariable {
  * Stores variables and dataframes created for a single transform. So one pipeline for
  * each transform execution, which gets passed to each step in turn.
  *
- * Every execution creates a new pipeline - keep things simple for now.
+ * Every execution clears pipeline variables, but keeps same pipeline instance (with design time variables)
  *
  * Equivalent to the scope of variables defined in a single script.
  *
@@ -81,9 +81,13 @@ class Pipeline {
 
     void removeDataframe(const Id& specId);
 
-    void clearVariables();
+    void deleteVariables();
 
-    void clearDataframes();
+    void deleteDataframes();
+
+    void resetVariables();
+
+    void resetDataframes();
 
     void clear();
 
@@ -95,6 +99,8 @@ class Pipeline {
 
     Pipeline& operator=(Pipeline&&) = delete;
 };
+
+using PipelinePtr = std::shared_ptr<Pipeline>;
 
 }  // namespace dtp
 

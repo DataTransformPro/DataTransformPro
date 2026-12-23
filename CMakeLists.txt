@@ -511,6 +511,8 @@ set(PROJECT_SOURCES
         src/model/transform/StartStep.h
         src/model/transform/Pipeline.cpp
         src/model/transform/Pipeline.h
+        src/model/transform/VariableStep.cpp
+        src/model/transform/VariableStep.h
 )
 
 add_executable(PreferenceFileGenerator

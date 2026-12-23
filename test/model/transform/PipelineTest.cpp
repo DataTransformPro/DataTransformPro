@@ -202,12 +202,12 @@ TEST_CASE("Pipeline - clear methods", "[Pipeline]") {
     pipeline.addDataframe(makeFrame("d1", "sales"));
 
     SECTION("clearVariables keeps dataframes") {
-        pipeline.clearVariables();
+        pipeline.deleteVariables();
         REQUIRE(pipeline.variable("v1") == nullptr);
         REQUIRE(pipeline.dataframe("d1") != nullptr);
     }
     SECTION("clearDataframes keeps variables") {
-        pipeline.clearDataframes();
+        pipeline.deleteDataframes();
         REQUIRE(pipeline.variable("v1") != nullptr);
         REQUIRE(pipeline.dataframe("d1") == nullptr);
     }
