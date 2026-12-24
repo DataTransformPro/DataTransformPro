@@ -1,5 +1,6 @@
 #include <iostream>
 #include <qapplication.h>
+#include "default/DefaultPreference.h"
 #include "qt/MapStepDialog.h"
 #include "model/transform/DataFrameSpec.h"
 #include "model/transform/MapStep.h"
@@ -33,7 +34,8 @@ int main(int argc, char* argv[]) {
     output.appendField(std::make_shared<FieldSpec>("enabled", booleanColumn));
 
     // positions: name = 1, age = 2 in input; surname = 1, carColor = 2 in output
-    const auto mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), input, output);
+    const UserPreferenceListPtr preferences = defaultPreferences();
+    const auto mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(preferences), input, output);
     mapStep->mapTransform(1, lowercase, 1, FUNC_LOWERCASE);
     mapStep->mapTransform(2, uppercase, 2, FUNC_UPPERCASE);
 
@@ -41,7 +43,7 @@ int main(int argc, char* argv[]) {
     mapStep->map(0, 0);
     mapStep->map(4, 4);
     mapStep->map(5, 5);
-    MapStepDialog dialog(input, output, mapStep);
+    MapStepDialog dialog(input, output, mapStep, preferences);
     dialog.setWindowTitle("Map Step");
 
     if (dialog.exec() == QDialog::Accepted) {

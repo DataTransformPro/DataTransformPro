@@ -46,7 +46,7 @@ TEST_CASE("Pipeline - not copyable or movable", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - lookups in empty pipeline return null", "[Pipeline]") {
-    const Pipeline pipeline;
+    const Pipeline pipeline(nullptr);
 
     REQUIRE(pipeline.variable("v1") == nullptr);
     REQUIRE(pipeline.variableByName("total") == nullptr);
@@ -55,7 +55,7 @@ TEST_CASE("Pipeline - lookups in empty pipeline return null", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - find variable by id and name", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr total = makeVariable("v1", "total");
     const FieldSpecPtr count = makeVariable("v2", "count");
     pipeline.addVariable(total);
@@ -72,7 +72,7 @@ TEST_CASE("Pipeline - find variable by id and name", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - find dataframe by id and name", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFrameSpecPtr sales = makeFrame("d1", "sales");
     const DataFrameSpecPtr stock = makeFrame("d2", "stock");
     pipeline.addDataframe(sales);
@@ -88,7 +88,7 @@ TEST_CASE("Pipeline - find dataframe by id and name", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - variables and dataframes are separate", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr variable = makeVariable("x", "same");
     const DataFrameSpecPtr frame = makeFrame("x", "same");
     pipeline.addVariable(variable);
@@ -102,7 +102,7 @@ TEST_CASE("Pipeline - variables and dataframes are separate", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - add ignores null", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
 
     REQUIRE_FALSE(pipeline.addVariable(nullptr));
     REQUIRE_FALSE(pipeline.addDataframe(nullptr));
@@ -112,7 +112,7 @@ TEST_CASE("Pipeline - add ignores null", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - adding the same id replaces the spec", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr variable = makeVariable("v1", "new");
     const DataFrameSpecPtr frame = makeFrame("d1", "new");
     pipeline.addVariable(makeVariable("v1", "old"));
@@ -128,7 +128,7 @@ TEST_CASE("Pipeline - adding the same id replaces the spec", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - add rejects a duplicate variable name", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr total = makeVariable("v1", "total");
     const FieldSpecPtr count = makeVariable("v2", "count");
     REQUIRE(pipeline.addVariable(total));
@@ -144,7 +144,7 @@ TEST_CASE("Pipeline - add rejects a duplicate variable name", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - add rejects a duplicate dataframe name", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFrameSpecPtr sales = makeFrame("d1", "sales");
     const DataFrameSpecPtr stock = makeFrame("d2", "stock");
     REQUIRE(pipeline.addDataframe(sales));
@@ -159,7 +159,7 @@ TEST_CASE("Pipeline - add rejects a duplicate dataframe name", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - same id and name replaces the spec", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr variable = makeVariable("v1", "total");
     const DataFrameSpecPtr frame = makeFrame("d1", "sales");
     REQUIRE(pipeline.addVariable(makeVariable("v1", "total")));
@@ -173,7 +173,7 @@ TEST_CASE("Pipeline - same id and name replaces the spec", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - a removed name can be used again", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     REQUIRE(pipeline.addVariable(makeVariable("v1", "total")));
     REQUIRE(pipeline.addDataframe(makeFrame("d1", "sales")));
 
@@ -185,7 +185,7 @@ TEST_CASE("Pipeline - a removed name can be used again", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - remove erases only the given id", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total"));
     pipeline.addVariable(makeVariable("v2", "count"));
     pipeline.addDataframe(makeFrame("d1", "sales"));
@@ -203,7 +203,7 @@ TEST_CASE("Pipeline - remove erases only the given id", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - clear methods", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total"));
     pipeline.addDataframe(makeFrame("d1", "sales"));
 
@@ -225,7 +225,7 @@ TEST_CASE("Pipeline - clear methods", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - new variable has no value", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total", integerColumn));
 
     REQUIRE(pipeline.value("v1") != nullptr);
@@ -233,7 +233,7 @@ TEST_CASE("Pipeline - new variable has no value", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - value of unknown variable", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
 
     REQUIRE_FALSE(pipeline.setValue("v1", int64{1}));
     REQUIRE(pipeline.value("v1") == nullptr);
@@ -258,7 +258,7 @@ TEST_CASE("Pipeline - setValue accepts only the variable type", "[Pipeline]") {
 
     for (const Case& c : cases) {
         CAPTURE(static_cast<int>(c.type));
-        Pipeline pipeline;
+        Pipeline pipeline(nullptr);
         pipeline.addVariable(makeVariable("v1", "x", c.type));
 
         CHECK(c.acceptsBool == pipeline.setValue("v1", true));
@@ -271,7 +271,7 @@ TEST_CASE("Pipeline - setValue accepts only the variable type", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - setValue stores and overwrites the value", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total", integerColumn));
     pipeline.addVariable(makeVariable("v2", "label", characterColumn));
 
@@ -285,7 +285,7 @@ TEST_CASE("Pipeline - setValue stores and overwrites the value", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - real variable stores integer as double", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "price", realColumn));
     pipeline.addVariable(makeVariable("v2", "any", numericColumn));
 
@@ -297,7 +297,7 @@ TEST_CASE("Pipeline - real variable stores integer as double", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - rejected value keeps the current value", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total", integerColumn));
     REQUIRE(pipeline.setValue("v1", int64{5}));
 
@@ -307,7 +307,7 @@ TEST_CASE("Pipeline - rejected value keeps the current value", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - value goes when its variable goes", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addVariable(makeVariable("v1", "total", integerColumn));
     REQUIRE(pipeline.setValue("v1", int64{5}));
 
@@ -330,14 +330,14 @@ TEST_CASE("Pipeline - value goes when its variable goes", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - new dataframe has no value", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addDataframe(makeSmallCsvSpec("d1"));
 
     REQUIRE(pipeline.dataframeValue("d1") == nullptr);
 }
 
 TEST_CASE("Pipeline - set, read and clear dataframe value", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFramePtr frame = loadSmallCsv();
     pipeline.addDataframe(makeSmallCsvSpec("d1"));
 
@@ -351,7 +351,7 @@ TEST_CASE("Pipeline - set, read and clear dataframe value", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - dataframe matches spec made from it", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFramePtr frame = loadSmallCsv();
     const DataFrameSpecPtr spec = std::make_shared<DataFrameSpec>(makeDataFrameSpec(frame));
     pipeline.addDataframe(spec);
@@ -363,7 +363,7 @@ TEST_CASE("Pipeline - dataframe matches spec made from it", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - setDataframeValue rejects bad values", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFramePtr frame = loadSmallCsv();
     const DataFrameSpecPtr spec = makeSmallCsvSpec("d1");
     pipeline.addDataframe(spec);
@@ -389,7 +389,7 @@ TEST_CASE("Pipeline - setDataframeValue rejects bad values", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - dataframe value goes with its dataframe", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     pipeline.addDataframe(makeSmallCsvSpec("d1"));
     REQUIRE(pipeline.setDataframeValue("d1", loadSmallCsv()));
 
@@ -406,14 +406,14 @@ TEST_CASE("Pipeline - dataframe value goes with its dataframe", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - new pipeline lists nothing", "[Pipeline]") {
-    const Pipeline pipeline;
+    const Pipeline pipeline(nullptr);
 
     REQUIRE(pipeline.variables().empty());
     REQUIRE(pipeline.dataframes().empty());
 }
 
 TEST_CASE("Pipeline - variables lists specs and values", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const FieldSpecPtr total = makeVariable("v1", "total", integerColumn);
     const FieldSpecPtr label = makeVariable("v2", "label", characterColumn);
     pipeline.addVariable(total);
@@ -433,7 +433,7 @@ TEST_CASE("Pipeline - variables lists specs and values", "[Pipeline]") {
 }
 
 TEST_CASE("Pipeline - dataframes lists specs and values", "[Pipeline]") {
-    Pipeline pipeline;
+    Pipeline pipeline(nullptr);
     const DataFramePtr frame = loadSmallCsv();
     const DataFrameSpecPtr small = makeSmallCsvSpec("d1");
     const DataFrameSpecPtr stock = makeFrame("d2", "stock");

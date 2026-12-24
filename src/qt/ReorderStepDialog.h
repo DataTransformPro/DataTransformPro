@@ -1,6 +1,7 @@
 #ifndef DTP_REORDERSTEPDIALOG_H
 #define DTP_REORDERSTEPDIALOG_H
 
+#include "model/UserPreferenceList.h"
 #include "model/transform/ReorderStep.h"
 
 #include <QDialog>
@@ -19,10 +20,11 @@ namespace dtp {
 class ReorderStepDialog : public QDialog {
     Q_OBJECT
     ReorderStepPtr _reorderStep;
+    UserPreferenceListPtr _userPreferenceList;
     Ui::ReorderStepDialog* _ui;
 
    public:
-    explicit ReorderStepDialog(ReorderStepPtr reorderStep, QWidget* parent = nullptr);
+    ReorderStepDialog(ReorderStepPtr reorderStep, UserPreferenceListPtr userPreferenceList, QWidget* parent = nullptr);
     ~ReorderStepDialog() override;
 
     // writes the output field order to the step, then closes the dialog

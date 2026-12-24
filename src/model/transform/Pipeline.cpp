@@ -52,6 +52,10 @@ void writeHeader(const std::filesystem::path& path, const DataFrameSpec& spec) {
 Pipeline::Pipeline(const UserPreferenceListPtr& userPreferenceList) : _userPreferenceList(userPreferenceList) {
 }
 
+const UserPreferenceListPtr& Pipeline::userPreferenceList() const {
+    return _userPreferenceList;
+}
+
 /**
  * adding a variable with the same id again replaces it, and clears its value
  *

@@ -86,7 +86,7 @@ TransformResultPtr Transform::execute() const {
 
     std::filesystem::path runtimeDir = _config->createSingleRuntimeDirectory(runtimeId);
 
-    logger->info("Generated single instance runtime directory: {}", runtimeDir);
+    logger->info("Generated single instance runtime directory: {}", runtimeDir.string());
 
     // for each output Dataframe
     /*

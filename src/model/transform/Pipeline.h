@@ -46,6 +46,9 @@ class Pipeline {
 
     ~Pipeline() = default;
 
+    // may be null
+    const UserPreferenceListPtr& userPreferenceList() const;
+
     // returns false if var is null, or a different variable has the same name
     bool addVariable(FieldSpecPtr var);
 

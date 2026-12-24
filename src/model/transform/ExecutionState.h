@@ -5,10 +5,6 @@
 #include <filesystem>
 #include <memory>
 
-#include "io/Directory.h"
-#include "spdlog/sinks/basic_file_sink.h"
-
-static auto logger = spdlog::basic_logger_mt("ExecutionState", dtp::LOG_FILE());
 namespace dtp {
 
 // A transform runtime config and parameters. can be shared amongst many transforms

@@ -1,5 +1,6 @@
 #include <iostream>
 #include <qapplication.h>
+#include "default/DefaultPreference.h"
 #include "qt/ReorderStepDialog.h"
 #include "model/transform/DataFrameSpec.h"
 #include "model/transform/ReorderStep.h"
@@ -24,8 +25,9 @@ int main(int argc, char* argv[]) {
     spec.appendField(std::make_shared<FieldSpec>("active", booleanColumn));
 
     // output starts empty, as TransformQtModel creates it
-    const auto reorderStep = std::make_shared<ReorderStep>("Reorder", std::make_shared<Pipeline>(), spec, DataFrameSpec(spec.name()));
-    ReorderStepDialog dialog(reorderStep);
+    const UserPreferenceListPtr preferences = defaultPreferences();
+    const auto reorderStep = std::make_shared<ReorderStep>("Reorder", std::make_shared<Pipeline>(preferences), spec, DataFrameSpec(spec.name()));
+    ReorderStepDialog dialog(reorderStep, preferences);
     dialog.setWindowTitle("Reorder Step");
 
     if (dialog.exec() == QDialog::Accepted) {

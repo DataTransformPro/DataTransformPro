@@ -49,7 +49,7 @@ int main(int argc, char* argv[]) {
 
     // input and output are the same file: this harness must not call Transform::execute(), as it overwrites the output
     const DataFramePtr gen3 = loader.dataFrame();
-    const TransformPtr transform = std::make_shared<Transform>("my transform");
+    const TransformPtr transform = std::make_shared<Transform>("my transform", defaultPreferences());
     transform->setName("gen3_200");
     transform->addStep(std::make_shared<ReorderStep>("Reorder Fields", transform->pipeline(), makeDataFrameSpec(gen3), makeDataFrameSpec(gen3)));
     TransformQtModel model(transform);

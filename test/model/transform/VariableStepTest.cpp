@@ -12,7 +12,7 @@
 using namespace dtp;
 
 TEST_CASE("VariableStep - constructor sets name and type", "[VariableStep]") {
-    const VariableStep step("variables", std::make_shared<Pipeline>());
+    const VariableStep step("variables", std::make_shared<Pipeline>(nullptr));
 
     REQUIRE("variables" == step.name());
     REQUIRE_FALSE(step.id().empty());
@@ -24,7 +24,7 @@ TEST_CASE("VariableStep - null pipeline throws", "[VariableStep]") {
 }
 
 TEST_CASE("VariableStep - addVariable stores it in the pipeline", "[VariableStep]") {
-    const PipelinePtr pipeline = std::make_shared<Pipeline>();
+    const PipelinePtr pipeline = std::make_shared<Pipeline>(nullptr);
     VariableStep step("variables", pipeline);
 
     REQUIRE(step.addVariable(std::make_shared<FieldSpec>("v1", "total", integerColumn)));
@@ -35,7 +35,7 @@ TEST_CASE("VariableStep - addVariable stores it in the pipeline", "[VariableStep
 }
 
 TEST_CASE("VariableStep - addVariable rejects null and same name", "[VariableStep]") {
-    const PipelinePtr pipeline = std::make_shared<Pipeline>();
+    const PipelinePtr pipeline = std::make_shared<Pipeline>(nullptr);
     VariableStep step("variables", pipeline);
     REQUIRE(step.addVariable(std::make_shared<FieldSpec>("v1", "total", integerColumn)));
 
@@ -46,7 +46,7 @@ TEST_CASE("VariableStep - addVariable rejects null and same name", "[VariableSte
 }
 
 TEST_CASE("VariableStep - execute does not copy the row", "[VariableStep]") {
-    const PipelinePtr pipeline = std::make_shared<Pipeline>();
+    const PipelinePtr pipeline = std::make_shared<Pipeline>(nullptr);
     VariableStep step("variables", pipeline);
     REQUIRE(step.addVariable(std::make_shared<FieldSpec>("v1", "total", integerColumn)));
     REQUIRE(pipeline->setValue("v1", int64{5}));

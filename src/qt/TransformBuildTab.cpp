@@ -73,7 +73,7 @@ void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
             if (!mapStep) {
                 return;
             }
-            MapStepDialog dialog(mapStep->inputFields(), mapStep->outputFields(), mapStep, window());
+            MapStepDialog dialog(mapStep->inputFields(), mapStep->outputFields(), mapStep, _transform->pipeline()->userPreferenceList(), window());
             dialog.exec();
             return;
         }
@@ -82,7 +82,7 @@ void TransformBuildTab::onStepDoubleClicked(const QModelIndex& index) const {
             if (!reorderStep) {
                 return;
             }
-            ReorderStepDialog dialog(reorderStep, window());
+            ReorderStepDialog dialog(reorderStep, _transform->pipeline()->userPreferenceList(), window());
             dialog.exec();
             return;
         }

@@ -517,6 +517,9 @@ set(PROJECT_SOURCES
         src/model/transform/VariableStep.h
         src/model/transform/ExecutionState.cpp
         src/model/transform/ExecutionState.h
+        src/qt/VariableStepDialog.cpp
+        src/qt/VariableStepDialog.h
+        src/qt/VariableStepDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -622,6 +625,12 @@ add_executable(RunMapStepDialog
 
 add_executable(RunReorderStepDialog
         test/dialog/runReorderStepDialog.cpp
+        test/dialog/DialogRunnerHelper.h
+        ${PROJECT_SOURCES}
+)
+
+add_executable(RunVariableStepDialog
+        test/dialog/runVariableStepDialog.cpp
         test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
@@ -737,6 +746,14 @@ target_link_libraries(RunReorderStepDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
+target_link_libraries(RunVariableStepDialog
+        cpptrace::cpptrace
+        plugin_api
+        Qt::Core
+        Qt::Gui
+        Qt::Widgets
+        nlohmann_json::nlohmann_json)
+
 target_link_libraries(RunFunctionDialog
         cpptrace::cpptrace
         plugin_api
@@ -765,6 +782,8 @@ target_sources(RunTransformBuildTabDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunMapStepDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunReorderStepDialog PRIVATE ${IMAGE_QRC_SRCS})
+
+target_sources(RunVariableStepDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunFunctionDialog PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -957,7 +976,7 @@ if(WIN32)
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
     foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
             RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog
-            RunMapStepDialog RunReorderStepDialog RunFunctionDialog)
+            RunMapStepDialog RunReorderStepDialog RunVariableStepDialog RunFunctionDialog)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
                         --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw

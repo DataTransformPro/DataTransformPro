@@ -1,6 +1,7 @@
 #ifndef DTP_MAPSTEPDIALOG_H
 #define DTP_MAPSTEPDIALOG_H
 
+#include "model/UserPreferenceList.h"
 #include "model/transform/MapStep.h"
 
 #include <QDialog>
@@ -42,6 +43,7 @@ struct FunctionBox {
 class MapStepDialog : public QDialog {
     Q_OBJECT
     MapStepPtr _mapStep;
+    UserPreferenceListPtr _userPreferenceList;
     DataFrameSpec _input;
     DataFrameSpec _output;
     Ui::MapStepDialog* _ui;
@@ -58,7 +60,8 @@ class MapStepDialog : public QDialog {
 
    public:
     // mapStep: mappings to show and change. if null, the dialog starts with an empty map step
-    explicit MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep = nullptr, QWidget* parent = nullptr);
+    MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep, UserPreferenceListPtr userPreferenceList,
+                  QWidget* parent = nullptr);
     ~MapStepDialog() override;
 
    protected:

@@ -31,7 +31,7 @@ Order order(const ReorderStep& step) {
 }  // namespace
 
 TEST_CASE("ReorderStep - move field forward", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[0], 1);
@@ -40,7 +40,7 @@ TEST_CASE("ReorderStep - move field forward", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move first field to last", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[0], 2);
@@ -49,7 +49,7 @@ TEST_CASE("ReorderStep - move first field to last", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move field backward", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[2], 1);
@@ -58,7 +58,7 @@ TEST_CASE("ReorderStep - move field backward", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move last field to first", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[2], 0);
@@ -67,7 +67,7 @@ TEST_CASE("ReorderStep - move last field to first", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move to same position is no-op", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[1], 1);
@@ -76,7 +76,7 @@ TEST_CASE("ReorderStep - move to same position is no-op", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move past end is no-op", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[0], 3);
@@ -85,7 +85,7 @@ TEST_CASE("ReorderStep - move past end is no-op", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     REQUIRE_THROWS_AS(step.moveField("missing", 1), std::out_of_range);
@@ -93,7 +93,7 @@ TEST_CASE("ReorderStep - move unknown field throws", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - move does not change size or input", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order inputIds = ids(step.inputFields());
 
     step.moveField(step.outputField(0)->id(), 2);
@@ -103,13 +103,13 @@ TEST_CASE("ReorderStep - move does not change size or input", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - new step keeps input order", "[ReorderStep]") {
-    const ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    const ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
 
     REQUIRE(Positions{0, 1, 2} == step.inputPositions());
 }
 
 TEST_CASE("ReorderStep - move field moves its input position", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
 
     step.moveField(start[0], 2);
@@ -120,7 +120,7 @@ TEST_CASE("ReorderStep - move field moves its input position", "[ReorderStep]") 
 }
 
 TEST_CASE("ReorderStep - remove output field drops its position", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     const Order start = order(step);
     step.moveField(start[0], 2);
 
@@ -132,7 +132,7 @@ TEST_CASE("ReorderStep - remove output field drops its position", "[ReorderStep]
 }
 
 TEST_CASE("ReorderStep - remove input field removes its output", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.moveField(step.outputField(0)->id(), 2);
     const Id ageOutput = step.outputField(0)->id();
     const Id nameOutput = step.outputField(2)->id();
@@ -150,19 +150,19 @@ TEST_CASE("ReorderStep - remove input field removes its output", "[ReorderStep]"
 }
 
 TEST_CASE("ReorderStep - clear fields clears positions", "[ReorderStep]") {
-    ReorderStep inputCleared("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep inputCleared("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     inputCleared.clearInputFields();
     REQUIRE(inputCleared.inputPositions().empty());
     REQUIRE(0 == inputCleared.outputSize());
 
-    ReorderStep outputCleared("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep outputCleared("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     outputCleared.clearOutputFields();
     REQUIRE(outputCleared.inputPositions().empty());
     REQUIRE(3 == outputCleared.inputSize());
 }
 
 TEST_CASE("ReorderStep - execute copies values in new order", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     step.moveField(step.outputField(0)->id(), 2);
     std::vector<std::string_view> input{"1", "2", "3"};
 
@@ -174,7 +174,7 @@ TEST_CASE("ReorderStep - execute copies values in new order", "[ReorderStep]") {
 }
 
 TEST_CASE("ReorderStep - execute fails on short input row", "[ReorderStep]") {
-    ReorderStep step("reorder", std::make_shared<Pipeline>(), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
+    ReorderStep step("reorder", std::make_shared<Pipeline>(nullptr), makeDataFrameSpec(loadSmallCsv()), makeDataFrameSpec(loadSmallCsv()));
     std::vector<std::string_view> input{"1", "2"};
     Values output;
 

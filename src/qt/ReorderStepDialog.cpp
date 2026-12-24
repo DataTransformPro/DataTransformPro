@@ -46,8 +46,8 @@ class DropLineStyle : public QProxyStyle {
 /**
  * the input list shows the input fields not in the output, the output list shows the output fields in output order
  */
-ReorderStepDialog::ReorderStepDialog(ReorderStepPtr reorderStep, QWidget* parent)
-    : QDialog(parent), _reorderStep(std::move(reorderStep)), _ui(new Ui::ReorderStepDialog) {
+ReorderStepDialog::ReorderStepDialog(ReorderStepPtr reorderStep, UserPreferenceListPtr userPreferenceList, QWidget* parent)
+    : QDialog(parent), _reorderStep(std::move(reorderStep)), _userPreferenceList(std::move(userPreferenceList)), _ui(new Ui::ReorderStepDialog) {
     _ui->setupUi(this);
     _ui->inputFields->setSelectionMode(QAbstractItemView::ExtendedSelection);
     _ui->outputFields->setSelectionMode(QAbstractItemView::ExtendedSelection);

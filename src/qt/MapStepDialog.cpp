@@ -129,11 +129,17 @@ class LinkOverlay : public QWidget {
 };
 }  // namespace
 
-MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep, QWidget* parent)
-    : QDialog(parent), _mapStep(std::move(mapStep)), _input(input), _output(output), _ui(new Ui::MapStepDialog) {
+MapStepDialog::MapStepDialog(const DataFrameSpec& input, const DataFrameSpec& output, MapStepPtr mapStep, UserPreferenceListPtr userPreferenceList,
+                             QWidget* parent)
+    : QDialog(parent),
+      _mapStep(std::move(mapStep)),
+      _userPreferenceList(std::move(userPreferenceList)),
+      _input(input),
+      _output(output),
+      _ui(new Ui::MapStepDialog) {
     _ui->setupUi(this);
     if (_mapStep == nullptr) {
-        _mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(), input, output);
+        _mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(_userPreferenceList), input, output);
     }
     dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
 
