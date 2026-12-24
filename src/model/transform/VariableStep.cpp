@@ -19,6 +19,7 @@ bool VariableStep::addVariable(FieldSpecPtr var) const {
 TransformResultPtr VariableStep::execute(const ExecutionStatePtr& config, std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) {
     if (_allVariablesCreated) return nullptr;  // does nothing per row.
     createVariables(config);
+    return nullptr;
 }
 
 void VariableStep::createVariables(const ExecutionStatePtr& config) {

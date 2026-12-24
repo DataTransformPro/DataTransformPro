@@ -16,25 +16,6 @@ namespace {
 
 constexpr char* RUNTIME_DIR = "runtime";
 constexpr char* TRANSFORM_RUNTIME_DIR = "transform";
-
-// Writes one CSV field (RFC 4180). A field already wrapped in quotes (a raw input cell keeps its
-// quotes) is written as-is, so the output keeps the input's quoting. Otherwise a field containing a
-// comma, quote or line break is wrapped in quotes, and each quote inside it is doubled.
-void writeCsvField(std::ostream& out, std::string_view field) {
-    const bool alreadyQuoted = field.size() >= 2 && field.front() == '"' && field.back() == '"';
-    if (alreadyQuoted || field.find_first_of(",\"\r\n") == std::string_view::npos) {
-        out << field;
-        return;
-    }
-    out << '"';
-    for (const char c : field) {
-        if (c == '"') {
-            out << '"';
-        }
-        out << c;
-    }
-    out << '"';
-}
 }  // namespace
 
 Transform::Transform(const std::string& name, const UserPreferenceListPtr& userPreferenceList)

@@ -67,7 +67,11 @@ class Pipeline {
 
     DataFrameSpecPtr dataframeByName(const std::string& name) const;
 
+    // creates a header-only CSV and a DataFrame, not loaded, for each dataframe in the runtime instance directory
     void createRuntime(const ExecutionStatePtr& config);
+
+    // loads the DataFrames made by createRuntime(). Call after all rows are written and the writers are closed
+    void loadRuntime();
 
     // returns false, and keeps the current value, if specId is unknown or value does not match the variable's type
     bool setValue(const Id& specId, VariableValue value);

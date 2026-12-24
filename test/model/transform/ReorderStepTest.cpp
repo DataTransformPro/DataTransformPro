@@ -169,7 +169,7 @@ TEST_CASE("ReorderStep - execute copies values in new order", "[ReorderStep]") {
     // TODO should output contain old-4 value as well
     Values output{"old-1", "old-2", "old-3", "old-4"};
 
-    REQUIRE(nullptr == step.execute(input, output));
+    REQUIRE(nullptr == step.execute(nullptr, input, output));
     REQUIRE(Values{"2", "3", "1"} == output);
 }
 
@@ -178,7 +178,7 @@ TEST_CASE("ReorderStep - execute fails on short input row", "[ReorderStep]") {
     std::vector<std::string_view> input{"1", "2"};
     Values output;
 
-    const TransformResultPtr result = step.execute(input, output);
+    const TransformResultPtr result = step.execute(nullptr, input, output);
 
     REQUIRE(result);
     REQUIRE_FALSE(result->success);

@@ -1,5 +1,6 @@
 #include "DataFrameSpec.h"
 
+#include "io/Directory.h"
 #include "model/dataframe/DataFrame.h"
 
 #include <algorithm>
@@ -140,6 +141,15 @@ DataFrameSpec makeDataFrameSpec(const DataFramePtr& frame) {
         spec.appendField(std::make_shared<FieldSpec>(frame->columnName(col), frame->metadata()->columnType(col)));
     }
     return spec;
+}
+
+DataFrameMetadataPtr makeDataFrameMetadata(const DataFrameSpec& spec) {
+    const DataFrameMetadataPtr metadata = std::make_shared<DataFrameMetadata>(spec.size());
+    metadata->setDelimiter(std::string(1, DELIM_COMMA));
+    for (size32 col = 0; col < spec.size(); ++col) {
+        metadata->setColumnType(col, spec.getField(col)->type());
+    }
+    return metadata;
 }
 
 }  // namespace dtp

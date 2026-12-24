@@ -31,7 +31,8 @@ class VariableStep : public TransformStep {
 
     StepType type() const override { return StepType::VARIABLE; }
 
-    // copies inputRow to outputRow unchanged. Does not change the value of any variable
+    // unlike other steps, does not process rows: inputRow is not copied, and outputRow is not changed.
+    // The first call creates the pipeline's runtime dataframes. Does not change the value of any variable
     TransformResultPtr execute(const ExecutionStatePtr& config, std::vector<std::string_view>& inputRow, std::vector<std::string>& outputRow) override;
 
     VariableStep(const VariableStep&) = delete;

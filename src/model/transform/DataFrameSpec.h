@@ -10,6 +10,7 @@
 namespace dtp {
 
 class DataFrame;
+class DataFrameMetadata;
 
 /**
  * Design time definition of a dataframe, used for generating trasnforms
@@ -66,6 +67,10 @@ using DataFrameSpecPtr = std::shared_ptr<DataFrameSpec>;
 
 // spec with a new FieldSpec for each column of frame
 DataFrameSpec makeDataFrameSpec(const std::shared_ptr<DataFrame>& frame);
+
+// metadata with the column types of spec, for a comma-delimited file with a header.
+// Not marked ready: the caller does that once the file is loaded
+std::shared_ptr<DataFrameMetadata> makeDataFrameMetadata(const DataFrameSpec& spec);
 
 }  // namespace dtp
 

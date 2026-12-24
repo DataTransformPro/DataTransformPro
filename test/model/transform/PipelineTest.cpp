@@ -1,9 +1,15 @@
 #include <catch2/catch_test_macros.hpp>
+#include <filesystem>
 #include <memory>
+#include <stdexcept>
 #include <string>
+#include <system_error>
 #include <type_traits>
 #include <variant>
+#include <vector>
 
+#include "model/LoadException.h"
+#include "model/dataframe/CsvWriter.h"
 #include "model/transform/Pipeline.h"
 
 #include "../../helper/PreferenceHelper.h"
@@ -445,4 +451,113 @@ TEST_CASE("Pipeline - dataframes lists specs and values", "[Pipeline]") {
     pipeline.removeDataframe("d1");
     REQUIRE(1 == pipeline.dataframes().size());
     REQUIRE_FALSE(pipeline.dataframes().contains("d1"));
+}
+
+namespace {
+
+// a new runtime directory in temp/, removed when it goes out of scope
+struct RuntimeDirectory {
+    std::filesystem::path path = std::filesystem::path(REPO_DIR) / "temp" / generateId("rt");
+    ExecutionStatePtr state = std::make_shared<ExecutionState>(path);
+
+    ~RuntimeDirectory() {
+        std::error_code ec;
+        std::filesystem::remove_all(path, ec);
+    }
+};
+
+}  // namespace
+
+TEST_CASE("Pipeline - createRuntime writes a CSV but does not load it", "[Pipeline]") {
+    const RuntimeDirectory runtime;
+    runtime.state->createSingleRuntimeDirectory("run1");
+    Pipeline pipeline(stripQuotesPref());
+    REQUIRE(pipeline.addDataframe(makeSmallCsvSpec("d1")));
+
+    pipeline.createRuntime(runtime.state);
+
+    const DataFramePtr df = pipeline.dataframeValue("d1");
+    REQUIRE(df);
+    REQUIRE_FALSE(df->isLoaded());  // Windows: the file must not be mapped while rows are added
+    REQUIRE_FALSE(df->metadata()->isReady());
+    REQUIRE("small" == df->name());
+    REQUIRE(runtime.path / "run1" / "small.csv" == df->filePath());
+    REQUIRE(std::filesystem::exists(df->filePath()));
+
+    pipeline.loadRuntime();
+
+    REQUIRE(df->isLoaded());
+    REQUIRE(0 == df->rowCount());
+    REQUIRE(std::vector<std::string>{"name", "age", "value"} == df->columnNames());
+    REQUIRE(integerColumn == df->metadata()->columnType(1));
+    REQUIRE(df->metadata()->isReady());
+}
+
+TEST_CASE("Pipeline - createRuntime keeps dots and commas in names", "[Pipeline]") {
+    const RuntimeDirectory runtime;
+    Pipeline pipeline(stripQuotesPref());
+    const DataFrameSpecPtr spec = makeFrame("d1", "sales.2026");
+    spec->appendField(makeVariable("f1", "last, first", characterColumn));
+    spec->appendField(makeVariable("f2", "total", realColumn));
+    REQUIRE(pipeline.addDataframe(spec));
+
+    pipeline.createRuntime(runtime.state);
+    pipeline.loadRuntime();
+
+    const DataFramePtr df = pipeline.dataframeValue("d1");
+    REQUIRE("sales.2026" == df->name());
+    REQUIRE(spec->fieldNames() == df->columnNames());
+}
+
+TEST_CASE("Pipeline - createRuntime does not overwrite a file", "[Pipeline]") {
+    const RuntimeDirectory runtime;
+    Pipeline pipeline(stripQuotesPref());
+    REQUIRE(pipeline.addDataframe(makeSmallCsvSpec("d1")));
+    pipeline.createRuntime(runtime.state);
+    const DataFramePtr first = pipeline.dataframeValue("d1");
+
+    REQUIRE_THROWS_AS(pipeline.createRuntime(runtime.state), LoadException);
+
+    REQUIRE(first == pipeline.dataframeValue("d1"));
+}
+
+TEST_CASE("Pipeline - createRuntime handles a frame with no fields", "[Pipeline]") {
+    const RuntimeDirectory runtime;
+    Pipeline pipeline(stripQuotesPref());
+    REQUIRE(pipeline.addDataframe(makeFrame("d1", "empty")));
+
+    pipeline.createRuntime(runtime.state);
+    pipeline.loadRuntime();
+
+    REQUIRE(pipeline.dataframeValue("d1")->isLoaded());
+    REQUIRE(0 == pipeline.dataframeValue("d1")->rowCount());
+}
+
+TEST_CASE("Pipeline - createRuntime with null state", "[Pipeline]") {
+    Pipeline pipeline(stripQuotesPref());
+    REQUIRE_NOTHROW(pipeline.createRuntime(nullptr));  // no dataframes, so nothing to create
+
+    REQUIRE(pipeline.addDataframe(makeFrame("d1", "sales")));
+    REQUIRE_THROWS_AS(pipeline.createRuntime(nullptr), std::invalid_argument);
+}
+
+TEST_CASE("Pipeline - loadRuntime loads the rows written", "[Pipeline]") {
+    const RuntimeDirectory runtime;
+    Pipeline pipeline(stripQuotesPref());
+    REQUIRE(pipeline.addDataframe(makeSmallCsvSpec("d1")));
+    REQUIRE(pipeline.addDataframe(makeFrame("d2", "other")));
+    REQUIRE_NOTHROW(pipeline.loadRuntime());  // no values yet, so nothing to load
+    pipeline.createRuntime(runtime.state);
+    const DataFramePtr df = pipeline.dataframeValue("d1");
+    CsvWriter writer(df->filePath());
+    writer.writeRow(std::vector<std::string>{"serge", "58", "45.2"});
+    writer.writeRow(std::vector<std::string>{"kathy", "57", "11"});
+    writer.close();
+
+    pipeline.loadRuntime();
+
+    REQUIRE(2 == df->rowCount());
+    REQUIRE("kathy" == df->at(0, 1));
+    REQUIRE(df->metadata()->isReady());
+    REQUIRE(pipeline.dataframeValue("d2")->isLoaded());
 }

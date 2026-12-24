@@ -1,6 +1,13 @@
 #include "Pipeline.h"
 
+#include "io/Directory.h"
+#include "model/LoadException.h"
+#include "model/dataframe/CsvWriter.h"
+
+#include <filesystem>
 #include <ranges>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace dtp {
@@ -29,6 +36,16 @@ bool matchesType(const VariableValue& value, ColumnType type) {
             return false;
     }
     return false;
+}
+
+// creates a CSV file which has only a header, with the names of the spec's fields
+void writeHeader(const std::filesystem::path& path, const DataFrameSpec& spec) {
+    // never truncate an existing file: a loaded DataFrame could have it memory mapped
+    if (std::filesystem::exists(path)) throw LoadException("Runtime file already exists: " + path.string());
+
+    CsvWriter writer(path);
+    writer.writeRow(spec.fieldNames());
+    writer.close();
 }
 }  // namespace
 
@@ -181,22 +198,46 @@ void Pipeline::resetDataframes() {
 }
 
 /**
+ * writes an empty CSV (header only) for each dataframe to the runtime instance directory. The dataframe's value
+ * is then a DataFrame for that file, which is not loaded: write the rows with a CsvWriter, then call loadRuntime().
+ * Variables need nothing: they are complete in the design phase
  *
+ * @throws std::invalid_argument if there are dataframes and config is null
+ * @throws LoadException if a file already exists
+ * @throws AppException if a file cannot be written
+ * @throws std::filesystem::filesystem_error if the directory cannot be created
  */
 void Pipeline::createRuntime(const ExecutionStatePtr& config) {
-    // variables - nothing to do. ALl done in design phase
-    // for (auto& var : _variables | std::views::values) {
-    // }
+    if (_dataframeVariables.empty()) return;
+    if (!config) throw std::invalid_argument("createRuntime requires an ExecutionState");
 
-    // data frames
+    const std::filesystem::path directory = config->runtimeInstanceDirectory();
+    std::filesystem::create_directories(directory);
+
     for (auto& dfv : _dataframeVariables | std::views::values) {
-        DataFrameSpecPtr spec = dfv.spec;
-        DataFramePtr df = std::make_shared<DataFrame>(spec->name(), _userPreferenceList);
-        std::filesystem::path runtimePath = config->runtimeInstanceDirectory() / spec->name();
-        runtimePath.replace_extension(CSV_EXTENSION);
-        // DF --> path/<df_name.ext>
-        df->load(runtimePath);
-        dfv.value  = df;
+        // append the extension: replace_extension() would cut a name such as "sales.2026"
+        const std::filesystem::path runtimePath = directory / (dfv.spec->name() + "." + std::string(CSV_EXTENSION));
+        writeHeader(runtimePath, *dfv.spec);
+
+        const DataFramePtr df = std::make_shared<DataFrame>(runtimePath, _userPreferenceList);
+        df->setMetadata(makeDataFrameMetadata(*dfv.spec));
+        // Windows: do not load here. A loaded, empty DataFrame still has the file open and mapped while the writer
+        // adds rows. This can cause problems on Windows. It is safer to load the DataFrame only once, after all
+        // rows are written: see loadRuntime()
+        dfv.value = df;
+    }
+}
+
+/**
+ * loads each dataframe value which is not loaded yet. Call once, after all rows are written and each CsvWriter is closed
+ *
+ * @throws LoadException if a file cannot be loaded
+ */
+void Pipeline::loadRuntime() {
+    for (const auto& dfv : _dataframeVariables | std::views::values) {
+        if (!dfv.value || dfv.value->isLoaded()) continue;
+        dfv.value->load();
+        dfv.value->metadata()->markReady();
     }
 }
 }  // namespace dtp

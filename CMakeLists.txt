@@ -370,6 +370,8 @@ set(PROJECT_SOURCES
         src/core/Preference.h
         src/model/dataframe/FastParser.h
         src/model/dataframe/FastParser.cpp
+        src/model/dataframe/CsvWriter.cpp
+        src/model/dataframe/CsvWriter.h
         src/model/dataframe/MemoryMap.cpp
         src/model/dataframe/MemoryMap.h
         src/qt/model/MemoryMapModel.cpp
@@ -874,6 +876,7 @@ add_executable(UnitTests
         test/qt/model/TransformQtModelTest.cpp
         test/model/dataframe/MemoryMapTest.cpp
         test/model/dataframe/CsvQuotingTest.cpp
+        test/model/dataframe/CsvWriterTest.cpp
         test/plugin/PluginLibraryTest.cpp
         test/helper/ApplicationHelper.cpp
         test/helper/SamplePluginHelper.h

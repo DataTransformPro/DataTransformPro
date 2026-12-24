@@ -4,6 +4,7 @@
 #include <utility>
 #include <vector>
 
+#include "model/dataframe/DataFrameMetadata.h"
 #include "model/transform/DataFrameSpec.h"
 
 using namespace dtp;
@@ -284,4 +285,19 @@ TEST_CASE("DataFrameSpec - vector growth keeps values", "[DataFrameSpec]") {
         REQUIRE(1 == specs[i].size());
         REQUIRE("fs-" + std::to_string(i) == specs[i].fields()[0]->id());
     }
+}
+
+TEST_CASE("DataFrameSpec - makeDataFrameMetadata copies types", "[DataFrameSpec]") {
+    DataFrameSpec spec("sales");
+    spec.appendField(std::make_shared<FieldSpec>("name", characterColumn));
+    spec.appendField(std::make_shared<FieldSpec>("total", realColumn));
+
+    const DataFrameMetadataPtr metadata = makeDataFrameMetadata(spec);
+
+    REQUIRE(2 == metadata->columns());
+    REQUIRE(characterColumn == metadata->columnType(0));
+    REQUIRE(realColumn == metadata->columnType(1));
+    REQUIRE("," == metadata->delimiter());
+    REQUIRE(metadata->hasHeader());
+    REQUIRE_FALSE(metadata->isReady());
 }

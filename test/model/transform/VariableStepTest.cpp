@@ -45,7 +45,7 @@ TEST_CASE("VariableStep - addVariable rejects null and same name", "[VariableSte
     REQUIRE(1 == pipeline->variables().size());
 }
 
-TEST_CASE("VariableStep - execute keeps the row and the values", "[VariableStep]") {
+TEST_CASE("VariableStep - execute does not copy the row", "[VariableStep]") {
     const PipelinePtr pipeline = std::make_shared<Pipeline>();
     VariableStep step("variables", pipeline);
     REQUIRE(step.addVariable(std::make_shared<FieldSpec>("v1", "total", integerColumn)));
@@ -53,9 +53,13 @@ TEST_CASE("VariableStep - execute keeps the row and the values", "[VariableStep]
     std::vector<std::string_view> input{"a", "", "c"};
     std::vector<std::string> output{"old", "old", "old", "old"};
 
-    REQUIRE(nullptr == step.execute(input, output));
+    // the first call creates the runtime, later calls do nothing: neither one copies the row
+    for (int call = 0; call < 2; ++call) {
+        REQUIRE(nullptr == step.execute(nullptr, input, output));
 
-    REQUIRE(std::vector<std::string>{"a", "", "c"} == output);
+        REQUIRE(std::vector<std::string_view>{"a", "", "c"} == input);
+        REQUIRE(std::vector<std::string>{"old", "old", "old", "old"} == output);
+    }
     REQUIRE(VariableValue{int64{5}} == *pipeline->value("v1"));
 }
 
