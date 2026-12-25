@@ -37,7 +37,7 @@ if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{VCToolsInstallDir})
     endforeach()
 endif()
 
-project(DataTransformPro)
+project(DataTransformPro VERSION 0.5.0)
 
 if(APPLE)
     add_definitions(-DDTP_OSX=true)
@@ -555,6 +555,10 @@ add_custom_target(check_include_guards
         COMMENT "Checking that all C++ headers under src/ use DTP_ prefixed include guards"
         VERBATIM
 )
+
+# version shown by Help -> Version. Set on the one file that uses it, so a version change does not rebuild everything
+set_source_files_properties(src/app/DataTransformPro.cpp PROPERTIES
+        COMPILE_DEFINITIONS "DTP_VERSION=\"${PROJECT_VERSION}\"")
 
 add_executable(DataTransformPro
         src/main.cpp

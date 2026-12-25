@@ -3,6 +3,7 @@
 #include <cassert>
 #include <QFileDialog>
 #include <QFontDatabase>
+#include <QMessageBox>
 
 #include "../qt/NumericStatisticsMessage.h"
 #include <spdlog/sinks/basic_file_sink.h>
@@ -42,6 +43,12 @@ using namespace api;
 namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
+
+// DTP_VERSION is the project() version in CMakeLists.txt
+static constexpr const char* VERSION_TEXT =
+    "DataTransformPro\n\nVersion " DTP_VERSION
+    "\n\nCopyright \u00A9 2026 Serge Merzliakov\nLicensed under the GNU LGPL v3.0"
+    "\n\nThis app uses Qt, licensed under the GNU LGPL v3.0.";
 
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
     : QMainWindow(parent),
@@ -494,6 +501,14 @@ void DataTransformPro::showPlugins() {
 void DataTransformPro::showLog() {
     LogDialog dialog;
     dialog.exec();
+}
+
+void DataTransformPro::showVersion() {
+    QMessageBox::about(this, "Version", VERSION_TEXT);
+}
+
+void DataTransformPro::showAboutQt() {
+    QMessageBox::aboutQt(this);
 }
 
 void DataTransformPro::selectTheme() {
