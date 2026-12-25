@@ -271,36 +271,6 @@
             "customValues": []
         },
         {
-            "name": "fontScript",
-            "category": "display",
-            "subCategory": "",
-            "version": 1,
-            "description": "Script font (fixed width)",
-            "type": "string",
-            "value": "Menlo",
-            "domains": [
-                "UI",
-                "display",
-                "font"
-            ],
-            "customValues": []
-        },
-        {
-            "name": "fontScriptSize",
-            "category": "display",
-            "subCategory": "",
-            "version": 1,
-            "description": "Script font size",
-            "type": "integer",
-            "value": "12",
-            "domains": [
-                "UI",
-                "display",
-                "font"
-            ],
-            "customValues": []
-        },
-        {
             "name": "fontReport",
             "category": "display",
             "subCategory": "",

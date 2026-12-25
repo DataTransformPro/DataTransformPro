@@ -50,8 +50,8 @@ QString columnTypeAbbreviation(ColumnType type) {
 }
 }  // namespace
 
-DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent, bool editable)
-    : QAbstractTableModel(parent), _dataframe(df), _preferences(prefs), _theme(theme), _editable(editable) {
+DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent)
+    : QAbstractTableModel(parent), _dataframe(df), _preferences(prefs), _theme(theme) {
     generateColorCache(_preferences, _theme);
     PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
     PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
@@ -98,14 +98,6 @@ DataFrameQtModel::~DataFrameQtModel() {
 int DataFrameQtModel::rowCount(const QModelIndex& parent) const {
     if (parent.isValid()) return 0;
     return _modelRows;
-}
-
-Qt::ItemFlags DataFrameQtModel::flags(const QModelIndex& index) const {
-    Qt::ItemFlags flags = QAbstractTableModel::flags(index);
-    // only real dataframe cells of an editable model are editable; the UI-only row-number
-    // column and the invalid (root) index never are
-    if (_editable && index.isValid() && index.column() != dtp::ROWNUMBER_COLUMN) flags |= Qt::ItemIsEditable;
-    return flags;
 }
 
 int DataFrameQtModel::columnCount(const QModelIndex& parent) const {

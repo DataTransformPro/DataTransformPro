@@ -62,8 +62,7 @@ definitions throughout the application.
 In DataTransformPro, the theme qss files (`image/light.qss`,
 `image/dark.qss`) are the colour source. Qt copies qss colours into the
 palette of a styled widget, so custom painting can read them from
-`QPalette`. `MapStepDialog::paintLinks` does this for the link colour
-(`QPalette::WindowText`) and the selected link (`QPalette::Highlight`).
+`QPalette`.
 
 ## 2. Establish equivalent colour relationships
 
@@ -434,9 +433,9 @@ Rules that follow from this design:
 1.  The qss files hold almost all widget colours. Change `light.qss` and
     `dark.qss` together (`ai/ui_standard.md`).
 2.  Give a custom widget an `objectName`. Style it in both qss files with
-    an id selector, e.g. `QFrame#mappingCanvas`.
+    an id selector, e.g. `QLabel#title`.
 3.  Show a widget state with a dynamic property and a property selector,
-    e.g. `QLabel#functionBox[selected="true"]`. After you change the
+    e.g. `QLabel#title[selected="true"]`. After you change the
     property, call `unpolish`/`polish` on the style.
 4.  In custom painting, read colours from `QPalette`. Do not hard-code
     them.
@@ -449,7 +448,7 @@ Rules that follow from this design:
     (`tableBackground()`). Keep a plain colour in that rule, not a
     gradient.
 7.  Icons have a light version and a `_dark` version, e.g.
-    `function.png` and `function_dark.png`. Code selects the version with
+    `report.png` and `report_dark.png`. Code selects the version with
     `isDarkBackground()` (see `WorkspaceTree`). A qss file names its own
     version directly.
 
@@ -464,24 +463,11 @@ WCAG 2 ratios.
   ----------------------- ------------------------------ ------------------------
   Selection background    `#2563eb`, white text (5.17)   `#4b6eaf`, white text (5.06)
   Hover border            `#3b82f6` (3.68 on white)      –
-  Selected field, box     `#2563eb` (5.17)               `#89b4fa` (6.72)
-  Function box            Grey `#e9edf2` / `#6b7280`     Grey `#3d4148` / `#9ca3af`
   Progress bar chunk      `#60a5fa`–`#93c5fd`            –
 
 The light theme used orange for selection and hover. It now uses blue,
 as section 5 says. The light progress bar uses a light blue, so its
 black text keeps 8:1 contrast.
-
-The function box is neutral grey in both themes. Section 5 gives green to
-success, and grey to neutral information. A function box is not a
-success state. Grey also keeps the box apart from the blue selection
-colour. The box fill is almost the canvas colour, so the border is the
-only edge of the box. The border is 4.83 on the light canvas and 5.58 on
-the dark canvas. The old green light border was 2.52. A selected box has
-a 2px blue border, so the width also shows the state.
-`function.png`, `function_dark.png` (19×19) and their `@2x` versions
-(38×38) were rendered again from `design/icons/function.svg` and
-`function_dark.svg` with `rsvg-convert`.
 
 ### Contrast fixes
 
@@ -492,12 +478,7 @@ a 2px blue border, so the width also shows the state.
   Header text (dark)               `#bbbbbb`, 3.74          `#dddddd`, 5.29
   Read-only text (dark)            `#999999`, 3.72          `#aaaaaa`, 4.57
   Tooltip text (dark)              on `#5c5c42`, 3.57       on `#4a4a35`, 4.71
-  Function box text (dark)         on `#5c5634`, 3.86       on `#3d4148`, 5.34
   Selected menu item (light)       on orange, 2.48          on `#2563eb`, 5.17
-  Selected field name (light)      `#4a78c8`, 4.36          `#2563eb`, 5.17
-  Function box border (light)      `#61B738`, 2.52          `#6b7280`, 4.83
-  Mapping canvas border (light)    `#9a9a9a`, 2.81          `#858585`, 3.69
-  Mapping canvas border (dark)     `#555555`, 1.90          `#8a8a8a`, 4.10
   Radio button border (dark)       missing image            `#909090`, 3.32
 
 ### Other changes

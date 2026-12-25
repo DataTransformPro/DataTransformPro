@@ -111,6 +111,21 @@ bool rowVisible(const QTableView* view, int row) {
 
 }  // namespace
 
+TEST_CASE("DataFrameTab data cells are read-only", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const WiredTab wired = createWiredTab("small");
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    fetchAllRows(model);
+
+    const QModelIndex cell = model->index(0, NAME_VIEW_COL);
+    REQUIRE(cell.isValid());
+    REQUIRE_FALSE(model->flags(cell).testFlag(Qt::ItemIsEditable));
+    const QString before = model->data(cell, Qt::DisplayRole).toString();
+    REQUIRE_FALSE(before.isEmpty());
+    REQUIRE_FALSE(model->setData(cell, "changed"));
+    REQUIRE(model->data(cell, Qt::DisplayRole).toString() == before);
+}
+
 TEST_CASE("DataFrameTab - name returns the name given at construction", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFrameTab tab("my-tab");

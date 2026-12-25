@@ -1,7 +1,5 @@
 #include "MemoryMap.h"
 
-#include <QDir>
-#include <QSaveFile>
 #include <spdlog/sinks/basic_file_sink.h>
 
 #include "DataFrame.h"
@@ -32,92 +30,11 @@ static size32 chooseRowStride(double avgBytesPerRow) {
     return static_cast<size32>(stride);
 }
 
-// -- Serialization helpers --
-
-// Shared RFC 4180 field-quoting rule, over std::string_view so both the QString/QByteArray
-// and std::string serialization paths below can call into a single implementation instead
-// of each keeping its own copy.
-//
-// `value` is the field's logical content, not CSV-encoded text - a leading/trailing '"' is
-// just data, not a sign the field is "already quoted", so it must not be special-cased here.
-// Quoting is needed solely when the content contains a character RFC 4180 requires escaping;
-// appendQuotedCsvField() below then doubles any embedded '"' when it wraps the field.
-static bool needsCsvQuoting(std::string_view value) {
-    for (char c : value) {
-        if (c == ',' || c == '"' || c == '\n' || c == '\r') return true;
-    }
-    return false;
-}
-
-// Appends `value` to `out`, wrapped in double quotes with any embedded double-quote escaped
-// as "" per RFC 4180. Caller must have already established that quoting is needed.
-static void appendQuotedCsvField(std::string_view value, std::string& out) {
-    out.push_back('"');
-    for (char c : value) {
-        if (c == '"') out.push_back('"');
-        out.push_back(c);
-    }
-    out.push_back('"');
-}
-
-// Serializes a single field value to RFC 4180 CSV bytes.
-static QByteArray serializeField(const QString& value) {
-    QByteArray utf8 = value.toUtf8();
-    if (!needsCsvQuoting(std::string_view(utf8.constData(), utf8.size()))) return utf8;
-
-    std::string quoted;
-    quoted.reserve(utf8.size() + 4);
-    appendQuotedCsvField(std::string_view(utf8.constData(), utf8.size()), quoted);
-    return QByteArray(quoted.data(), static_cast<qsizetype>(quoted.size()));
-}
-
-// Declared in MemoryMap.h.
-void serializeFieldStd(std::string& value) {
-    if (!needsCsvQuoting(value)) return;
-
-    std::string quoted;
-    quoted.reserve(value.size() + 4);
-    appendQuotedCsvField(value, quoted);
-    value = std::move(quoted);
-}
-
-// Serializes a complete row (LF-terminated).
-static QByteArray serializeRow(const std::vector<QString>& fields) {
-    QByteArray bytes;
-    for (size_t i = 0; i < fields.size(); ++i) {
-        if (i > 0) bytes.append(',');
-        bytes.append(serializeField(fields[i]));
-    }
-    bytes.append('\n');
-    return bytes;
-}
-
-// TODO does char handle other languages?
-static void serializeRow(const std::vector<std::string>& fields, std::vector<char>& bytes) {
-    for (size_t i = 0; i < fields.size(); ++i) {
-        if (i > 0) bytes.push_back(',');
-        const std::string& field = fields[i];
-        if (needsCsvQuoting(field)) {
-            std::string quoted;
-            quoted.reserve(field.size() + 4);
-            appendQuotedCsvField(field, quoted);
-            bytes.insert(bytes.end(), quoted.begin(), quoted.end());
-        } else {
-            bytes.insert(bytes.end(), field.begin(), field.end());
-        }
-    }
-    bytes.push_back('\n');
-}
-
 MemoryMap::MemoryMap(const UserPreferenceListPtr& prefList, const DataFrameMetadataPtr& meta) : _preferences(prefList), _metadata(meta) {
 }
 
 MemoryMap::~MemoryMap() {
     unmapAndClose();
-}
-
-bool MemoryMap::isDirty() const {
-    return _isDirty;
 }
 
 /**
@@ -151,14 +68,9 @@ void MemoryMap::invalidateViews() {
 
 void MemoryMap::unmapAndClose() {
     invalidateViews();
-    QFileDevice* device = _tempFile ? static_cast<QFileDevice*>(_tempFile.get()) : static_cast<QFileDevice*>(_file.get());
-    if (_map && device) {
-        device->unmap(_map);
+    if (_map && _file) {
+        _file->unmap(_map);
         _map = nullptr;
-    }
-    if (_tempFile) {
-        _tempFile->close();
-        _tempFile.reset();  // auto-removes the temp file
     }
     if (_file) {
         _file->close();
@@ -183,44 +95,33 @@ bool MemoryMap::loadFile(const QString& path, bool hasHeader, const std::atomic<
 
     _originalPath = path;
     _metadata->setHeader(hasHeader);
-    _isDirty = false;
 
-    // in future, support writes and copy-on-write to files, just not yet
-    if (!_copyOnWriteEnabled) {
-        // no working copy - map the original file directly, read-only
-        auto file = std::make_unique<QFile>(path);
-        if (!file->open(QIODevice::ReadOnly)) {
-            logger->error("loadFile: cannot open '{}'", path.toStdString());
-            return false;
-        }
-        _file = std::move(file);
-        logger->debug("loadFile: mapped '{}' directly ({} bytes)", _file->fileName().toStdString(), _file->size());
+    // map the original file directly - it is never written to
+    auto file = std::make_unique<QFile>(path);
+    if (!file->open(QIODevice::ReadOnly)) {
+        logger->error("loadFile: cannot open '{}'", path.toStdString());
+        return false;
     }
+    _file = std::move(file);
+    logger->debug("loadFile: opened '{}' read-only ({} bytes)", _file->fileName().toStdString(), _file->size());
 
-    return remapFile(cancelRequested);
+    return mapFile(cancelRequested);
 }
 
-// Maps the open file (temp copy if copy-on-write is enabled, otherwise the original file
-// directly) into memory and rebuilds indexes. The file must already be open before calling this.
+// Maps the open file into memory and builds the indexes. The file must already be open before calling this.
 // Returns false on failure or cancellation; either way the map is unmapped and closed, so a false
 // return always leaves it empty.
-bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
+bool MemoryMap::mapFile(const std::atomic<bool>* cancelRequested) {
     // buildIndexes only supports single-character delimiters
     if (_metadata->delimiter().size() != 1) {
-        logger->error("remapFile: unsupported delimiter length {} (expected 1)", _metadata->delimiter().size());
+        logger->error("mapFile: unsupported delimiter length {} (expected 1)", _metadata->delimiter().size());
         unmapAndClose();
         return false;
     }
 
-    QFileDevice* device = _tempFile ? static_cast<QFileDevice*>(_tempFile.get()) : static_cast<QFileDevice*>(_file.get());
-    if (!device) {
-        logger->error("remapFile: no open file to map");
-        return false;
-    }
-
-    const qint64 rawSize = device->size();
+    const qint64 rawSize = _file->size();
     if (rawSize < 0) {
-        logger->error("remapFile: device->size() returned {} for '{}'", rawSize, device->fileName().toStdString());
+        logger->error("mapFile: file size is {} for '{}'", rawSize, _file->fileName().toStdString());
         unmapAndClose();
         return false;
     }
@@ -233,9 +134,9 @@ bool MemoryMap::remapFile(const std::atomic<bool>* cancelRequested) {
         return false;
     }
 
-    _map = device->map(0, static_cast<qint64>(_size));
+    _map = _file->map(0, static_cast<qint64>(_size));
     if (!_map) {
-        logger->error("remapFile: map() failed for '{}'", device->fileName().toStdString());
+        logger->error("mapFile: map() failed for '{}'", _file->fileName().toStdString());
         unmapAndClose();
         return false;
     }
@@ -261,7 +162,7 @@ bool MemoryMap::buildIndexes(bool hasHeader, const std::atomic<bool>* cancelRequ
     _rowCount = 0;
 
     std::vector<size64> startCols;
-    // single-character delimiter is validated in remapFile()
+    // single-character delimiter is validated in mapFile()
     const char delim = _metadata->delimiter().front();
     size64 startOffset = 0;
 
@@ -508,50 +409,6 @@ bool MemoryMap::row(const RowPtr& row, size64 rowIdx) const {
         row->appendAtom(val);
     }
     return true;
-}
-
-// -- Structural rewrite helper ------
-
-// Replaces the entire temp-file content with newContent, then rebuilds indexes.
-// newContent must be fully constructed from _map *before* calling this,
-// because _map is invalidated on the first line of this function.
-bool MemoryMap::rewriteFromBuffer(const QByteArray& newContent) {
-    return rewriteFromData(newContent.constData(), static_cast<qint64>(newContent.size()));
-}
-
-bool MemoryMap::rewriteFromBufferStd(const std::vector<char>& newContent) {
-    return rewriteFromData(newContent.data(), static_cast<qint64>(newContent.size()));
-}
-
-bool MemoryMap::rewriteFromData(const char* data, qint64 size) {
-    if (_tempFile == nullptr || !_tempFile->exists() || !_tempFile->isOpen()) return false;
-
-    invalidateViews();
-    // Unmap before resizing (resizing a mapped file is undefined behaviour)
-    if (_map) {
-        _tempFile->unmap(_map);
-        _map = nullptr;
-    }
-
-    // _map is gone - drop the index now so a failure below can't leave at()/row() parsing
-    // through a null map
-    clearIndexes();
-    _size = 0;
-
-    if (!_tempFile->seek(0) || !_tempFile->resize(0)) {
-        logger->error("rewriteFromData: cannot truncate temp file: {}", _tempFile->errorString().toStdString());
-        return false;
-    }
-    if (_tempFile->write(data, size) != size) {
-        logger->error("rewriteFromData: write failed: {}", _tempFile->errorString().toStdString());
-        return false;
-    }
-    if (!_tempFile->flush()) {
-        logger->error("rewriteFromData: flush failed: {}", _tempFile->errorString().toStdString());
-        return false;
-    }
-
-    return remapFile();
 }
 
 }  // namespace dtp

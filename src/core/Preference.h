@@ -40,13 +40,11 @@ inline constexpr std::string_view PREF_DEFAULT_COLOUR_DATE = "#6c30b8";
 inline constexpr std::string_view PREF_FIELD_FONT_GLOBAL = "fontGlobal";
 inline constexpr std::string_view PREF_FIELD_FONT_COLUMN = "fontColumn";
 inline constexpr std::string_view PREF_FIELD_FONT_COLUMN_HEADER = "fontColumnHeader";
-inline constexpr std::string_view PREF_FIELD_FONT_SCRIPT = "fontScript";
 inline constexpr std::string_view PREF_FIELD_FONT_REPORT = "fontReport";
 
 inline constexpr std::string_view PREF_FIELD_FONT_GLOBAL_SIZE = "fontGlobalSize";
 inline constexpr std::string_view PREF_FIELD_FONT_COLUMN_SIZE = "fontColumnSize";
 inline constexpr std::string_view PREF_FIELD_FONT_COLUMN_HEADER_SIZE = "fontColumnHeaderSize";
-inline constexpr std::string_view PREF_FIELD_FONT_SCRIPT_SIZE = "fontScriptSize";
 inline constexpr std::string_view PREF_FIELD_FONT_REPORT_SIZE = "fontReportSize";
 
 }  // namespace dtp

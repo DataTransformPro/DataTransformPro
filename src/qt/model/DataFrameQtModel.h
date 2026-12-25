@@ -27,7 +27,6 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     ThemePtr _theme;
     size32 _modelRows = 0;
     size32 _rowsToLoad = 20000;
-    bool _editable = false;
     mutable std::vector<QVariant> _cachedHeaders;
     // indexed directly by ColumnType (max value NAColumn == 64) - avoids constructing/hashing a
     // std::string on every cell repaint, unlike a map keyed by the PREF_FIELD_COLOUR_* constants.
@@ -35,7 +34,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     QColor _rowNumberColor;
 
    public:
-    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
+    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent = nullptr);
 
     ~DataFrameQtModel() override;
 
@@ -54,8 +53,6 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     bool removeRows(int row, int count, const QModelIndex& parent) override;
 
     void handleMessage(Message& msg) override;
-
-    Qt::ItemFlags flags(const QModelIndex& index) const override;
 
     const DataFramePtr& dataFrame() const;
 

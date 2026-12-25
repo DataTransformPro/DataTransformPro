@@ -18,7 +18,7 @@ struct WorkspaceTreeData {
 class WorkspaceTreeItem : public QTreeWidgetItem {
     Id _itemObjectId;
     Id _dataFrameId;            // reports only: the dataframe the report was generated from
-    TextDocumentPtr _document;  // reports, scripts and others documents TBD
+    TextDocumentPtr _document;  // reports and others documents TBD
 
    public:
     WorkspaceTreeItem() = default;

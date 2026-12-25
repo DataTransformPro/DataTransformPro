@@ -7,7 +7,7 @@
 
 namespace dtp::sample {
 
-// Dummy script plugin for exercising PluginLibrary, the plugin dialogs and ScriptController.
+// Dummy script plugin for exercising PluginLibrary and the plugin dialogs.
 class SampleScriptPlugin : public QObject, public api::ScriptPluginInterface {
     Q_OBJECT
     Q_INTERFACES(api::PluginInterface api::ScriptPluginInterface)

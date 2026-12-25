@@ -60,10 +60,6 @@ architecture and test coverage. Read `CLAUDE.md` first: it holds the architectur
 
 ### Known problems - do not report these
 
-- `Transform::execute()` is unfinished and returns `nullptr`.
-- `TransformQtModel::dropMimeData()` is unfinished and does not add a step.
-- 12 tests in `TransformTest`, `SingleRunTest`, `RunHistoryTest` and `TransformQtModelTest` fail because of
-  these two functions.
 - The `Regression` target does not link. Its sources (`test/regression/`) are not in this zip.
 
 ### Not in this zip

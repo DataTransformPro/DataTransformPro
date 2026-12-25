@@ -13,8 +13,6 @@
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/RenameMessage.h"
 #include "model/ReportMessage.h"
-#include "model/Script.h"
-#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrameLoader.h"
 #include "model/dataframe/DataFrameMessage.h"
@@ -46,8 +44,6 @@ FileController::FileController(QMainWindow* window) : _parent(window), _tree(nul
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
     PubSub::instance()->subscribe(SaveReportMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
-    PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
-    PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
     PubSub::instance()->subscribe(RenameMessage::typeID, this);
     PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
 }
@@ -59,8 +55,6 @@ FileController::~FileController() {
     PubSub::instance()->unsubscribe(DataFrameLoadedMessage::typeID, this);
     PubSub::instance()->unsubscribe(SaveReportMessage::typeID, this);
     PubSub::instance()->unsubscribe(DeleteReportMessage::typeID, this);
-    PubSub::instance()->unsubscribe(SaveScriptMessage::typeID, this);
-    PubSub::instance()->unsubscribe(DeleteScriptMessage::typeID, this);
     PubSub::instance()->unsubscribe(RenameMessage::typeID, this);
     PubSub::instance()->unsubscribe(PreferenceUpdatedMessage::typeID, this);
 }
@@ -118,8 +112,8 @@ void FileController::removeWorkspace() {
     ps->publish(msg);
 
     if (_tab) {
-        // now ready to delete tabs in reverse order so indexes access does not fail. Report and
-        // script tabs go too - their documents belong to the workspace being removed
+        // now ready to delete tabs in reverse order so indexes access does not fail. Report
+        // tabs go too - their documents belong to the workspace being removed
         for (int i = _tab->count() - 1; i > -1; i--) {
             QWidget* page = _tab->widget(i);
             _tab->removeTab(i);
@@ -227,16 +221,6 @@ void FileController::handleMessage(Message& msg) {
             deleteReport(dm.report());
             break;
         }
-        case SaveScriptMessage::typeID: {
-            const SaveScriptMessage& sm = dynamic_cast<const SaveScriptMessage&>(msg);
-            saveScript(sm.script());
-            break;
-        }
-        case DeleteScriptMessage::typeID: {
-            const DeleteScriptMessage& dm = dynamic_cast<const DeleteScriptMessage&>(msg);
-            deleteScript(dm.script());
-            break;
-        }
         case RenameMessage::typeID: {
             const RenameMessage& rm = dynamic_cast<const RenameMessage&>(msg);
             renameDocumentTabs(rm.document(), rm.newName());
@@ -327,7 +311,7 @@ bool FileController::writeReport(const TextDocumentPtr& report, const std::files
     return writeTextFile(report->toHtml().toStdString(), path);
 }
 
-// closes and deletes the tabs whose objectName is id - report and script tabs are named by their document id
+// closes and deletes the tabs whose objectName is id - report tabs are named by their report id
 static void closeTabsWithId(QTabWidget* tab, const Id& id) {
     // an empty id would match every tab without an objectName
     if (tab == nullptr || id.empty()) return;
@@ -345,34 +329,6 @@ void FileController::deleteReport(const TextDocumentPtr& report) const {
     // the report tab's objectName is the report id (see ReportController::showReport)
     closeTabsWithId(_tab, reportId(report));
     if (_tree) _tree->removeReport(report);
-}
-
-void FileController::saveScript(const TextDocumentPtr& script) const {
-    if (script == nullptr) return;
-
-    std::string lastDir = _workspace == nullptr ? "" : _workspace->lastDirectory();
-    if (lastDir.empty()) lastDir = homeDirectory();
-    QString fileName = script->metaInformation(QTextDocument::DocumentTitle);
-    if (fileName.isEmpty()) fileName = "MyScript.txt";
-    const QString fileNameChosen = QFileDialog::getSaveFileName(_parent, "Save Script", fileName, "All Files (*)");
-    if (fileNameChosen.isEmpty()) return;
-
-    const std::filesystem::path path(fileNameChosen.toStdU16String());
-    if (!writeScript(script, path)) {
-        showWarningDialog("Save Script", "Script could not be saved to " + path.string(), logger);
-    }
-}
-
-bool FileController::writeScript(const TextDocumentPtr& script, const std::filesystem::path& path) {
-    if (script == nullptr) return false;
-    return writeTextFile(script->toPlainText().toStdString(), path);
-}
-
-void FileController::deleteScript(const TextDocumentPtr& script) const {
-    if (script == nullptr) return;
-    // the script tab's objectName is the script id (see ScriptController::showReport)
-    closeTabsWithId(_tab, scriptId(script));
-    if (_tree) _tree->removeScript(script);
 }
 
 bool FileController::renameDocument(const TextDocumentPtr& document, const std::string& newName) {
@@ -395,7 +351,7 @@ void FileController::showRenameDialog(const TextDocumentPtr& document, const std
     renameDocument(document, dialog.name());
 }
 
-// report and script tabs are QTextBrowsers showing the shared document
+// report tabs are QTextBrowsers showing the shared document
 void FileController::renameDocumentTabs(const TextDocumentPtr& document, const std::string& name) const {
     if (_tab == nullptr || document == nullptr) return;
     for (int i = 0; i < _tab->count(); ++i) {
@@ -462,10 +418,9 @@ std::optional<WorkspaceTab> FileController::workspaceTab(const QWidget* page) co
 
     if (const DataFrameTab* df = dynamic_cast<const DataFrameTab*>(page)) return WorkspaceTab{std::string(WorkspaceTab::DATAFRAME), df->id()};
 
-    // report and script tabs' objectName is the report/script id (see ReportController/ScriptController::showReport)
+    // a report tab's objectName is the report id (see ReportController::showReport)
     const QString kind = page->property(TAB_KIND_PROPERTY).toString();
     if (kind == TAB_KIND_REPORT) return WorkspaceTab{std::string(WorkspaceTab::REPORT), page->objectName().toStdString()};
-    if (kind == TAB_KIND_SCRIPT) return WorkspaceTab{std::string(WorkspaceTab::SCRIPT), page->objectName().toStdString()};
     return std::nullopt;
 }
 
@@ -562,7 +517,7 @@ void FileController::saveWorkspace() const {
     workspacePath /= _workspace->id();
     workspacePath += Workspace::FILE_EXTENSION;
 
-    // save column widths set by user - report and script tabs have no columns, so are skipped
+    // save column widths set by user - report tabs have no columns, so are skipped
     for (int i = 0; i < _tab->count(); ++i) {
         const DataFrameTab* dataFrameTab = dynamic_cast<DataFrameTab*>(_tab->widget(i));
         if (dataFrameTab != nullptr) dataFrameTab->saveColumnWidths();

@@ -25,7 +25,6 @@
 #include "default/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/Report.h"
-#include "model/Script.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/PluginDialog.h"
@@ -56,7 +55,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
       _fileController(this),
       _groupController(_fileController),
       _reportController(_fileController),
-      _scriptController(_fileController),
       _app(application),
       _kdePlugin(nullptr) {
     _ui->setupUi(this);
@@ -71,7 +69,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     _groupController.initializeUI(_ui->workspaceTree);
     _reportController.initializeUI(_ui->workspaceTree, _ui->dataTab);
-    _scriptController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     // same flow as File -> Load, including its error dialogs
     connect(_ui->workspaceTree, &WorkspaceTree::loadDataFrameRequested, this, &DataTransformPro::loadFile);
     PubSub::instance()->subscribe(NumericStatisticsMessage::typeID, this);
@@ -95,7 +92,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _ui->propertyTable->verticalHeader()->hide();
     loadPlugins();
     _reportController.setPluginLibrary(_pluginLibrary.get());
-    _scriptController.setPluginLibrary(_pluginLibrary.get());
 }
 
 DataTransformPro::~DataTransformPro() {
@@ -233,15 +229,11 @@ void DataTransformPro::selectTreeItem() const {
             const QString dfName = item->text(0);
             _reportController.showReport(dfName, item->document());
         }
-        if (nodeId == NODE_SCRIPT) {
-            const QString dfName = item->text(0);
-            _scriptController.showReport(dfName, item->document());
-        }
     }
 }
 
 /**
- * Closes the tab only - the dataframe, report or script stays in the workspace and tree,
+ * Closes the tab only - the dataframe or report stays in the workspace and tree,
  * and selecting its tree item recreates the tab.
  * @param index
  */
@@ -252,32 +244,24 @@ void DataTransformPro::closeTab(int index) const {
     // widths are otherwise only saved with the workspace, and the tab is about to go
     if (const DataFrameTab* df = dynamic_cast<DataFrameTab*>(page)) df->saveColumnWidths();
     _ui->dataTab->removeTab(index);
-    // report/script documents are owned by the workspace, dataframe models by the tab
+    // report documents are owned by the workspace, dataframe models by the tab
     page->deleteLater();
 }
 
 /**
- * Reopens the report and script tabs that were open when the workspace was saved. Dataframe tabs
+ * Reopens the report tabs that were open when the workspace was saved. Dataframe tabs
  * are reopened by FileController as each dataframe's load completes.
  */
 void DataTransformPro::restoreTabs() const {
     const WorkspacePtr& wk = _fileController.workspace();
     if (wk == nullptr) return;
 
-    const std::vector<TextDocumentPtr> scripts = wk->allScripts();
     for (const WorkspaceTab& tab : _fileController.tabsToRestore()) {
         if (tab.type == WorkspaceTab::REPORT) {
             const TextDocumentPtr report = wk->getReport(tab.id);
             const DataFramePtr df = report != nullptr ? wk->getDataFrame(reportDataFrameId(report)) : nullptr;
             if (df == nullptr) continue;
             _reportController.showReport(QString::fromStdString(df->name()), report);
-        } else if (tab.type == WorkspaceTab::SCRIPT) {
-            const auto it = std::ranges::find_if(scripts, [&tab](const TextDocumentPtr& s) { return scriptId(s) == tab.id; });
-            if (it == scripts.end()) continue;
-            const TextDocumentPtr& script = *it;
-            const DataFramePtr df = wk->getDataFrame(scriptDataFrameId(script));
-            if (df == nullptr) continue;
-            _scriptController.showReport(QString::fromStdString(df->name()), script);
         } else {
             continue;
         }

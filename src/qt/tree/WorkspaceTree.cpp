@@ -16,8 +16,6 @@
 #include "model/ReportCreatedMessage.h"
 #include "model/RenameMessage.h"
 #include "model/ReportMessage.h"
-#include "model/Script.h"
-#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 
 namespace dtp {
@@ -27,7 +25,6 @@ static constexpr std::string_view WORKSPACE_LABEL = "My Workspace";
 static constexpr std::string_view FILES_LABEL = "Files";
 static constexpr std::string_view GROUPS_LABEL = "Groups";
 static constexpr std::string_view REPORTS_LABEL = "Reports";
-static constexpr std::string_view SCRIPTS_LABEL = "Scripts";
 
 static auto logger = spdlog::basic_logger_mt("WorkspaceTree", LOG_FILE());
 
@@ -41,8 +38,6 @@ static QIcon nodeIcon(size32 nodeType, bool dark) {
         case NODE_GROUP: name = "group"; break;
         case NODE_REPORT_ALL: name = "reports"; break;
         case NODE_REPORT: name = "report"; break;
-        case NODE_SCRIPT_ALL: name = "scripts"; break;
-        case NODE_SCRIPT: name = "script"; break;
         default: break;
     }
     return QIcon(QString(":/image/%1%2.png").arg(name, dark ? "_dark" : ""));
@@ -66,14 +61,12 @@ WorkspaceTree::WorkspaceTree(QWidget* parent) : QTreeWidget(parent) {
 
     PubSub::instance()->subscribe(WorkspaceDeletedMessage::typeID, this);
     PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
-    PubSub::instance()->subscribe(ScriptCreatedMessage::typeID, this);
     PubSub::instance()->subscribe(RenameMessage::typeID, this);
     PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
 }
 
 WorkspaceTree::~WorkspaceTree() {
     PubSub::instance()->unsubscribeAll(this);
-    delete _transforms;
 }
 
 void WorkspaceTree::initTree() {
@@ -89,13 +82,7 @@ void WorkspaceTree::initTree() {
     _reports = new WorkspaceTreeItem();
     _reports->disableDrag();
 
-    _scripts = new WorkspaceTreeItem();
-    _scripts->disableDrag();
-
     _root->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
-
-    _transforms = new WorkspaceTreeItem();
-    _transforms->disableDrag();
 
     setIndentation(10);
     clear();
@@ -142,21 +129,6 @@ void WorkspaceTree::initTree() {
     _reports->setWorkspaceData(NODE_REPORT_ALL, NO_ID);
     _root->addChild(_reports);
 
-    // scripts item
-    _scripts->setText(0, QString::fromUtf8(SCRIPTS_LABEL));
-    _scripts->setToolTip(0, "Summary Scripts");
-    _scripts->setFont(0, mainFont);
-    QIcon iconScripts = QIcon(":/image/scripts.png");
-    _scripts->setIcon(0, iconScripts);
-
-    _scripts->setWorkspaceData(NODE_SCRIPT_ALL, NO_ID);
-    _root->addChild(_scripts);
-
-    // transforms
-    // _transforms->setText(0, "Transforms");
-    // _transforms->setWorkspaceData(NODE_TRANSFORM_ALL, NO_ID);
-    // _root->addChild(_transforms);
-
     _root->setExpanded(true);
     _dataFrames->setExpanded(true);
 }
@@ -170,11 +142,6 @@ void WorkspaceTree::handleMessage(Message& msg) {
         case ReportCreatedMessage::typeID: {
             const ReportCreatedMessage& dm = dynamic_cast<const ReportCreatedMessage&>(msg);
             addReport(dm.dataFrame(), dm.report());
-            break;
-        }
-        case ScriptCreatedMessage::typeID: {
-            const ScriptCreatedMessage& sm = dynamic_cast<const ScriptCreatedMessage&>(msg);
-            addScript(sm.dataFrame(), sm.script());
             break;
         }
         case RenameMessage::typeID: {
@@ -211,7 +178,6 @@ void WorkspaceTree::removeWorkspace() {
     qDeleteAll(_dataFrames->takeChildren());
     qDeleteAll(_groups->takeChildren());
     qDeleteAll(_reports->takeChildren());
-    qDeleteAll(_scripts->takeChildren());
 }
 
 void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
@@ -238,19 +204,6 @@ void WorkspaceTree::setWorkspace(const WorkspacePtr& w) {
     }
     _reports->sortChildren(0, Qt::AscendingOrder);
     if (_reports->childCount() > 0) _reports->setExpanded(true);
-
-    // add saved scripts, same as reports
-    for (const TextDocumentPtr& script : w->allScripts()) {
-        const Id dataFrameId = scriptDataFrameId(script);
-        const DataFramePtr df = w->getDataFrame(dataFrameId);
-        if (df == nullptr) {
-            logger->warn("Script not added to tree: dataframe [{}] not in workspace {}", dataFrameId, w->name());
-            continue;
-        }
-        addScriptItem(df, script);
-    }
-    _scripts->sortChildren(0, Qt::AscendingOrder);
-    if (_scripts->childCount() > 0) _scripts->setExpanded(true);
 }
 
 // Leaf node (dataframe/report) common setup: no children, no drops, name and document icon.
@@ -263,7 +216,7 @@ static WorkspaceTreeItem* makeLeafItem(size16 nodeType, const std::string& name,
     return item;
 }
 
-// report/script label: the document title once renamed, otherwise the dataframe name
+// report label: the document title once renamed, otherwise the dataframe name
 static std::string documentLabel(const DataFramePtr& dataFrame, const TextDocumentPtr& document) {
     const QString title = document->metaInformation(QTextDocument::DocumentTitle);
     return title.isEmpty() ? dataFrame->name() : title.toStdString();
@@ -291,21 +244,6 @@ void WorkspaceTree::addReport(const DataFramePtr& dataFrame, const TextDocumentP
     frameItem->setSelected(true);
 }
 
-WorkspaceTreeItemRawPtr WorkspaceTree::addScriptItem(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const {
-    WorkspaceTreeItem* frameItem = makeLeafItem(NODE_SCRIPT, documentLabel(dataFrame, script), _darkIcons);
-    frameItem->setWorkspaceDocument(NODE_SCRIPT, dataFrame->id(), script);
-    _scripts->addChild(frameItem);
-    return frameItem;
-}
-
-void WorkspaceTree::addScript(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const {
-    const WorkspaceTreeItemRawPtr frameItem = addScriptItem(dataFrame, script);
-    _scripts->sortChildren(0, Qt::AscendingOrder);  // sort alphabetically by name every time a new one added
-    _scripts->setExpanded(true);
-    selectionModel()->clearSelection();
-    frameItem->setSelected(true);
-}
-
 void WorkspaceTree::removeReport(const TextDocumentPtr& report) const {
     for (int i = _reports->childCount() - 1; i >= 0; --i) {
         const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(_reports->child(i));
@@ -314,24 +252,14 @@ void WorkspaceTree::removeReport(const TextDocumentPtr& report) const {
     }
 }
 
-void WorkspaceTree::removeScript(const TextDocumentPtr& script) const {
-    for (int i = _scripts->childCount() - 1; i >= 0; --i) {
-        const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(_scripts->child(i));
-        if (node == nullptr || node->document() != script) continue;
-        delete node;  // ~QTreeWidgetItem detaches it from parent
-    }
-}
-
 void WorkspaceTree::setDocumentName(const TextDocumentPtr& document, const std::string& name) const {
     if (document == nullptr) return;
-    for (const WorkspaceTreeItemRawPtr parent : {_reports, _scripts}) {
-        for (int i = 0; i < parent->childCount(); ++i) {
-            const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(parent->child(i));
-            if (node == nullptr || node->document() != document) continue;
-            node->setText(0, QString::fromStdString(name));
-            parent->sortChildren(0, Qt::AscendingOrder);
-            return;
-        }
+    for (int i = 0; i < _reports->childCount(); ++i) {
+        const WorkspaceTreeItemRawPtr node = dynamic_cast<WorkspaceTreeItemRawPtr>(_reports->child(i));
+        if (node == nullptr || node->document() != document) continue;
+        node->setText(0, QString::fromStdString(name));
+        _reports->sortChildren(0, Qt::AscendingOrder);
+        return;
     }
 }
 
@@ -536,14 +464,6 @@ WorkspaceTreeItemRawPtr WorkspaceTree::reportsItem() const {
     return _reports;
 }
 
-WorkspaceTreeItemRawPtr WorkspaceTree::scriptsItem() const {
-    return _scripts;
-}
-
-WorkspaceTreeItemRawPtr WorkspaceTree::transformsItem() const {
-    return _transforms;
-}
-
 WorkspaceTreeItemRawPtr WorkspaceTree::editingItem() const {
     return _editing;
 }
@@ -589,10 +509,6 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
             connect(menu->addAction("Delete Group"), &QAction::triggered, this, [this, id] { emit deleteGroupRequested(id); });
             break;
         }
-        case NODE_TRANSFORM_ALL: {
-            connect(menu->addAction("Create Transform"), &QAction::triggered, this, &WorkspaceTree::createTransformRequested);
-            break;
-        }
         case NODE_DATAFRAME: {
             connect(menu->addAction("Generate Report"), &QAction::triggered, this, [this, id] { emit generateReportRequested(id); });
             menu->addSeparator();
@@ -608,12 +524,6 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
             break;
         }
         case NODE_REPORT: {
-            const Id dataframeId = item->dataFrameId();
-            connect(menu->addAction("Generate R script"), &QAction::triggered, this,
-                    [dataframeId, this] { emit generateScriptRequested(dataframeId, api::ScriptLanguage::R); });
-            connect(menu->addAction("Generate Python script"), &QAction::triggered, this,
-                    [dataframeId, this] { emit generateScriptRequested(dataframeId, api::ScriptLanguage::Python); });
-
             const TextDocumentPtr document = item->document();
             connect(menu->addAction("Save To File"), &QAction::triggered, this, [document] {
                 SaveReportMessage msg(document);
@@ -624,21 +534,6 @@ std::unique_ptr<QMenu> WorkspaceTree::buildContextMenu(const QPoint& pos) {
             menu->addSeparator();
             connect(menu->addAction("Delete"), &QAction::triggered, this, [document] {
                 DeleteReportMessage msg(document);
-                PubSub::instance()->publish(msg);
-            });
-            break;
-        }
-        case NODE_SCRIPT: {
-            const TextDocumentPtr document = item->document();
-            connect(menu->addAction("Save To File"), &QAction::triggered, this, [document] {
-                SaveScriptMessage msg(document);
-                PubSub::instance()->publish(msg);
-            });
-            const std::string label = item->text(0).toStdString();
-            connect(menu->addAction("Rename"), &QAction::triggered, this, [this, document, label] { emit renameDocumentRequested(document, label); });
-            menu->addSeparator();
-            connect(menu->addAction("Delete"), &QAction::triggered, this, [document] {
-                DeleteScriptMessage msg(document);
                 PubSub::instance()->publish(msg);
             });
             break;

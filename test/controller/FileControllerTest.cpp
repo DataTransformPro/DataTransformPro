@@ -17,8 +17,6 @@
 #include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
-#include "model/Script.h"
-#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameMessage.h"
@@ -252,43 +250,6 @@ TEST_CASE("FileController - deleteDataFrameRequested removes it everywhere", "[F
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
 }
 
-TEST_CASE("FileController - DeleteScriptMessage closes tab, removes script", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    FileController controller;
-    WorkspaceTree tree;
-    QTabWidget tab;
-    controller.initializeUI(&tree, &tab);
-
-    const WorkspacePtr& ws = controller.workspace();
-    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
-    TextDocumentPtr kept = std::make_shared<QTextDocument>("kept");
-    setScriptId(*kept, "sc-kept");
-    TextDocumentPtr deleted = std::make_shared<QTextDocument>("deleted");
-    setScriptId(*deleted, "sc-deleted");
-    ws->addScript(kept);
-    ws->addScript(deleted);
-    tree.addScript(df, kept);
-    tree.addScript(df, deleted);
-    // script tabs are QTextBrowsers named by script id (ScriptController::showReport)
-    QTextBrowser* keptTab = new QTextBrowser();
-    keptTab->setObjectName("sc-kept");
-    tab.addTab(keptTab, "orders.R");
-    QTextBrowser* deletedTab = new QTextBrowser();
-    deletedTab->setObjectName("sc-deleted");
-    tab.addTab(deletedTab, "orders.py");
-
-    DeleteScriptMessage msg(deleted);
-    PubSub::instance()->publish(msg);
-
-    REQUIRE(ws->scriptCount() == 1);
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
-    REQUIRE(remaining != nullptr);
-    REQUIRE(remaining->document() == kept);
-    REQUIRE(tab.count() == 1);
-    REQUIRE(tab.widget(0) == keptTab);
-}
-
 TEST_CASE("FileController - DeleteReportMessage closes tab, removes report", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
@@ -386,46 +347,6 @@ TEST_CASE("FileController - writeReport fails for null report or bad path", "[Fi
     REQUIRE_FALSE(FileController::writeReport(report, std::filesystem::path("no_such_dir") / "x" / "report.html"));
 }
 
-TEST_CASE("FileController - constructor subscribes to the script messages", "[FileController]") {
-    const PubSubPtr ps = PubSub::instance();
-    const size32 saveBefore = ps->subscriberCount(SaveScriptMessage::typeID);
-    const size32 deleteBefore = ps->subscriberCount(DeleteScriptMessage::typeID);
-
-    {
-        // the default Workspace also subscribes to DeleteScriptMessage
-        FileController controller;
-        REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore + 1);
-        REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore + 2);
-    }
-
-    REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore);
-    REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore);
-}
-
-TEST_CASE("FileController - writeScript writes plain text to the file", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    const std::filesystem::path path = std::filesystem::path("temp") / "writeScriptTest.txt";
-    std::filesystem::remove(path);
-    TextDocumentPtr script = std::make_shared<QTextDocument>("line one\nline two");
-
-    REQUIRE(FileController::writeScript(script, path));
-
-    std::ifstream in(path);
-    std::stringstream content;
-    content << in.rdbuf();
-    REQUIRE(content.str() == "line one\nline two");
-    in.close();
-    std::filesystem::remove(path);
-}
-
-TEST_CASE("FileController - writeScript fails for null script or bad path", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    TextDocumentPtr script = std::make_shared<QTextDocument>("body");
-
-    REQUIRE_FALSE(FileController::writeScript(nullptr, std::filesystem::path("temp") / "nullScript.txt"));
-    REQUIRE_FALSE(FileController::writeScript(script, std::filesystem::path("no_such_dir") / "x" / "script.txt"));
-}
-
 TEST_CASE("FileController - workspaceRenameCommitted renames and publishes", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
@@ -480,37 +401,32 @@ TEST_CASE("FileController - renameDocument retitles document, tab and node", "[F
 
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     TextDocumentPtr report = std::make_shared<QTextDocument>("report");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
     tree.addReport(df, report);
-    tree.addScript(df, script);
-    // report/script tabs are QTextBrowsers sharing the document (ReportController/ScriptController::showReport)
+    // report tabs are QTextBrowsers sharing the document (ReportController::showReport)
     QTextBrowser* reportTab = new QTextBrowser();
     reportTab->setDocument(report.get());
     tab.addTab(reportTab, "Report: orders");
-    QTextBrowser* scriptTab = new QTextBrowser();
-    scriptTab->setDocument(script.get());
-    tab.addTab(scriptTab, "orders.txt");
+    tab.addTab(new QTextBrowser(), "other");
 
     REQUIRE(FileController::renameDocument(report, "  Orders summary "));
 
     REQUIRE(renamed.received == 1);
     REQUIRE(report->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
     REQUIRE(tab.tabText(0) == "Orders summary");
-    REQUIRE(tab.tabText(1) == "orders.txt");
+    REQUIRE(tab.tabText(1) == "other");
     REQUIRE(tree.reportsItem()->child(0)->text(0) == "Orders summary");
-    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders");
 }
 
 TEST_CASE("FileController - renameDocument ignores empty or unchanged name", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     CountingSubscriber renamed(RenameMessage::typeID);
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
-    script->setMetaInformation(QTextDocument::DocumentTitle, "orders.R");
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report");
+    report->setMetaInformation(QTextDocument::DocumentTitle, "Orders summary");
 
-    REQUIRE_FALSE(FileController::renameDocument(script, "   "));
-    REQUIRE_FALSE(FileController::renameDocument(script, "orders.R"));
-    REQUIRE_FALSE(FileController::renameDocument(nullptr, "orders.py"));
+    REQUIRE_FALSE(FileController::renameDocument(report, "   "));
+    REQUIRE_FALSE(FileController::renameDocument(report, "Orders summary"));
+    REQUIRE_FALSE(FileController::renameDocument(nullptr, "New name"));
 
     REQUIRE(renamed.received == 0);
-    REQUIRE(script->metaInformation(QTextDocument::DocumentTitle) == "orders.R");
+    REQUIRE(report->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
 }

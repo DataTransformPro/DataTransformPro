@@ -14,7 +14,6 @@
 
 ### QComboBox
 * min-height and max-height set to 1.5em
-* input and output field combos have minimum width of 150 pixels and maximum of 300 pixels
 
 ### QSpinBox
 * min-height and max-height set to 1.5em

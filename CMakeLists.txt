@@ -370,8 +370,6 @@ set(PROJECT_SOURCES
         src/core/Preference.h
         src/model/dataframe/FastParser.h
         src/model/dataframe/FastParser.cpp
-        src/model/dataframe/CsvWriter.cpp
-        src/model/dataframe/CsvWriter.h
         src/model/dataframe/MemoryMap.cpp
         src/model/dataframe/MemoryMap.h
         src/qt/model/MemoryMapModel.cpp
@@ -380,8 +378,6 @@ set(PROJECT_SOURCES
         src/qt/widget/ComboHelper.cpp
         src/qt/widget/DialogHelper.h
         src/qt/widget/DialogHelper.cpp
-        src/qt/widget/FieldIcon.h
-        src/qt/widget/FieldIcon.cpp
         src/plugin/PluginLibrary.cpp
         src/plugin/PluginLibrary.h
         src/plugin/PluginEntry.cpp
@@ -413,113 +409,20 @@ set(PROJECT_SOURCES
         src/model/ReportCreatedMessage.h
         src/model/ReportMessage.cpp
         src/model/ReportMessage.h
-        src/model/ScriptMessage.cpp
-        src/model/ScriptMessage.h
         src/model/RenameMessage.cpp
         src/model/RenameMessage.h
         src/qt/RenameDialog.cpp
         src/qt/RenameDialog.h
         src/qt/RenameDialog.ui
-        src/model/Script.cpp
-        src/model/Script.h
         src/qt/algorithm/QtHash.h
         src/qt/algorithm/QtHash.cpp
         src/model/convert/NAColumnConverter.cpp
         src/model/convert/NAColumnConverter.h
         src/model/Report.h
         src/model/Report.cpp
-        src/controller/ScriptController.cpp
-        src/controller/ScriptController.h
         src/qt/LogDialog.cpp
         src/qt/LogDialog.h
         src/qt/LogDialog.ui
-        src/model/transform/Transform.cpp
-        src/model/transform/Transform.h
-        src/model/transform/FunctionStep.cpp
-        src/model/transform/FunctionStep.h
-        src/model/transform/DataFrameSpec.cpp
-        src/model/transform/DataFrameSpec.h
-        src/model/transform/FieldSpec.cpp
-        src/model/transform/FieldSpec.h
-        src/model/transform/ReorderStep.cpp
-        src/model/transform/ReorderStep.h
-        src/model/transform/InOutStep.cpp
-        src/model/transform/InOutStep.h
-        src/model/transform/InStep.cpp
-        src/model/transform/InStep.h
-        src/model/transform/OutStep.cpp
-        src/model/transform/OutStep.h
-        src/model/transform/MapStep.cpp
-        src/model/transform/MapStep.h
-        src/model/transform/TransformResult.cpp
-        src/model/transform/TransformResult.h
-        src/model/transform/TransformException.cpp
-        src/model/transform/TransformException.h
-        src/model/transform/NumericFunction.h
-        src/model/transform/StringFunction.cpp
-        src/model/transform/CellFunction.cpp
-        src/qt/TransformBuildTab.cpp
-        src/qt/TransformBuildTab.h
-        src/qt/TransformBuildTab.ui
-        src/qt/model/TransformQtModel.cpp
-        src/qt/model/TransformQtModel.h
-        src/qt/MapStepDialog.cpp
-        src/qt/MapStepDialog.h
-        src/qt/MapStepDialog.ui
-        src/qt/FunctionDialog.cpp
-        src/qt/FunctionDialog.h
-        src/qt/FunctionDialog.ui
-        src/qt/transform/AddFormulaWidget.cpp
-        src/qt/transform/AddFormulaWidget.h
-        src/qt/transform/AddFormulaWidget.ui
-        src/qt/transform/AppendWidget.cpp
-        src/qt/transform/AppendWidget.h
-        src/qt/transform/AppendWidget.ui
-        src/qt/transform/FunctionNames.h
-        src/qt/transform/UnaryFunctionWidget.cpp
-        src/qt/transform/UnaryFunctionWidget.h
-        src/qt/transform/UnaryFunctionWidget.ui
-        src/qt/transform/ConcatWidget.cpp
-        src/qt/transform/ConcatWidget.h
-        src/qt/transform/ConcatWidget.ui
-        src/qt/transform/ReplaceWidget.cpp
-        src/qt/transform/ReplaceWidget.h
-        src/qt/transform/ReplaceWidget.ui
-        src/qt/transform/SubstringWidget.cpp
-        src/qt/transform/SubstringWidget.h
-        src/qt/transform/SubstringWidget.ui
-        src/qt/transform/TransformWidget.cpp
-        src/qt/transform/TransformWidget.h
-        src/model/arithmetic/FormulaToken.h
-        src/model/arithmetic/NumberToken.cpp
-        src/model/arithmetic/NumberToken.h
-        src/model/arithmetic/Operator.h
-        src/model/arithmetic/FieldToken.cpp
-        src/model/arithmetic/FieldToken.h
-        src/model/arithmetic/OperatorToken.cpp
-        src/model/arithmetic/OperatorToken.h
-        src/model/arithmetic/FormulaExpression.cpp
-        src/model/arithmetic/FormulaExpression.h
-        src/qt/ReorderStepDialog.cpp
-        src/qt/ReorderStepDialog.h
-        src/qt/ReorderStepDialog.ui
-        src/model/transform/RunHistory.cpp
-        src/model/transform/RunHistory.h
-        src/model/transform/SingleRun.cpp
-        src/model/transform/SingleRun.h
-        src/model/transform/TransformStep.cpp
-        src/model/transform/TransformStep.h
-        src/model/transform/StartStep.cpp
-        src/model/transform/StartStep.h
-        src/model/transform/Pipeline.cpp
-        src/model/transform/Pipeline.h
-        src/model/transform/VariableStep.cpp
-        src/model/transform/VariableStep.h
-        src/model/transform/ExecutionState.cpp
-        src/model/transform/ExecutionState.h
-        src/qt/VariableStepDialog.cpp
-        src/qt/VariableStepDialog.h
-        src/qt/VariableStepDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -563,10 +466,6 @@ set_source_files_properties(src/app/DataTransformPro.cpp PROPERTIES
 add_executable(DataTransformPro
         src/main.cpp
         ${PROJECT_SOURCES}
-        src/model/transform/StringFunction.h
-        src/model/transform/CellFunction.h
-        src/model/transform/StartStep.cpp
-        src/model/transform/StartStep.h
 )
 
 add_dependencies(DataTransformPro check_include_guards)
@@ -611,36 +510,6 @@ add_executable(RunChoosePluginDialog
 
 add_executable(RunRenameDialog
         test/dialog/runRenameDialog.cpp
-        test/dialog/DialogRunnerHelper.h
-        ${PROJECT_SOURCES}
-)
-
-add_executable(RunTransformBuildTabDialog
-        test/dialog/runTransformBuildTabDialog.cpp
-        test/dialog/DialogRunnerHelper.h
-        ${PROJECT_SOURCES}
-)
-
-add_executable(RunMapStepDialog
-        test/dialog/runMapStepDialog.cpp
-        test/dialog/DialogRunnerHelper.h
-        ${PROJECT_SOURCES}
-)
-
-add_executable(RunReorderStepDialog
-        test/dialog/runReorderStepDialog.cpp
-        test/dialog/DialogRunnerHelper.h
-        ${PROJECT_SOURCES}
-)
-
-add_executable(RunVariableStepDialog
-        test/dialog/runVariableStepDialog.cpp
-        test/dialog/DialogRunnerHelper.h
-        ${PROJECT_SOURCES}
-)
-
-add_executable(RunFunctionDialog
-        test/dialog/runFunctionDialog.cpp
         test/dialog/DialogRunnerHelper.h
         ${PROJECT_SOURCES}
 )
@@ -726,46 +595,6 @@ target_link_libraries(RunRenameDialog
         Qt::Widgets
         nlohmann_json::nlohmann_json)
 
-target_link_libraries(RunTransformBuildTabDialog
-        cpptrace::cpptrace
-        plugin_api
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        nlohmann_json::nlohmann_json)
-
-target_link_libraries(RunMapStepDialog
-        cpptrace::cpptrace
-        plugin_api
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        nlohmann_json::nlohmann_json)
-
-target_link_libraries(RunReorderStepDialog
-        cpptrace::cpptrace
-        plugin_api
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        nlohmann_json::nlohmann_json)
-
-target_link_libraries(RunVariableStepDialog
-        cpptrace::cpptrace
-        plugin_api
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        nlohmann_json::nlohmann_json)
-
-target_link_libraries(RunFunctionDialog
-        cpptrace::cpptrace
-        plugin_api
-        Qt::Core
-        Qt::Gui
-        Qt::Widgets
-        nlohmann_json::nlohmann_json)
-
 # Add the resource to your target (replace <your_target> with your actual executable/library name)
 target_sources(DataTransformPro PRIVATE ${IMAGE_QRC_SRCS})
 
@@ -780,16 +609,6 @@ target_sources(RunPluginDialog PRIVATE ${IMAGE_QRC_SRCS})
 target_sources(RunChoosePluginDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 target_sources(RunRenameDialog PRIVATE ${IMAGE_QRC_SRCS})
-
-target_sources(RunTransformBuildTabDialog PRIVATE ${IMAGE_QRC_SRCS})
-
-target_sources(RunMapStepDialog PRIVATE ${IMAGE_QRC_SRCS})
-
-target_sources(RunReorderStepDialog PRIVATE ${IMAGE_QRC_SRCS})
-
-target_sources(RunVariableStepDialog PRIVATE ${IMAGE_QRC_SRCS})
-
-target_sources(RunFunctionDialog PRIVATE ${IMAGE_QRC_SRCS})
 
 # TESTING
 FetchContent_Declare(
@@ -811,30 +630,10 @@ add_executable(UnitTests
         test/model/dataframe/ConversionTest.cpp
         test/model/dataframe/TokenizerTest.cpp
         test/model/WorkspaceTest.cpp
-        test/model/ScriptMessageTest.cpp
         test/model/ReportMessageTest.cpp
         test/model/RenameMessageTest.cpp
         test/qt/RenameDialogTest.cpp
         test/qt/LogDialogTest.cpp
-        test/qt/widget/ComboHelperTest.cpp
-        test/qt/transform/AddFormulaWidgetTest.cpp
-        test/model/ScriptTest.cpp
-        test/model/transform/FieldSpecTest.cpp
-        test/model/transform/DataFrameSpecTest.cpp
-        test/model/transform/NumericFunctionTest.cpp
-        test/model/transform/StringFunctionTest.cpp
-        test/model/transform/CellFunctionTest.cpp
-        test/model/transform/OutStepTest.cpp
-        test/model/transform/StartStepTest.cpp
-        test/model/transform/PipelineTest.cpp
-        test/model/transform/VariableStepTest.cpp
-        test/model/transform/ReorderStepTest.cpp
-        test/model/transform/MapStepTest.cpp
-        test/model/transform/TransformTest.cpp
-        test/model/transform/SingleRunTest.cpp
-        test/model/transform/RunHistoryTest.cpp
-        test/model/arithmetic/FormulaTokenTest.cpp
-        test/model/arithmetic/FormulaExpressionTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
         test/core/pubsub/NumberMessage.cpp
@@ -869,7 +668,6 @@ add_executable(UnitTests
         test/controller/FileControllerTest.cpp
         test/controller/GroupControllerTest.cpp
         test/controller/ReportControllerTest.cpp
-        test/controller/ScriptControllerTest.cpp
         test/model/FileGroupTest.cpp
         test/model/convert/DateColumnConverterTest.cpp
         test/model/convert/InputMappingTest.cpp
@@ -896,10 +694,7 @@ add_executable(UnitTests
         test/helper/PreferenceHelper.cpp
         test/helper/PreferenceHelper.h
         test/qt/model/MemoryMapModelTest.cpp
-        test/qt/model/TransformQtModelTest.cpp
         test/model/dataframe/MemoryMapTest.cpp
-        test/model/dataframe/CsvQuotingTest.cpp
-        test/model/dataframe/CsvWriterTest.cpp
         test/plugin/PluginLibraryTest.cpp
         test/helper/ApplicationHelper.cpp
         test/helper/SamplePluginHelper.h
@@ -979,8 +774,7 @@ if(WIN32)
     # Ninja pool serializes their link (+ POST_BUILD) steps to avoid Windows sharing violations
     set_property(GLOBAL APPEND PROPERTY JOB_POOLS qt_deploy=1)
     foreach(qt_consumer IN ITEMS DataTransformPro UnitTests Regression ThreadRunner RunFieldAnalyzerDialog
-            RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog RunTransformBuildTabDialog
-            RunMapStepDialog RunReorderStepDialog RunVariableStepDialog RunFunctionDialog)
+            RunPreferenceDialog RunPluginDialog RunChoosePluginDialog RunRenameDialog)
         add_custom_command(TARGET ${qt_consumer} POST_BUILD
                 COMMAND "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe"
                         --no-translations --no-compiler-runtime --no-system-d3d-compiler --no-opengl-sw

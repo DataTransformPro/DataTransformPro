@@ -9,7 +9,6 @@
 #include "controller/FileController.h"
 #include "controller/GroupController.h"
 #include "controller/ReportController.h"
-#include "controller/ScriptController.h"
 
 QT_BEGIN_NAMESPACE
 
@@ -42,7 +41,6 @@ class DataTransformPro : public QMainWindow, public ISubscriber {
     FileController _fileController;
     GroupController _groupController;
     ReportController _reportController;
-    ScriptController _scriptController;
     std::shared_ptr<QApplication> _app;
     DataframeStatsCachePtr _statsCache;
     ApplicationConfigurationPtr _config;

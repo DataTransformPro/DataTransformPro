@@ -15,7 +15,7 @@ QT_END_NAMESPACE
 
 namespace dtp {
 
-// Asks for a new name for anything nameable (report, script, ...). The line edit starts with the
+// Asks for a new name for anything nameable (report, ...). The line edit starts with the
 // current name selected; OK is only enabled once the trimmed name is non-empty and differs from it.
 class RenameDialog : public QDialog {
     Q_OBJECT

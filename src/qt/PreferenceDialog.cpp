@@ -41,15 +41,13 @@ struct FontRow {
     std::string_view label;
     std::string_view familyField;
     std::string_view sizeField;
-    bool fixedWidth;
 };
 
 static constexpr FontRow FONT_ROWS[] = {
-    {"Application", PREF_FIELD_FONT_GLOBAL, PREF_FIELD_FONT_GLOBAL_SIZE, false},
-    {"Column", PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE, false},
-    {"Column Header", PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE, false},
-    {"Script", PREF_FIELD_FONT_SCRIPT, PREF_FIELD_FONT_SCRIPT_SIZE, true},
-    {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE, false},
+    {"Application", PREF_FIELD_FONT_GLOBAL, PREF_FIELD_FONT_GLOBAL_SIZE},
+    {"Column", PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE},
+    {"Column Header", PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE},
+    {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE},
 };
 
 // One row on the Colours page: a column type colour preference.
@@ -435,7 +433,6 @@ void PreferenceDialog::showFontFields() {
             QFontComboBox* combo = new QFontComboBox();
             combo->setObjectName(QString::fromUtf8(row.familyField));
             combo->setMinimumHeight(COMBO_MIN_HEIGHT);
-            if (row.fixedWidth) combo->setFontFilters(QFontComboBox::MonospacedFonts);
             combo->setCurrentFont(QFont(QString::fromStdString(familyPref->value())));
 
             QComboBox* sizeCombo = new QComboBox();

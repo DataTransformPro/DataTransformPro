@@ -677,7 +677,7 @@ QTreeWidget::branch:open:has-children:!has-siblings {
     image: url(:/image/minus-icon.png);
 }
 
-/* transform widget standards (ai/ui_standard.md) */
+/* widget standards (ai/ui_standard.md) */
 /* .QFrame matches plain QFrame only, not subclasses (QLabel, item views, QTextEdit) */
 .QFrame {
     border: none;
@@ -688,97 +688,8 @@ QLabel#title {
     max-height: 24px;
     qproperty-alignment: AlignCenter;
 }
-QComboBox#inputCombo, QComboBox#outputCombo {
-    min-width: 150px;
-    max-width: 300px;
-}
-QComboBox#functionCombo {
-    min-width: 150px;
-    max-width: 220px;
-}
-/* AddFormulaWidget operator buttons - the QPushButton min-width overrides their .ui size */
-QPushButton#plusButton, QPushButton#minusButton, QPushButton#divideButton, QPushButton#multiplyButton,
-QPushButton#powerButton, QPushButton#sqrtButton, QPushButton#log10Button, QPushButton#log2Button {
-    min-width: 48px;
-    max-width: 48px;
-}
 QSpinBox {
     min-height: 1.5em;
     max-height: 1.5em;
     font-size: 13px;
-}
-
-
-/** Custom **/
-
-/* MapStepDialog: one canvas holds the input fields, the function boxes and the output fields */
-QFrame#mappingCanvas {
-    background-color: #2b2b2b;
-    selection-background-color: #89b4fa; /* selected and drag link colour (QPalette::Highlight), as the selected box */
-    border: 1px solid #8a8a8a; /* 4.1:1 on the canvas - the border is the only edge of the canvas */
-}
-
-QFrame#mappingCanvas QFrame#functionFrame {
-    background-color: transparent;
-    border: none;
-}
-
-/* *StepDialog and transform widgets: title above the input fields and the output fields */
-QLabel#inputFieldTitle,
-QLabel#outputFieldTitle {
-    color: #bbbbbb;
-    background-color: transparent;
-    font-weight: bold;
-}
-
-QFrame#mappingCanvas QLabel#functionLabel {
-    color: #bbbbbb;
-    background-color: transparent;
-    font-weight: bold;
-}
-
-QListWidget#fieldList{
-      background-color: transparent;
-      border: none;
-      margin-top: 10px;
-}
-
-/* Base style for each item. padding-left leaves room for the port of an output field link */
-QListWidget#fieldList::item {
-    color: #bbbbbb;
-    padding: 1px 4px 1px 14px;
-    margin-bottom: 4px;
-    border: none;
-    min-height: 1.2em;
-}
-
-/* no bold: links start at the end of the field name, so its width must not change */
-QListWidget#fieldList::item:selected {
-    /* stops the QAbstractItemView::item:selected background. the text colour shows the selection, as in light.qss */
-    background-color: transparent;
-    color: #89b4fa;
-}
-
-/* stops the QAbstractItemView::item:hover background, as in light.qss */
-QListWidget#fieldList::item:hover {
-    background-color: transparent;
-}
-
-/* the icon is drawn over the background gradient, at the left of the padding */
-QLabel#functionBox {
-    color: #bbbbbb;
-    min-height: 1.2em;
-    background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #3d4148, stop:1 #3d4148);
-    background-image: url(:/image/function_dark.png);
-    background-repeat: no-repeat;
-    background-position: left center;
-    background-origin: padding;
-    border: 1px solid #9ca3af; /* 5.58:1 on the canvas - the border is the only edge of the box */
-    border-radius: 0px;
-    padding: 1px 4px 1px 25px;
-    margin-bottom: 4px;
-}
-
-QLabel#functionBox[selected="true"] {
-    border: 2px solid #89b4fa;
 }

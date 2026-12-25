@@ -75,10 +75,7 @@ class FileController : public QObject, public ISubscriber {
     // writes the report's html to path, false (and logged) on failure
     static bool writeReport(const TextDocumentPtr& report, const std::filesystem::path& path);
 
-    // writes the script's plain text to path, false (and logged) on failure
-    static bool writeScript(const TextDocumentPtr& script, const std::filesystem::path& path);
-
-    // sets the report/script DocumentTitle to the trimmed name and publishes a RenameMessage.
+    // sets the report DocumentTitle to the trimmed name and publishes a RenameMessage.
     // false (nothing changed) if the name is empty or the same as the current title
     static bool renameDocument(const TextDocumentPtr& document, const std::string& newName);
 
@@ -98,7 +95,7 @@ class FileController : public QObject, public ISubscriber {
 
     void renameWorkspace(const std::string& newName) const;
 
-    // asks for a new name for a report or script, then renames it
+    // asks for a new name for a report, then renames it
     void showRenameDialog(const TextDocumentPtr& document, const std::string& currentName) const;
 
    private:
@@ -107,7 +104,7 @@ class FileController : public QObject, public ISubscriber {
 
     void addDataFrameUI(const DataFramePtr& dataframe);
 
-    // workspace tab entry for a tab page, nullopt if the page is not a dataframe/report/script tab
+    // workspace tab entry for a tab page, nullopt if the page is not a dataframe/report tab
     std::optional<WorkspaceTab> workspaceTab(const QWidget* page) const;
 
     void clearTabRestore();
@@ -122,13 +119,7 @@ class FileController : public QObject, public ISubscriber {
     // closes the report's tab and removes its tree node; the workspace removes its own copy on DeleteReportMessage
     void deleteReport(const TextDocumentPtr& report) const;
 
-    // asks for a file name, then writes the script to it
-    void saveScript(const TextDocumentPtr& script) const;
-
-    // closes the script tab; the workspace removes its own copy on DeleteScriptMessage
-    void deleteScript(const TextDocumentPtr& script) const;
-
-    // retitles the report/script tabs showing the document
+    // retitles the report tabs showing the document
     void renameDocumentTabs(const TextDocumentPtr& document, const std::string& name) const;
 };
 

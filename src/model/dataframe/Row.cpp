@@ -39,7 +39,7 @@ std::string_view Row::operator[](size_t i) const {
 std::vector<QString> Row::toQString() const {
     std::vector<QString> result;
     if (!isValid()) {
-        logger->warn("Row::toQString: row is stale - its MemoryMap buffer has been unmapped/rewritten since this row was read");
+        logger->warn("Row::toQString: row is stale - its MemoryMap buffer has been unmapped since this row was read");
         return result;
     }
     result.reserve(_fields.size());
@@ -56,7 +56,7 @@ std::vector<QString> Row::toQString() const {
 std::vector<std::string> Row::toString() const {
     std::vector<std::string> result;
     if (!isValid()) {
-        logger->warn("Row::toString: row is stale - its MemoryMap buffer has been unmapped/rewritten since this row was read");
+        logger->warn("Row::toString: row is stale - its MemoryMap buffer has been unmapped since this row was read");
         return result;
     }
     result.reserve(_fields.size());
@@ -79,7 +79,7 @@ std::string Row::str(size_t i) const {
         throw std::out_of_range("row index out of range: " + std::to_string(i));
     }
     if (!isValid()) {
-        logger->warn("Row::str: row is stale - its MemoryMap buffer has been unmapped/rewritten since this row was read");
+        logger->warn("Row::str: row is stale - its MemoryMap buffer has been unmapped since this row was read");
         return "";
     }
     if (_fields[i].data() == nullptr) {

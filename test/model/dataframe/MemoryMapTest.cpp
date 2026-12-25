@@ -4,6 +4,7 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "core/Preference.h"
@@ -297,17 +298,26 @@ TEST_CASE("loadFile on a header-only file reports column names, zero rows", "[Me
     REQUIRE(map.columnNames() == std::vector<std::string>{"name", "age", "value"});
 }
 
-TEST_CASE("isDirty is false right after loading (copy-on-write not enabled)", "[MemoryMap][isDirty]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
+TEST_CASE("loading and reading never changes the source file", "[MemoryMap][read-only]") {
+    const std::string content = "name,age\n\"a,b\",1\nserge,58";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "dtp_memorymap_read_only.csv";
+    ScopedFileCleanup cleanup(path);
+    std::ofstream(path, std::ios::binary) << content;
+    // no write permission: a load which needs write access fails
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read);
 
-    size32 expectedColumns = 3;
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
-    meta->setDelimiter(",");
+    {
+        DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(2);
+        meta->setDelimiter(",");
+        MemoryMap map(stripQuotesPref(), meta);
+        REQUIRE(map.loadFile(QString::fromStdString(path.string())));
+        REQUIRE(map.rowCount() == 2);
+        REQUIRE(map.at(0, 1) == "serge");
+    }
 
-    MemoryMap map(prefList, meta);
-    REQUIRE(map.loadFile(testDataPath("small.csv")));
-
-    REQUIRE_FALSE(map.isDirty());
+    std::ifstream in(path, std::ios::binary);
+    const std::string after((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    REQUIRE(after == content);
 }
 
 TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[MemoryMap][columnName][bounds]") {
