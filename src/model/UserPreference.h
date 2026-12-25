@@ -33,8 +33,8 @@ class UserPreference {
    public:
     UserPreference();
 
-    UserPreference(const std::string& name, const std::string& category, const std::string& description, UserPreferenceType type, size16 version = 1);
-    UserPreference(const std::string& name, const std::string& category, const std::string& description, const std::string& value,
+    UserPreference(std::string_view name, std::string_view category, std::string_view description, UserPreferenceType type, size16 version = 1);
+    UserPreference(std::string_view name, std::string_view category, std::string_view description, std::string_view value,
                    const std::vector<std::string>& domains, UserPreferenceType type, size16 version = 1);
 
     UserPreference(const UserPreference&) = default;

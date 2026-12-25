@@ -102,7 +102,7 @@ void ScriptController::showReport(const QString& dataframe, const TextDocumentPt
     browser->setDocument(script.get());
     browser->setObjectName(QString::fromStdString(scriptId(script)));
     // set after setDocument - the browser pushes its font to the document as the default font
-    browser->setProperty(TAB_KIND_PROPERTY, TAB_KIND_SCRIPT);
+    browser->setProperty(TAB_KIND_PROPERTY, QString::fromUtf8(TAB_KIND_SCRIPT));
     applyFontPreferences(browser, _files.applicationPreferences());
     connect(browser, &QObject::destroyed, [script] {});
     _tab->addTab(browser, title);

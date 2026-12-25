@@ -9,7 +9,7 @@
 
 namespace dtp {
 
-constexpr const char* CONVERTER_TYPE = "converter";
+inline constexpr std::string_view CONVERTER_TYPE = "converter";
 
 class ColumnConverter;
 
@@ -24,7 +24,7 @@ class ColumnConverter {
     unsigned _columnIndex;
 
     // the json entries every converter shares: converter type, column index and column name
-    void saveCommon(nlohmann::ordered_json& json, const char* type) const;
+    void saveCommon(nlohmann::ordered_json& json, std::string_view type) const;
 
     struct Common {
         std::string columnName;
@@ -55,8 +55,8 @@ class ColumnConverter {
 
     virtual ColumnType cellType() const = 0;
 
-    static constexpr const char* CONVERTER_COLUMN_INDEX = "columnIndex";
-    static constexpr const char* CONVERTER_COLUMN_NAME = "columnName";
+    static constexpr std::string_view CONVERTER_COLUMN_INDEX = "columnIndex";
+    static constexpr std::string_view CONVERTER_COLUMN_NAME = "columnName";
 
     ColumnConverter(const ColumnConverter&) = delete;
     ColumnConverter(ColumnConverter&&) = delete;

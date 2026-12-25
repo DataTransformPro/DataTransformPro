@@ -65,10 +65,10 @@ void DataFrameQtModel::generateColorCache(const UserPreferenceListPtr& prefs, co
     const Rgb backgroundRgb{background.red(), background.green(), background.blue()};
 
     // a missing preference (or list) or an unparseable value falls back to the default colour
-    auto colour = [&prefs, &background, &backgroundRgb](const char* field, const char* defaultColour) {
+    auto colour = [&prefs, &background, &backgroundRgb](std::string_view field, std::string_view defaultColour) {
         const UserPreferencePtr pref = prefs ? prefs->preference(PREF_CAT_DISPLAY, field) : nullptr;
         QColor c = pref ? QColor(QString::fromStdString(pref->value())) : QColor();
-        if (!c.isValid()) c = QColor(defaultColour);
+        if (!c.isValid()) c = QColor(QString::fromUtf8(defaultColour));
         if (!background.isValid()) return c;
         const Rgb adjusted = ensureContrast({c.red(), c.green(), c.blue()}, backgroundRgb);
         return QColor(adjusted.red, adjusted.green, adjusted.blue);

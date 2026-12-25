@@ -61,7 +61,7 @@ void SubstringWidget::save() {
     // spin boxes are 1-based inclusive (minimum 1); makeSubstring is 0-based with an exclusive end
     const auto start = static_cast<size32>(_ui->startIndex->value() - 1);
     const auto end = static_cast<size32>(_ui->finishIndex->value());
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end), FUNC_SUBSTRING,
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, makeSubstring(start, end), std::string(FUNC_SUBSTRING),
                        SubstringArgs{.start = start, .end = end})) {
         return;
     }

@@ -27,7 +27,7 @@ QString thousandsSeparator(double s) {
     return fixed;
 }
 
-QFont preferenceFont(const UserPreferenceListPtr& prefs, const std::string& familyField, const std::string& sizeField, const QFont& fallback) {
+QFont preferenceFont(const UserPreferenceListPtr& prefs, std::string_view familyField, std::string_view sizeField, const QFont& fallback) {
     QFont font = fallback;
     if (prefs == nullptr) return font;
 

@@ -8,14 +8,14 @@ namespace dtp {
 
 // hardcoded rather than QFontDatabase: defaultPreferences() may run without a QGuiApplication
 #ifdef DTP_OSX
-constexpr const char* DEFAULT_FONT_FAMILY = "Helvetica Neue";
-constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "Menlo";
+constexpr std::string_view DEFAULT_FONT_FAMILY = "Helvetica Neue";
+constexpr std::string_view DEFAULT_FIXED_FONT_FAMILY = "Menlo";
 #elif defined(DTP_WINDOWS)
-constexpr const char* DEFAULT_FONT_FAMILY = "Segoe UI";
-constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "Consolas";
+constexpr std::string_view DEFAULT_FONT_FAMILY = "Segoe UI";
+constexpr std::string_view DEFAULT_FIXED_FONT_FAMILY = "Consolas";
 #else
-constexpr const char* DEFAULT_FONT_FAMILY = "DejaVu Sans";
-constexpr const char* DEFAULT_FIXED_FONT_FAMILY = "DejaVu Sans Mono";
+constexpr std::string_view DEFAULT_FONT_FAMILY = "DejaVu Sans";
+constexpr std::string_view DEFAULT_FIXED_FONT_FAMILY = "DejaVu Sans Mono";
 #endif
 
 UserPreferenceListPtr defaultPreferences() {

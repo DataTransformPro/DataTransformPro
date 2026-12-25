@@ -23,11 +23,11 @@
 namespace dtp {
 
 // labels for the top-level tree items created in initTree
-static constexpr const char* WORKSPACE_LABEL = "My Workspace";
-static constexpr const char* FILES_LABEL = "Files";
-static constexpr const char* GROUPS_LABEL = "Groups";
-static constexpr const char* REPORTS_LABEL = "Reports";
-static constexpr const char* SCRIPTS_LABEL = "Scripts";
+static constexpr std::string_view WORKSPACE_LABEL = "My Workspace";
+static constexpr std::string_view FILES_LABEL = "Files";
+static constexpr std::string_view GROUPS_LABEL = "Groups";
+static constexpr std::string_view REPORTS_LABEL = "Reports";
+static constexpr std::string_view SCRIPTS_LABEL = "Scripts";
 
 static auto logger = spdlog::basic_logger_mt("WorkspaceTree", LOG_FILE());
 
@@ -105,14 +105,14 @@ void WorkspaceTree::initTree() {
     mainFont.setBold(true);
 
     // workspace item
-    _root->setText(0, WORKSPACE_LABEL);
+    _root->setText(0, QString::fromUtf8(WORKSPACE_LABEL));
     _root->setFont(0, mainFont);
     _root->setToolTip(0, "Workspace is a collection of related files and data frames");
     QIcon iconWorkspace = QIcon(":/image/workspace.png");
     _root->setIcon(0, iconWorkspace);
 
     // files items
-    _dataFrames->setText(0, FILES_LABEL);
+    _dataFrames->setText(0, QString::fromUtf8(FILES_LABEL));
     _dataFrames->setToolTip(0, "All loaded files");
     _dataFrames->setFont(0, mainFont);
 
@@ -123,7 +123,7 @@ void WorkspaceTree::initTree() {
     _root->addChild(_dataFrames);
 
     // groups item
-    _groups->setText(0, GROUPS_LABEL);
+    _groups->setText(0, QString::fromUtf8(GROUPS_LABEL));
     _groups->setToolTip(0, "Group files into logical categories");
     _groups->setFont(0, mainFont);
     QIcon iconGroups = QIcon(":/image/groups.png");
@@ -133,7 +133,7 @@ void WorkspaceTree::initTree() {
     _root->addChild(_groups);
 
     // reports item
-    _reports->setText(0, REPORTS_LABEL);
+    _reports->setText(0, QString::fromUtf8(REPORTS_LABEL));
     _reports->setToolTip(0, "Reports on Data Files");
     _reports->setFont(0, mainFont);
     QIcon iconReports = QIcon(":/image/reports.png");
@@ -143,7 +143,7 @@ void WorkspaceTree::initTree() {
     _root->addChild(_reports);
 
     // scripts item
-    _scripts->setText(0, SCRIPTS_LABEL);
+    _scripts->setText(0, QString::fromUtf8(SCRIPTS_LABEL));
     _scripts->setToolTip(0, "Summary Scripts");
     _scripts->setFont(0, mainFont);
     QIcon iconScripts = QIcon(":/image/scripts.png");

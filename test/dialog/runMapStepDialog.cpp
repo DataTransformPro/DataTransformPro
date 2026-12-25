@@ -36,8 +36,8 @@ int main(int argc, char* argv[]) {
     // positions: name = 1, age = 2 in input; surname = 1, carColor = 2 in output
     const UserPreferenceListPtr preferences = defaultPreferences();
     const auto mapStep = std::make_shared<MapStep>("Map", std::make_shared<Pipeline>(preferences), input, output);
-    mapStep->mapTransform(1, lowercase, 1, FUNC_LOWERCASE);
-    mapStep->mapTransform(2, uppercase, 2, FUNC_UPPERCASE);
+    mapStep->mapTransform(1, lowercase, 1, std::string(FUNC_LOWERCASE));
+    mapStep->mapTransform(2, uppercase, 2, std::string(FUNC_UPPERCASE));
 
     // plain mappings (no function): id -> identifier, weight -> balance, active -> enabled
     mapStep->map(0, 0);

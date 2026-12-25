@@ -12,11 +12,11 @@ namespace dtp {
 // keys shared by the QTextDocument properties and the saved script json
 constexpr const char* const SCRIPT_KEY_ID = "id";
 constexpr const char* const SCRIPT_KEY_DATAFRAME_ID = "dataFrameId";
-constexpr const char* const SCRIPT_KEY_TEXT = "text";
+constexpr std::string_view SCRIPT_KEY_TEXT = "text";
 // saved as its integer value - ScriptLanguage values are part of the plugin ABI and never renumbered
 constexpr const char* const SCRIPT_KEY_LANGUAGE = "language";
 // json only - the document keeps it as QTextDocument::DocumentTitle (tab title and save file name)
-constexpr const char* const SCRIPT_KEY_TITLE = "title";
+constexpr std::string_view SCRIPT_KEY_TITLE = "title";
 
 static auto logger = spdlog::basic_logger_mt("Script", LOG_FILE());
 

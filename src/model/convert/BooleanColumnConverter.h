@@ -26,7 +26,7 @@ class BooleanColumnConverter : public ColumnConverter {
 
     ColumnType cellType() const override;
 
-    static constexpr const char* CONVERTER_BOOLEAN = "boolean";
+    static constexpr std::string_view CONVERTER_BOOLEAN = "boolean";
 
     BooleanColumnConverter(const BooleanColumnConverter&) = delete;
     BooleanColumnConverter(BooleanColumnConverter&&) = delete;

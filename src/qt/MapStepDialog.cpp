@@ -43,8 +43,8 @@ constexpr int boxPadding = 12;
 // margin-bottom of "QListWidget#fieldList::item" and "QLabel#functionBox" in the theme style sheets.
 // visualItemRect() includes it, so the visible item is this much shorter than its rect
 constexpr int fieldItemMargin = 4;
-constexpr const char* formulaName = "formula";
-constexpr const char* defaultFunctionName = "function";
+constexpr std::string_view formulaName = "formula";
+constexpr std::string_view defaultFunctionName = "function";
 
 // vertical centre of the visible part of a field row or function box (rect without its bottom margin)
 int visibleCentreY(const QRect& rect) {
@@ -610,8 +610,8 @@ void MapStepDialog::rebuildLinks() {
         }
         _links.emplace_back(inputItem, outputItem);
         if (tf.function) {
-            const std::string& name = tf.functionName.empty() ? defaultFunctionName : tf.functionName;
-            addFunctionBox({inputItem}, outputItem, QString::fromStdString(name));
+            const QString name = tf.functionName.empty() ? QString::fromUtf8(defaultFunctionName) : QString::fromStdString(tf.functionName);
+            addFunctionBox({inputItem}, outputItem, name);
         }
     }
 
@@ -626,7 +626,7 @@ void MapStepDialog::rebuildLinks() {
                 inputs.push_back(item);
             }
         }
-        addFunctionBox(std::move(inputs), outputItem, FUNC_CONCATENATE);
+        addFunctionBox(std::move(inputs), outputItem, QString::fromUtf8(FUNC_CONCATENATE));
     }
 
     for (const FormulaTransform& formula : _mapStep->formulaMapping()) {
@@ -642,7 +642,7 @@ void MapStepDialog::rebuildLinks() {
                 inputs.push_back(item);
             }
         }
-        addFunctionBox(std::move(inputs), outputItem, formulaName);
+        addFunctionBox(std::move(inputs), outputItem, QString::fromUtf8(formulaName));
     }
     updateBoxSelection();
     updateLinks();

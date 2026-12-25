@@ -29,7 +29,7 @@ class StringColumnConverter : public ColumnConverter {
 
     static StringColumnConverterPtr loadInstance(const nlohmann::json& json);
 
-    static constexpr const char* CONVERTER_STRING = "string";
+    static constexpr std::string_view CONVERTER_STRING = "string";
 
     StringColumnConverter(const StringColumnConverter&) = delete;
 

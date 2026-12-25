@@ -15,7 +15,7 @@ class RealColumnConverter : public ColumnConverter {
     ConvertValue<double> _value;
 
    public:
-    static constexpr const char* CONVERTER_REAL = "real";
+    static constexpr std::string_view CONVERTER_REAL = "real";
 
     RealColumnConverter(const std::string& columnName, unsigned columnIndex);
 

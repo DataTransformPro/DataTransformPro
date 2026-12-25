@@ -6,8 +6,8 @@ namespace dtp {
 
 // dynamic property on report/script tab pages, so font preferences can tell them apart
 constexpr const char* TAB_KIND_PROPERTY = "dtpTabKind";
-constexpr const char* TAB_KIND_REPORT = "report";
-constexpr const char* TAB_KIND_SCRIPT = "script";
+inline constexpr std::string_view TAB_KIND_REPORT = "report";
+inline constexpr std::string_view TAB_KIND_SCRIPT = "script";
 
 DataFrameTab* findTabByName(const QTabWidget* tab, const std::string& name);
 

@@ -41,8 +41,8 @@ void TransformBuildTab::setTransform(const TransformPtr& transform, TransformQtM
 
 void TransformBuildTab::initStepList() {
   QListWidget* steps = _ui->stepList;
-    steps->addItem(MAP_STEP);
-    steps->addItem(REORDER_STEP);
+    steps->addItem(QString::fromUtf8(MAP_STEP));
+    steps->addItem(QString::fromUtf8(REORDER_STEP));
 }
 
 void TransformBuildTab::initTransformView() {

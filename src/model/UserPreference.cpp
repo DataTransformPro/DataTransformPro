@@ -52,11 +52,11 @@ std::string_view preferenceTypeToString(UserPreferenceType t) {
 UserPreference::UserPreference() : _name("name"), _description("description") {
 }
 
-UserPreference::UserPreference(const std::string& name, const std::string& category, const std::string& description, UserPreferenceType type, size16 version)
+UserPreference::UserPreference(std::string_view name, std::string_view category, std::string_view description, UserPreferenceType type, size16 version)
     : _version(version), _name(name), _description(description), _category(category), _type(type) {
 }
 
-UserPreference::UserPreference(const std::string& name, const std::string& category, const std::string& description, const std::string& value,
+UserPreference::UserPreference(std::string_view name, std::string_view category, std::string_view description, std::string_view value,
                                const std::vector<std::string>& domains, UserPreferenceType type, size16 version)
     : _version(version), _name(name), _description(description), _value(value), _category(category), _type(type) {
     _domains.insert(domains.begin(), domains.end());

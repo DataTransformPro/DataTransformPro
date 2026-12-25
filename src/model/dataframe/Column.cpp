@@ -6,16 +6,16 @@
 
 namespace dtp {
 
-static constexpr const char* UNKNOWN_LABEL = "Unknown";
-static constexpr const char* BOOLEAN_LABEL = "Boolean";
-static constexpr const char* INTEGER_LABEL = "Integer";
-static constexpr const char* REAL_LABEL = "Real";
-static constexpr const char* NUMERIC_LABEL = "Numeric";
-static constexpr const char* CATEGORY_LABEL = "Category";
-static constexpr const char* CHARACTER_LABEL = "Character";
-static constexpr const char* DATE_LABEL = "Date";
-static constexpr const char* MIXED_LABEL = "Mixed";
-static constexpr const char* NA_LABEL = "No Data";
+static constexpr std::string_view UNKNOWN_LABEL = "Unknown";
+static constexpr std::string_view BOOLEAN_LABEL = "Boolean";
+static constexpr std::string_view INTEGER_LABEL = "Integer";
+static constexpr std::string_view REAL_LABEL = "Real";
+static constexpr std::string_view NUMERIC_LABEL = "Numeric";
+static constexpr std::string_view CATEGORY_LABEL = "Category";
+static constexpr std::string_view CHARACTER_LABEL = "Character";
+static constexpr std::string_view DATE_LABEL = "Date";
+static constexpr std::string_view MIXED_LABEL = "Mixed";
+static constexpr std::string_view NA_LABEL = "No Data";
 
 QString columnTypeToQString(ColumnType type) {
     return QString::fromStdString(columnTypeToString(type));
@@ -24,27 +24,27 @@ QString columnTypeToQString(ColumnType type) {
 std::string columnTypeToString(ColumnType type) {
     switch (type) {
         case unknownColumn:
-            return UNKNOWN_LABEL;
+            return std::string(UNKNOWN_LABEL);
         case booleanColumn:
-            return BOOLEAN_LABEL;
+            return std::string(BOOLEAN_LABEL);
         case integerColumn:
-            return INTEGER_LABEL;
+            return std::string(INTEGER_LABEL);
         case realColumn:
-            return REAL_LABEL;
+            return std::string(REAL_LABEL);
         case numericColumn:
-            return NUMERIC_LABEL;
+            return std::string(NUMERIC_LABEL);
         case categoryColumn:
-            return CATEGORY_LABEL;
+            return std::string(CATEGORY_LABEL);
         case characterColumn:
-            return CHARACTER_LABEL;
+            return std::string(CHARACTER_LABEL);
         case dateColumn:
-            return DATE_LABEL;
+            return std::string(DATE_LABEL);
         case mixedColumn:
-            return MIXED_LABEL;
+            return std::string(MIXED_LABEL);
         case NAColumn:
-            return NA_LABEL;
+            return std::string(NA_LABEL);
     }
-    return UNKNOWN_LABEL;
+    return std::string(UNKNOWN_LABEL);
 }
 
 // TODO case insensitive?

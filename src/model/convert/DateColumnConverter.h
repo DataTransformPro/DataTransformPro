@@ -47,7 +47,7 @@ class DateColumnConverter : public ColumnConverter {
         return dateColumn;
     }
 
-    static constexpr const char* CONVERTER_DATE = "date";
+    static constexpr std::string_view CONVERTER_DATE = "date";
 
    private:
     void transform(const QString& input);

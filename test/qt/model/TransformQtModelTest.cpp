@@ -53,8 +53,8 @@ TEST_CASE("TransformQtModel - drop creates step of the dragged type", "[Transfor
     const TransformPtr transform = smallTransform();
     TransformQtModel model(transform);
 
-    const auto reorder = dragData(REORDER_STEP);
-    const auto map = dragData(MAP_STEP);
+    const auto reorder = dragData(QString::fromUtf8(REORDER_STEP));
+    const auto map = dragData(QString::fromUtf8(MAP_STEP));
     REQUIRE(model.dropMimeData(reorder.get(), Qt::CopyAction, -1, -1, QModelIndex()));
     REQUIRE(model.dropMimeData(map.get(), Qt::CopyAction, -1, -1, QModelIndex()));
 
@@ -67,8 +67,8 @@ TEST_CASE("TransformQtModel - drop on a row still appends", "[TransformQtModel]"
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const TransformPtr transform = smallTransform();
     TransformQtModel model(transform);
-    const auto reorder = dragData(REORDER_STEP);
-    const auto map = dragData(MAP_STEP);
+    const auto reorder = dragData(QString::fromUtf8(REORDER_STEP));
+    const auto map = dragData(QString::fromUtf8(MAP_STEP));
 
     REQUIRE(model.dropMimeData(reorder.get(), Qt::CopyAction, -1, -1, QModelIndex()));
     REQUIRE(model.dropMimeData(map.get(), Qt::CopyAction, 0, 0, QModelIndex()));
@@ -83,7 +83,7 @@ TEST_CASE("TransformQtModel - rejects unknown step and move action", "[Transform
     TransformQtModel model(transform);
 
     const auto unknown = dragData("No Such Step");
-    const auto reorder = dragData(REORDER_STEP);
+    const auto reorder = dragData(QString::fromUtf8(REORDER_STEP));
     REQUIRE_FALSE(model.dropMimeData(unknown.get(), Qt::CopyAction, -1, -1, QModelIndex()));
     REQUIRE_FALSE(model.dropMimeData(reorder.get(), Qt::MoveAction, -1, -1, QModelIndex()));
     REQUIRE_FALSE(model.dropMimeData(nullptr, Qt::CopyAction, -1, -1, QModelIndex()));

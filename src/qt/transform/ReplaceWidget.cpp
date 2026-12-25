@@ -132,7 +132,7 @@ void ReplaceWidget::save() {
     ReplaceArgs args{.match = _ui->matchText->text().toStdString(), .replacement = _ui->replaceText->text().toStdString(), .caseSensitive = true,
                      .replaceAll = _replaceAll};
     const CellFunction cf = makeReplace(args.match, args.replacement, args.caseSensitive, args.replaceAll);
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, FUNC_REPLACE, std::move(args))) {
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, std::string(FUNC_REPLACE), std::move(args))) {
         return;
     }
     emit transformSaved();

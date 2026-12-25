@@ -29,7 +29,7 @@ class IntegerColumnConverter : public ColumnConverter {
 
     ColumnType cellType() const override;
 
-    static constexpr const char* CONVERTER_INTEGER = "integer";
+    static constexpr std::string_view CONVERTER_INTEGER = "integer";
 
     IntegerColumnConverter(const IntegerColumnConverter&) = delete;
 

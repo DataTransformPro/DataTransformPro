@@ -48,7 +48,7 @@ constexpr ConverterLoader CONVERTER_LOADERS[] = {
 ColumnConverter::ColumnConverter(const std::string& columnName, unsigned columnIndex) : _columnName(columnName), _columnIndex(columnIndex) {
 }
 
-void ColumnConverter::saveCommon(nlohmann::ordered_json& json, const char* type) const {
+void ColumnConverter::saveCommon(nlohmann::ordered_json& json, std::string_view type) const {
     json[CONVERTER_TYPE] = type;
     json[CONVERTER_COLUMN_INDEX] = _columnIndex;
     json[CONVERTER_COLUMN_NAME] = _columnName;

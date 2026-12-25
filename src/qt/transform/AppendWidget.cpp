@@ -62,7 +62,7 @@ void AppendWidget::save() {
     // read the edit directly: editingFinished (setValue) does not fire if the edit never had focus
     std::string value = _ui->valueEdit->text().toStdString();
     const CellFunction cf = _mode == AppendMode::Append ? makeAppend(value) : makePrepend(value);
-    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, _mode == AppendMode::Append ? FUNC_APPEND : FUNC_PREPEND,
+    if (!saveTransform(_ui->inputCombo, _ui->outputCombo, _input, _output, cf, std::string(_mode == AppendMode::Append ? FUNC_APPEND : FUNC_PREPEND),
                        AppendArgs{.value = std::move(value)})) {
         return;
     }
