@@ -10,6 +10,7 @@
 
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
+#include "helper/PreferenceHelper.h"
 #include "model/transform/MapStep.h"
 #include "model/transform/ReorderStep.h"
 #include "model/transform/Transform.h"
@@ -20,8 +21,7 @@ using namespace dtp;
 
 namespace {
 TransformPtr smallTransform() {
-    // nothing here calls execute(), so the output file is never written
-    return std::make_shared<Transform>(loadSmallCsv(), std::filesystem::path(REPO_DIR) / "temp" / "transform_qt_model.csv");
+    return std::make_shared<Transform>("transform", standardPreferences());
 }
 
 // the same data a drag from a list widget carries

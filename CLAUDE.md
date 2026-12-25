@@ -35,6 +35,10 @@ active dev platform.
 - Avoid unnecessary virtual interfaces.
 - An abstract class should have a protected constructor.
 - `std::` prefix on all std types.
+- String constants must be `constexpr std::string_view` where possible (`inline constexpr` in headers), never
+  `const char*`, `constexpr char*` or `const std::string`. Use `constexpr const char*` only when an API needs a
+  null-terminated string. Non-string constants: `constexpr` with their own type. Apply to new/modified code;
+  don't convert existing constants unless asked.
 - Use simplest form of sort function wherever possible. If necessary, sort with C++20 ranges. `std::ranges::sort(range, comparator, projection)`, e.g.
   `std::ranges::sort(points, {}, &Point::x)`.
 

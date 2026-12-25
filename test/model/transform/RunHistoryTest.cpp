@@ -1,11 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
-#include <filesystem>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 
-#include "helper/LoadHelper.h"
+#include "helper/PreferenceHelper.h"
 #include "model/transform/RunHistory.h"
 #include "model/transform/SingleRun.h"
 
@@ -13,8 +12,8 @@ using namespace dtp;
 
 namespace {
 
-TransformPtr makeTransform(const std::string& fileName) {
-    return std::make_shared<Transform>(loadSmallCsv(), std::filesystem::path(REPO_DIR) / "temp" / fileName);
+TransformPtr makeTransform() {
+    return std::make_shared<Transform>("transform", standardPreferences());
 }
 
 TransformResultPtr makeResult(const std::string& message) {
@@ -30,7 +29,7 @@ TEST_CASE("RunHistory - null transform throws", "[RunHistory]") {
 }
 
 TEST_CASE("RunHistory - new history keeps transform, no results", "[RunHistory]") {
-    const TransformPtr transform = makeTransform("run_history_new.csv");
+    const TransformPtr transform = makeTransform();
     const RunHistory history(transform);
 
     REQUIRE(transform == history.transform());
@@ -38,7 +37,7 @@ TEST_CASE("RunHistory - new history keeps transform, no results", "[RunHistory]"
 }
 
 TEST_CASE("RunHistory - addResult keeps results in order", "[RunHistory]") {
-    RunHistory history(makeTransform("run_history_order.csv"));
+    RunHistory history(makeTransform());
     const TransformResultPtr first = makeResult("first");
     const TransformResultPtr second = makeResult("second");
 
@@ -51,7 +50,7 @@ TEST_CASE("RunHistory - addResult keeps results in order", "[RunHistory]") {
 }
 
 TEST_CASE("RunHistory - addResult stores a SingleRun result", "[RunHistory]") {
-    const TransformPtr transform = makeTransform("run_history_single_run.csv");
+    const TransformPtr transform = makeTransform();
     RunHistory history(transform);
     SingleRun run(transform);
 
@@ -59,6 +58,7 @@ TEST_CASE("RunHistory - addResult stores a SingleRun result", "[RunHistory]") {
 
     REQUIRE(1 == history.results().size());
     REQUIRE(run.result() == history.results()[0]);
+    REQUIRE(history.results()[0]);
     REQUIRE(history.results()[0]->success);
 }
 

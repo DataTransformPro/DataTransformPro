@@ -4,6 +4,7 @@
 
 #include <array>
 #include <fstream>
+#include <string_view>
 
 #include "io/Directory.h"
 #include "spdlog/sinks/basic_file_sink.h"
@@ -14,13 +15,14 @@ static auto logger = spdlog::basic_logger_mt("Transform", LOG_FILE());
 
 namespace {
 
-constexpr char* RUNTIME_DIR = "runtime";
-constexpr char* TRANSFORM_RUNTIME_DIR = "transform";
+constexpr std::string_view RUNTIME_DIR = "runtime";
+constexpr std::string_view TRANSFORM_RUNTIME_DIR = "transform";
 }  // namespace
 
 Transform::Transform(const std::string& name, const UserPreferenceListPtr& userPreferenceList)
     : _id(generateId("tr")), _name(name), _pipeline(std::make_shared<Pipeline>(userPreferenceList)) {
-    std::filesystem::path transformRuntimeDir = std::filesystem::path(dtp::homeDirectory()) / RUNTIME_DIR / TRANSFORM_RUNTIME_DIR;
+    const std::filesystem::path transformRuntimeDir =
+        std::filesystem::path(homeDirectory()) / DIR_DTP / RUNTIME_DIR / TRANSFORM_RUNTIME_DIR;
     create_directories(transformRuntimeDir);
 
     _config = std::make_shared<ExecutionState>(transformRuntimeDir);
