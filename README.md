@@ -88,7 +88,11 @@ Settings and workspaces are in the `.DataTransformPro` folder in your home direc
 ## Development
 
 See [DEVELOPER.md](DEVELOPER.md) for the architecture, build targets, tests and plugin development.
+To report a bug or suggest a change, see [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests are not
+accepted at present.
 
 ## License
 
-See [LICENSE](LICENSE). Licenses of third-party libraries are in `library_license/`.
+DataTransformPro is licensed under the GNU Lesser General Public License v3.0. See [LICENSE](LICENSE), and
+[COPYING](COPYING) for the GNU General Public License v3.0 that it builds on. Licenses of third-party
+libraries are in `library_license/`.

@@ -161,7 +161,7 @@ FetchContent_MakeAvailable(cpptrace)
 
 FetchContent_Declare(
         plugin_api
-        GIT_REPOSITORY git@github.com:DataTransformPro/plugin-api.git
+        GIT_REPOSITORY https://github.com/DataTransformPro/plugin-api.git
         GIT_TAG 0.31
 )
 FetchContent_MakeAvailable(plugin_api)
