@@ -33,6 +33,7 @@ file(REMOVE_RECURSE "${STAGE}")
 file(MAKE_DIRECTORY "${CONTENTS}/MacOS/plugins" "${CONTENTS}/Resources")
 file(COPY "${APP_EXE}" DESTINATION "${CONTENTS}/MacOS")
 file(COPY "${REPO_DIR}/LICENSE" "${REPO_DIR}/COPYING" "${REPO_DIR}/library_license" DESTINATION "${CONTENTS}/Resources")
+file(COPY "${REPO_DIR}/image/DataTransformPro.icns" DESTINATION "${CONTENTS}/Resources")
 
 # PluginLibrary looks in <exe dir>/plugins
 file(GLOB PLUGINS "${REPO_DIR}/plugins/*.dylib")
@@ -63,6 +64,7 @@ file(WRITE "${PLIST}" "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <plist version=\"1.0\">
 <dict>
     <key>CFBundleExecutable</key><string>DataTransformPro</string>
+    <key>CFBundleIconFile</key><string>DataTransformPro</string>
     <key>CFBundleIdentifier</key><string>com.epistatic.DataTransformPro</string>
     <key>CFBundleName</key><string>DataTransformPro</string>
     <key>CFBundlePackageType</key><string>APPL</string>

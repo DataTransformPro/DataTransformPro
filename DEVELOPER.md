@@ -305,6 +305,9 @@ application that a user downloads. To distribute the image, you need an Apple De
 The build stops if Apple does not accept the image. Each `dmg` build sends a new image to Apple while
 `DTP_NOTARY_PROFILE` is set.
 
+The application icon is `image/DataTransformPro.icns`. To change it, edit `image/DataTransformPro.svg`,
+run `script/icon/make_icns.sh` (needs `brew install librsvg`), and commit both files.
+
 The bundled application writes its logs to `~/Library/Logs/DataTransformPro/`, not to `log/`.
 
 ## Plugin Model
