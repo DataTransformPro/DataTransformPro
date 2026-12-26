@@ -10,7 +10,6 @@ Tasks to build DataTransformPro from a clean checkout.
 - [ ] nlohmann-json >= 3.11.3
 - [ ] Boost (headers only, for Boost.CRC)
 - [ ] Internet access for first `cmake ..` (fetches `cpptrace`, `plugin_api` and `Catch2`)
-- [ ] GitHub SSH key with access to `DataTransformPro/plugin-api` (`plugin_api` is fetched over SSH)
 
 `spdlog` is vendored in `include/spdlog` — no install needed.
 

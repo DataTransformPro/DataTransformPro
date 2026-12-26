@@ -31,7 +31,7 @@ CONTEXT_FILE = "REVIEW_CONTEXT.md"
 INCLUDE_PATTERNS = [
     "src/*", "test/*", "tool/*", "cmake/*", "script/*", "performance/*", "ai/*", "data/*",
     "design/*.md", "design/*.txt", "library_license/*", "image/image.qrc",
-    "CMakeLists.txt", "CLAUDE.md", "README.md", "SETUP.md", "LICENSE",
+    "CMakeLists.txt", "CLAUDE.md", "README.md", "DEVELOPER.md", "SETUP.md", "LICENSE",
     ".clang-format", ".gitattributes", ".gitignore",
 ]
 

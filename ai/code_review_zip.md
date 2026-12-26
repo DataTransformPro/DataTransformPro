@@ -25,7 +25,7 @@ the rules: `git add` them to include them.
 - `design/*.md`, `design/*.txt`
 - `library_license/`
 - `image/image.qrc`
-- `CMakeLists.txt`, `CLAUDE.md`, `README.md`, `SETUP.md`, `LICENSE`
+- `CMakeLists.txt`, `CLAUDE.md`, `README.md`, `DEVELOPER.md`, `SETUP.md`, `LICENSE`
 - `.clang-format`, `.gitattributes`, `.gitignore`
 - `REVIEW_CONTEXT.md` - generated, see below
 
