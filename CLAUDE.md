@@ -103,6 +103,7 @@ Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-
 (CLion).
 
 `LOG_FILE()` etc. (`src/io/Directory.cpp`) resolve to `<cwd>/log/...` — run from the repo/build root so logs land in `log/`.
+Inside a macOS `.app` bundle they resolve to `~/Library/Logs/DataTransformPro/` (Finder starts apps with cwd `/`).
 
 Key targets:
 - `DataTransformPro` — the app.
@@ -122,6 +123,9 @@ Key targets:
   `PerfDataGenerator` (deterministic CSVs in `DTP_PERF_DATA_DIR`, up to 10 GB; `-DDTP_PERF_LARGE=OFF` stops at 1 GB; files >= 1 GB are deleted after the run unless `-DDTP_PERF_CLEANUP=OFF`),
   `LoadBenchmark` once per file, then `PerfReport` → `performance/<os>_load_perf_report.html` (`osx_`/`windows_`/`linux_` prefix).
   Sources in `test/perf/`, driver `cmake/RunPerf.cmake`. CTest: `ctest -C Perf -L perf`.
+- `dmg` — macOS only, Release/RelWithDebInfo; `cmake/MakeDmg.cmake` assembles, signs and packages the `.app` →
+  `<build dir>/DataTransformPro-<version>-macos-<arch>.dmg`. It bundles only the Qt plugins listed in that script.
+  Signing/notarization: `DTP_CODESIGN_IDENTITY`, `DTP_NOTARY_PROFILE`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests

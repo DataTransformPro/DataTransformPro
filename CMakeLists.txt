@@ -955,14 +955,36 @@ if(ENABLE_PERF_TESTS)
     set_tests_properties(LoadPerformance PROPERTIES LABELS perf TIMEOUT 14400)
 endif()
 
-#if(APPLE)
-#    set_target_properties(DataTransformPro PROPERTIES
-#            MACOSX_BUNDLE TRUE
-#            MACOSX_BUNDLE_GUI_IDENTIFIER "com.epistatic.DataTransformPro"
-#            MACOSX_BUNDLE_BUNDLE_NAME "DataTransformPro"
-#            MACOSX_BUNDLE_BUNDLE_VERSION "1.0"
-#            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
-#    )
+# ---------------------------------------------------------------------------
+# macOS disk image  (Release or RelWithDebInfo only; use a separate build dir)
+# Usage: cmake -DCMAKE_BUILD_TYPE=Release -B build-release && cmake --build build-release --target dmg
+#        -> <build dir>/DataTransformPro-<version>-macos-<arch>.dmg
+# The .app is assembled by the script, so DataTransformPro itself stays a plain executable in the build dir.
+# ---------------------------------------------------------------------------
+if(APPLE)
+    set(DTP_CODESIGN_IDENTITY "-" CACHE STRING "Signing identity for the dmg target, e.g. 'Developer ID Application: ...' ('-' = ad-hoc)")
+    set(DTP_NOTARY_PROFILE "" CACHE STRING "notarytool keychain profile; if set, the dmg target notarizes and staples the disk image")
+    find_program(MACDEPLOYQT_EXE macdeployqt HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}")
+
+    add_custom_target(dmg
+            COMMAND ${CMAKE_COMMAND}
+                    -DAPP_EXE=$<TARGET_FILE:DataTransformPro>
+                    -DVERSION=${PROJECT_VERSION}
+                    -DBUILD_TYPE=$<CONFIG>
+                    -DARCH=${CMAKE_SYSTEM_PROCESSOR}
+                    -DREPO_DIR=${CMAKE_SOURCE_DIR}
+                    -DOUT_DIR=${CMAKE_BINARY_DIR}
+                    -DMACDEPLOYQT=${MACDEPLOYQT_EXE}
+                    -DQT_PLUGINS_DIR=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}
+                    -DIDENTITY=${DTP_CODESIGN_IDENTITY}
+                    -DNOTARY_PROFILE=${DTP_NOTARY_PROFILE}
+                    -P ${CMAKE_SOURCE_DIR}/cmake/MakeDmg.cmake
+            DEPENDS DataTransformPro
+            COMMENT "Building the macOS disk image"
+            VERBATIM
+    )
+endif()
+
 add_executable(KDE
         src/math/KernelDensityEstimator.cpp
         test/main_kde.cpp

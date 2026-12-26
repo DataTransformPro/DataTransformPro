@@ -220,6 +220,13 @@ time and memory.
    a record: the report's git history is the performance history, and its header names the commit
    (and commit date) it was measured on.
 
+3. After a macOS run, update the two charts that `README.md` shows, and the figures in its Performance
+   section:
+
+   ```sh
+   script/performance/extract_charts.py
+   ```
+
 What gets loaded:
 
 - The real-world files `data/medium_154.csv`, `data/gene_cancer_sig_neg.csv` and `data/mmc2.csv`.
@@ -258,6 +265,40 @@ build-profile/PerfReport --results <dir of json> --out <report.html>
 Sources are in `test/perf/`; the driver script is `cmake/RunPerf.cmake`.
 
 See `CLAUDE.md` for full development, build, and testing details.
+
+## macOS disk image
+
+The `dmg` target (macOS only) builds the application, puts it in an `.app` bundle with Qt and the
+plugins from `plugins/`, signs it, and writes a disk image. Use a Release build:
+
+```sh
+cmake -DCMAKE_BUILD_TYPE=Release -B build-release
+cmake --build build-release --target dmg -- -j4
+```
+
+The result is `build-release/DataTransformPro-<version>-macos-<arch>.dmg`, with its SHA-256 checksum in
+a `.sha256` file next to it. Publish both files from the same build. The version comes from
+`project()` in `CMakeLists.txt`. The script is `cmake/MakeDmg.cmake`.
+
+The last line of the output gives the oldest macOS version that can run the image. It is the highest
+minimum version of the application, the plugins and the bundled libraries. To support an older
+version, set `-DCMAKE_OSX_DEPLOYMENT_TARGET=<version>` and rebuild the plugins with the same setting.
+Homebrew libraries have their own minimum version.
+
+By default the signature is ad-hoc, which is enough to test on your own Mac. macOS blocks an ad-hoc
+application that a user downloads. To distribute the image, you need an Apple Developer ID:
+
+1. Store the notarization credentials once:
+   `xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team>`
+2. Configure with the signing identity and the profile, then build `dmg` as above:
+
+   ```sh
+   cmake -DCMAKE_BUILD_TYPE=Release -B build-release \
+       -DDTP_CODESIGN_IDENTITY="Developer ID Application: <name> (<team>)" \
+       -DDTP_NOTARY_PROFILE=<profile>
+   ```
+
+The bundled application writes its logs to `~/Library/Logs/DataTransformPro/`, not to `log/`.
 
 ## Plugin Model
 

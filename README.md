@@ -28,8 +28,41 @@ Future versions will save your edits and updates to new files.
 
 ## Installation
 
-You must build this version from source. Follow [SETUP.md](SETUP.md). The application is designed for macOS,
-Windows and Linux, but macOS is the main platform at present.
+The application is designed for macOS, Windows and Linux, but macOS is the main platform at present.
+
+### macOS disk image
+
+Until this application is a roaring success, I will avoid paying Apple money for a developer license, so installation
+is slightly more painful - my apologies!
+
+If the [Releases](https://github.com/DataTransformPro/DataTransformPro/releases) page has a disk image
+(`.dmg`) for your version, download it and its `.sha256` file to the same folder. The disk image needs
+a Mac with Apple silicon.
+
+1. Check the download. In Terminal, go to the folder and run this command. It must print `OK`:
+
+   ```sh
+   shasum -a 256 -c DataTransformPro-*.dmg.sha256
+   ```
+
+   If it prints `FAILED`, do not open the disk image. Delete it and download it again.
+2. Open the disk image, and drag **DataTransformPro** onto **Applications**.
+
+The application is not notarized by Apple, so macOS blocks it the first time. Do these steps once:
+
+1. Open DataTransformPro from **Applications**, and close the warning.
+2. Open **System Settings > Privacy & Security**, and scroll down to the message about DataTransformPro.
+3. Select **Open Anyway**, and confirm.
+
+Do this only for a disk image from the Releases page that passed the check.
+
+### Windows Install
+
+### Linux Install
+
+### Build from source
+
+Follow [SETUP.md](SETUP.md).
 
 ## Getting started
 
@@ -96,3 +129,26 @@ accepted at present.
 DataTransformPro is licensed under the GNU Lesser General Public License v3.0. See [LICENSE](LICENSE), and
 [COPYING](COPYING) for the GNU General Public License v3.0 that it builds on. Licenses of third-party
 libraries are in `library_license/`.
+
+## Performance
+
+These results are for macOS 27.3.1 on an Apple M5 Max with 68.72 GB of RAM:
+
+| File | Rows | Columns | First load | Later loads (median) | Added memory |
+|---|---|---|---|---|---|
+| 100 MB | 389.8 K | 16 | 143 ms | 89.5 ms | 6.1 MiB |
+| 1 GB | 3.90 M | 16 | 1.5 s | 0.93 s | 60.0 MiB |
+| 10 GB | 38.98 M | 16 | 12.4 s | 9.1 s | 599.1 MiB |
+
+The operating system can keep a file in its cache after the first load, so later loads are faster.
+Added memory is the memory that the application itself owns after a load. It does not include the
+pages of the data file that the operating system maps, and can release at any time.
+
+![Load time vs file size](performance/osx_load_time.svg)
+
+![Memory vs file size](performance/osx_load_memory.svg)
+
+Both charts use logarithmic scales. For all the files and measurements, see the
+[full macOS report](performance/osx_load_perf_report.html). GitHub shows the source of this HTML file,
+so download it and open it in a browser. To run the benchmark, see
+[DEVELOPER.md](DEVELOPER.md#running-performance-tests).
