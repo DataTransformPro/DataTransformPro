@@ -32,7 +32,6 @@ the rules: `git add` them to include them.
 ## Exclude
 
 - `include/` - third-party headers
-- `test/regression/` - out of date, see `CLAUDE.md`
 - `data/` files over 1 MB
 - binary files of any type, detected by content (a NUL byte in the first 8 KB)
 - everything not listed under Include
@@ -60,7 +59,7 @@ architecture and test coverage. Read `CLAUDE.md` first: it holds the architectur
 
 ### Known problems - do not report these
 
-- The `Regression` target does not link. Its sources (`test/regression/`) are not in this zip.
+None.
 
 ### Not in this zip
 

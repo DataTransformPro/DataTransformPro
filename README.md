@@ -1,14 +1,17 @@
 # DataTransformPro
 
 A Qt6/C++20 desktop application for loading and viewing large tabular/CSV files. Multi-GB
-files open and scroll responsively with a minimum of memory usage. It is read-only: a loaded
-file is never changed.
+files open and scroll responsively with a minimum of memory usage. 
+
+
+## Version 0.5.0
+This is an early alpha version which supports loading and reviewing large files. Future versions will add mapping
+and transformation logic.
 
 ## Philosophy
 
 - Responsiveness on multi-GB CSVs; low memory usage.
-- Clear and straightforward C++20 code style (I don't try to be clever). 
-- Small incremental changes over rewrites; stable APIs.
+- Clear and straightforward C++20 code style (I don't try to be clever).
 - Cross-platform design (macOS/Windows/Linux)
 
 ## Architecture overview
@@ -118,6 +121,24 @@ Tests that save/load files need a `temp/` directory in the working directory
 (`mkdir -p build-debug/temp`). Some (e.g. `WorkspaceTest` and the column converter "save and
 restore" tests) write to `temp/` in the repo root instead (`mkdir -p temp`). Both are git-ignored and not
 created by CMake.
+
+### Regression tests
+
+The `Regression` target uses Qt Test to check the dataframe tab, the row filters and the workspace
+tree. It opens real application windows, so run it in a desktop session:
+
+```sh
+cd build-debug
+cmake --build . --target Regression -- -j4
+./Regression
+```
+
+It prints a summary at the end and exits with a non-zero code if a test fails. Sources are in
+`test/regression/`.
+
+The workspace tree tests load the workspace in the repo's `.DataTransformPro/` directory. That
+workspace file stores absolute paths to the CSV files in `data/`, so change the paths in
+`.DataTransformPro/workspace/w900101.wk` if your checkout is in a different location.
 
 ## Profiling
 

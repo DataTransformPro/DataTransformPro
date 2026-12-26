@@ -34,7 +34,6 @@ INCLUDE_PATTERNS = [
     "CMakeLists.txt", "CLAUDE.md", "README.md", "SETUP.md", "LICENSE",
     ".clang-format", ".gitattributes", ".gitignore",
 ]
-EXCLUDE_PATTERNS = ["test/regression/*"]
 
 DATA_PREFIX = "data/"
 MAX_DATA_FILE_BYTES = 1024 * 1024
@@ -50,8 +49,6 @@ def git_files(repo_root: Path, *args: str) -> list[str]:
 
 
 def matches_rules(name: str) -> bool:
-    if any(fnmatchcase(name, pattern) for pattern in EXCLUDE_PATTERNS):
-        return False
     return any(fnmatchcase(name, pattern) for pattern in INCLUDE_PATTERNS)
 
 
