@@ -83,8 +83,13 @@ PluginLibrary::~PluginLibrary() {
 }
 
 bool PluginLibrary::load() {
+    return loadFrom(_path);
+}
+
+bool PluginLibrary::loadFrom(const QString& path) {
     try {
-        QDir pluginsDir(_path);
+        const std::size_t alreadyLoaded = _plugins.size();
+        QDir pluginsDir(path);
 
         logger->info("Loading plugins from {}", pluginsDir.absolutePath().toStdString());
 
@@ -123,7 +128,7 @@ bool PluginLibrary::load() {
             }
         }
 
-        logger->info("Loaded {} plugins successfully", _plugins.size());
+        logger->info("Loaded {} plugins successfully", _plugins.size() - alreadyLoaded);
         return true;
     } catch (const std::exception& e) {
         logger->error("Failed to load plugins: {}", e.what());
@@ -145,6 +150,11 @@ const QString& PluginLibrary::path() const {
 
 const QString& PluginLibrary::pluginPath() {
     static const QString path = QCoreApplication::applicationDirPath() + "/plugins";
+    return path;
+}
+
+const QString& PluginLibrary::userPluginPath() {
+    static const QString path = QString::fromStdString((std::filesystem::path(homeDirectory()) / DIR_DTP / USER_PLUGINS_DIR).string());
     return path;
 }
 

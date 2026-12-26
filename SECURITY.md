@@ -23,4 +23,5 @@ Examples of security problems:
 - Any way to make the application write to a data file.
 
 Plugins are native code and run with your full user permissions. The application does not sandbox
-them, so install only plugins that you trust. Report a problem in a third-party plugin to its author.
+them, so install only plugins that you trust. It also loads every plugin in `~/.DataTransformPro/plugins`,
+whoever signed it. Report a problem in a third-party plugin to its author.

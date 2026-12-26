@@ -117,7 +117,8 @@ list(REMOVE_ITEM BINARIES "${CONTENTS}/MacOS/DataTransformPro")
 list(FILTER BINARIES EXCLUDE REGEX "\\.framework/")
 file(GLOB FRAMEWORKS "${CONTENTS}/Frameworks/*.framework")
 execute_process(COMMAND ${SIGN} ${BINARIES} ${FRAMEWORKS} COMMAND_ERROR_IS_FATAL ANY)
-execute_process(COMMAND ${SIGN} "${APP}" COMMAND_ERROR_IS_FATAL ANY)
+# lets the hardened runtime load user plugins that another developer signed
+execute_process(COMMAND ${SIGN} --entitlements "${REPO_DIR}/cmake/DataTransformPro.entitlements" "${APP}" COMMAND_ERROR_IS_FATAL ANY)
 execute_process(COMMAND codesign --verify --deep --strict "${APP}" COMMAND_ERROR_IS_FATAL ANY)
 
 message(STATUS "Writing ${DMG}")
@@ -131,8 +132,15 @@ if(NOT IDENTITY STREQUAL "-")
 endif()
 if(NOTARY_PROFILE)
     message(STATUS "Notarizing (this waits for Apple)")
-    execute_process(COMMAND xcrun notarytool submit "${DMG}" --keychain-profile "${NOTARY_PROFILE}" --wait COMMAND_ERROR_IS_FATAL ANY)
+    execute_process(COMMAND xcrun notarytool submit "${DMG}" --keychain-profile "${NOTARY_PROFILE}" --wait
+                    OUTPUT_VARIABLE notary_output ECHO_OUTPUT_VARIABLE COMMAND_ERROR_IS_FATAL ANY)
+    if(NOT notary_output MATCHES "status: Accepted")
+        message(FATAL_ERROR "MakeDmg.cmake: Apple did not accept the image. For the reasons, run: "
+                            "xcrun notarytool log <id> --keychain-profile ${NOTARY_PROFILE}")
+    endif()
     execute_process(COMMAND xcrun stapler staple "${DMG}" COMMAND_ERROR_IS_FATAL ANY)
+    # the check that Gatekeeper does when a user opens the downloaded image
+    execute_process(COMMAND spctl --assess --type open --context context:primary-signature --verbose "${DMG}" COMMAND_ERROR_IS_FATAL ANY)
 endif()
 
 # last, because signing and stapling change the image. Same format as shasum, for 'shasum -a 256 -c'

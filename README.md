@@ -32,9 +32,6 @@ The application is designed for macOS, Windows and Linux, but macOS is the main 
 
 ### macOS disk image
 
-Until this application is a roaring success, I will avoid paying Apple money for a developer license, so installation
-is slightly more painful - my apologies!
-
 If the [Releases](https://github.com/DataTransformPro/DataTransformPro/releases) page has a disk image
 (`.dmg`) for your version, download it and its `.sha256` file to the same folder. The disk image needs
 a Mac with Apple silicon.
@@ -48,13 +45,11 @@ a Mac with Apple silicon.
    If it prints `FAILED`, do not open the disk image. Delete it and download it again.
 2. Open the disk image, and drag **DataTransformPro** onto **Applications**.
 
-The application is not notarized by Apple, so macOS blocks it the first time. Do these steps once:
+The application is signed with an Apple Developer ID and notarized by Apple. The first time you open it,
+macOS asks you to confirm that you want to open an application from the internet. Select **Open**.
 
-1. Open DataTransformPro from **Applications**, and close the warning.
-2. Open **System Settings > Privacy & Security**, and scroll down to the message about DataTransformPro.
-3. Select **Open Anyway**, and confirm.
-
-Do this only for a disk image from the Releases page that passed the check.
+If macOS says that it cannot check the application or that it is damaged, do not open it. Delete it and
+download the disk image again from the Releases page.
 
 ### Windows Install
 
@@ -104,8 +99,15 @@ files onto the group.
 
 ## Plugins
 
-Plugins add reports and the density chart. The application loads them at startup from the `plugins`
-folder next to the application. Select **Settings > Plugins** to see the loaded plugins.
+Plugins add reports and the density chart. The application includes some plugins. To add another one:
+
+1. Quit the application.
+2. Copy the plugin file to the `.DataTransformPro/plugins` folder in your home directory. Create the
+   `plugins` folder if it does not exist.
+3. Start the application, and select **Settings > Plugins** to see the loaded plugins.
+
+A plugin is a program that runs with all your permissions. Add only plugins that you trust. If the
+application does not start after you add a plugin, remove the plugin from the folder.
 
 A plugin must match the plugin interface version of the application. If a plugin is not in the list,
 get a version that was built for your version of DataTransformPro.

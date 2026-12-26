@@ -193,7 +193,8 @@ cmake --build . --target UnitTests -- -j4
   UI helpers (`qt/tree/`, `qt/tab/` (`TabUtil` find/select tab by name or id), `qt/stats/`,
   `qt/widget/` (`ComboHelper`), `qt/algorithm/` (`QtHash` — hash of a `QTextDocument`)).
 - `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =
-  `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
+  `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`,
+  then `loadFrom(userPluginPath())` (`~/.DataTransformPro/plugins`; user plugins must link the bundle's Qt, see `DEVELOPER.md`). `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
   Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
   the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
 - `system/` — `CrashHelper`: fatal-signal handler + per-thread alt stack (call

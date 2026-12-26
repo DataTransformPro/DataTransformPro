@@ -104,7 +104,10 @@ DataTransformPro::~DataTransformPro() {
 void DataTransformPro::loadPlugins() {
     try {
         _pluginLibrary = std::make_shared<PluginLibrary>();
-        if (_pluginLibrary->load()) {
+        const bool loaded = _pluginLibrary->load();
+        // after the bundled plugins, so those stay the first match for an interface
+        _pluginLibrary->loadFrom(PluginLibrary::userPluginPath());
+        if (loaded) {
             initializeDensityPlot();
         }
     } catch (std::exception& e) {

@@ -298,6 +298,13 @@ application that a user downloads. To distribute the image, you need an Apple De
        -DDTP_NOTARY_PROFILE=<profile>
    ```
 
+   The certificate type must be "Developer ID Application". "Developer ID Installer" signs only `.pkg`
+   files. If `security find-identity -v -p codesigning` does not list the certificate, install Apple's
+   [Developer ID G2](https://www.apple.com/certificateauthority/) intermediate certificate.
+
+The build stops if Apple does not accept the image. Each `dmg` build sends a new image to Apple while
+`DTP_NOTARY_PROFILE` is set.
+
 The bundled application writes its logs to `~/Library/Logs/DataTransformPro/`, not to `log/`.
 
 ## Plugin Model
@@ -314,7 +321,8 @@ Plugins can be developed and distributed independently, allowing for a
 rich ecosystem of extensions and customizations.
 
 Plugins are loaded from a `plugins/` directory next to the executable (CMake copies the
-repo's `plugins/` folder there at build time).
+repo's `plugins/` folder there at build time), and then from `~/.DataTransformPro/plugins`, where users
+add their own. If two plugins have the same interface, the one next to the executable is used first.
 
 ### Plugin interfaces
 
@@ -333,7 +341,8 @@ The interfaces define license methods, but the application does not check licens
 
 ### How plugins are loaded
 
-At startup, `PluginLibrary::load()` (`src/plugin/`) does these steps for each file in `plugins/`:
+At startup, `PluginLibrary::load()` (`src/plugin/`) does these steps for each file in `plugins/`.
+`loadFrom()` then does the same for the user's folder:
 
 1. Skip the file if it is not a shared library.
 2. Load it with `QPluginLoader` and read its embedded JSON metadata.
@@ -390,6 +399,32 @@ class MyReportPlugin : public QObject, public api::ReportPluginInterface {
   that still exists. The application calls it when `PluginLibrary` is destroyed.
 
 The sources in `test/samplePlugins/src/` are small working examples.
+
+### Plugins for the macOS disk image
+
+The installed application contains its own Qt. A user plugin must use that Qt. A plugin that links to
+another copy, such as the one from Homebrew, loads a second Qt and crashes the application at startup.
+Build with the same Qt minor version as the application or an older one, then make the plugin look for
+Qt only in the application:
+
+```sh
+for m in Core Gui Widgets; do
+    install_name_tool -change /opt/homebrew/opt/qtbase/lib/Qt$m.framework/Versions/A/Qt$m \
+        @rpath/Qt$m.framework/Versions/A/Qt$m my_plugin.dylib
+done
+install_name_tool -delete_rpath /opt/homebrew/lib my_plugin.dylib
+codesign --force --sign - my_plugin.dylib
+```
+
+Check the result with `otool -L my_plugin.dylib` and `otool -l my_plugin.dylib | grep -A2 LC_RPATH`. No
+path may contain `homebrew`. The application contains only QtCore, QtGui, QtWidgets and QtDBus.
+
+An ad-hoc signature (`--sign -`) is enough on your own Mac. To let other people download the plugin, sign
+it with a Developer ID and notarize it, because macOS can block a downloaded library that is not notarized.
+
+`cmake/MakeDmg.cmake` prepares the plugins in `plugins/` itself, so they do not need these steps. The
+application is signed with `cmake/DataTransformPro.entitlements`, which turns off library validation.
+Without it, macOS refuses plugins that another developer signed.
 
 ### Sample plugins (testing)
 

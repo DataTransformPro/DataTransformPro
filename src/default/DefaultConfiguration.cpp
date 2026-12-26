@@ -15,6 +15,7 @@ static auto logger = spdlog::basic_logger_mt("DefaultConfiguration", LOG_FILE())
 void createDefaultDirectories(const std::filesystem::path& configDir) {
     logger->info("configuration directory {} not found. Creating it", configDir.string());
     std::filesystem::create_directories(configDir / DIR_WORKSPACE);
+    std::filesystem::create_directories(configDir / USER_PLUGINS_DIR);
     // the built-in light theme is always available, but write both out so users have files to copy/edit
     saveDefaultThemes(configDir / THEMES_DIR);
 }
