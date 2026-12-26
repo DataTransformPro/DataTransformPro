@@ -1,5 +1,6 @@
 #include "DataFrameTabHelper.h"
 
+#include "default/DefaultPreference.h"
 #include "default/DefaultTheme.h"
 #include "qt/FilterTable.h"
 #include "qt/model/TableUI.h"
@@ -14,9 +15,9 @@ dtp::DataFrameTab* createDataFrameTab(const char* tabTitle, const dtp::DataFrame
 
 // TODO fix this
 // this is copied from FileController::addDataFrameUI(DataFrameLoaderPtr loader)
-static dtp::DataFrameTab* createDataFrameTab(const std::string& tabTitle, const dtp::DataFramePtr& df, const dtp::UserPreferenceListPtr& userPreferenceList) {
+dtp::DataFrameTab* createDataFrameTab(const std::string& tabTitle, const dtp::DataFramePtr& df) {
     dtp::DataFrameTab* dft = new dtp::DataFrameTab(tabTitle);
-    dtp::DataFrameQtModel* model = new dtp::DataFrameQtModel(df, userPreferenceList, dtp::defaultTheme());
+    dtp::DataFrameQtModel* model = new dtp::DataFrameQtModel(df, dtp::defaultPreferences(), dtp::defaultTheme());
     dtp::DataFrameQtSortModel* sortedModel = new dtp::DataFrameQtSortModel();
     sortedModel->setSourceModel(model);
     sortedModel->setSortRole(Qt::InitialSortOrderRole);
