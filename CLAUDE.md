@@ -111,10 +111,8 @@ Key targets:
 - `check_include_guards` — runs before `DataTransformPro`; fails unless every header under `src/` uses
   a `DTP_`-prefixed include guard (`script/cleanup/check_include_guard.sh`).
 - `coverage` — only with `-DENABLE_COVERAGE=ON`; use `script/test_coverage/run_coverage.sh`.
-- `perf_report` — only with `-DENABLE_PERF_TESTS=ON`, in `build-profile` (never ASan/Debug). Runs
-  `PerfDataGenerator` (deterministic CSVs in `DTP_PERF_DATA_DIR`, up to 10 GB; `-DDTP_PERF_LARGE=OFF` stops at 1 GB; files >= 1 GB are deleted after the run unless `-DDTP_PERF_CLEANUP=OFF`),
-  `LoadBenchmark` once per file, then `PerfReport` → `performance/<os>_load_perf_report.html` (`osx_`/`windows_`/`linux_` prefix).
-  Sources in `test/perf/`, driver `cmake/RunPerf.cmake`. CTest: `ctest -C Perf -L perf`.
+- `perf_report` — only with `-DENABLE_PERF_TESTS=ON`, in `build-profile` (never ASan/Debug). Details in
+  `test/perf/CLAUDE.md`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests
@@ -137,52 +135,19 @@ cmake --build . --target UnitTests -- -j4
 
 ## Architecture
 
-### Layers (`src/`)
+### Layer gotchas (`src/`)
 
-- `core/` — `std::filesystem::path`, `Id`/`generateId`, `PubSub`/`Message` (UI-thread-only
-  pub-sub), `Hash` (crc32), `StrUtil`, `DateParser`, `Global.h` (`sizeNN` typedefs instead of
-  raw int/unsigned).
-- `io/Directory.h` — IO constants (file/dir names, delimiters, `LOG_FILE`, `homeDirectory()`,
-  `sampleFile`). `homeDirectory()` branches on `DTP_WINDOWS` (`<pwd.h>`/`<unistd.h>` are guarded
-  out on Windows; `USERPROFILE`, falling back to `HOMEDRIVE`+`HOMEPATH`, is used instead) — not
-  yet build-tested on actual Windows, only compiled logically via the macro branch.
-- `math/` — stats/numeric algorithms (mean/min/max/median/sum, KDE, category/date/string, RNG);
-  a second unrelated `Hash` (`generateHash`) — collides by name with `core/Hash.h`. No Qt dep.
-- `model/`:
-  - `dataframe/` — `DataFrame`, `Row`, `Category`,
-    `column`, `MemoryMap`+`FastParser` (mmap CSV reader/index), `DataFrameLoader` (async, via
-    `DataFrameDataThread`), `DataFrameMetadata`/`ColumnTypeAtomVisitor`,
-    `Conversion`/`Tokenizer`.
-  - `convert/` — per-type column converters (Date/Boolean/Integer/Real/String/Category) +
-    `InputMapping`/`InputConversion` (raw CSV column → typed `DataFrame` column mapping).
-  - `Workspace` — owns loaded `DataFrame`s/`FileGroup`s, persists as JSON, tracks preferences/loaders.
-  - `UserPreference`/`UserPreferenceList` — see Preferences hierarchy below.
-  - `ApplicationConfiguration`, `FileGroup`, `SingleReport`, `Theme`/`DefaultTheme`.
-  - `Report` — free functions over `TextDocumentPtr` (`std::shared_ptr<QTextDocument>`): report id /
-    source-dataframe id stored on the document, JSON `saveReport`/`loadReport`.
-    `ReportCreatedMessage` (pub-sub), `SampleFileReport` (sample `api::FileReport` for plugin previews).
-- `controller/` — `FileController` (open/load orchestration, owns the `Workspace`), `GroupController`
-  (`FileGroup` create/rename/delete/membership), `ReportController` (report plugin selection and
-  generation), `DelimiterAnalyzer`. `WorkspaceTree` delegates logic to these controllers; group/report
-  controllers read the workspace via `FileController`.
-- `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`; both statistics
-  workers compute per-column statistics via the shared `ColumnStatisticsCalculator` free functions.
-- `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`,
-  `PluginDialog`, `ChoosePluginDialog`, `ThemeDialog`, `DataFrameTab`), `ErrorDialog` (free
-  `showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog` that also log), models
-  (`qt/model/`: `DataFrameQtModel`, `DataFrameQtSortModel`, `FilterQtModel`, `MemoryMapModel`),
-  UI helpers (`qt/tree/`, `qt/tab/` (`TabUtil` find/select tab by name or id), `qt/stats/`,
-  `qt/widget/` (`ComboHelper`), `qt/algorithm/` (`QtHash` — hash of a `QTextDocument`)).
-- `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =
-  `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`. `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
-  Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
-  the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
-- `system/` — `CrashHelper`: fatal-signal handler + per-thread alt stack (call
-  `installThreadAltStack()` at the start of every `QThread::run()`), relaunches the exe with
-  `--crash-report` to show a crash dialog, SIGINT/SIGTERM → clean Qt quit via self-pipe. POSIX only:
-  under `DTP_WINDOWS` the functions are stubs that report failure, so `main.cpp` falls back to default
-  OS handling.
-- `app/` — `DataTransformPro` main window.
+- `math/` has a second, unrelated `Hash` (`generateHash`) that collides by name with `core/Hash.h`.
+- Use `core/Global.h` `sizeNN` typedefs instead of raw int/unsigned.
+- `io/Directory.h` `homeDirectory()` Windows branch (`USERPROFILE`, falling back to
+  `HOMEDRIVE`+`HOMEPATH`) is not yet build-tested on actual Windows.
+- Call `installThreadAltStack()` (`system/CrashHelper`) at the start of every `QThread::run()`. Under
+  `DTP_WINDOWS` CrashHelper functions are stubs that report failure, so `main.cpp` falls back to
+  default OS handling.
+- Both statistics workers compute per-column statistics via the shared `ColumnStatisticsCalculator`
+  free functions — change it there, not per worker.
+- `qt/ErrorDialog` free functions (`showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog`)
+  also log — prefer them over raw `QMessageBox`.
 
 ### Cross-cutting patterns
 
