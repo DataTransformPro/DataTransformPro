@@ -9,7 +9,7 @@ using NAColumnConverterPtr = std::shared_ptr<NAColumnConverter>;
 
 class NAColumnConverter : public ColumnConverter {
    public:
-    static constexpr const char* CONVERTER_NA = "NA";
+    static constexpr std::string_view CONVERTER_NA = "NA";
 
     NAColumnConverter(const std::string& columnName, unsigned columnIndex);
 

@@ -28,14 +28,14 @@ TEST_CASE("generate id with nullptr prefix does not crash", "[Id]") {
     REQUIRE(id.find('-') == std::string::npos);
 }
 
-TEST_CASE("generate id with empty string prefix falls back to plain numeric id", "[Id]") {
+TEST_CASE("generate id with empty prefix falls back to plain numeric id", "[Id]") {
     Id id = generateId("");
 
     REQUIRE(id.empty() == false);
     REQUIRE(id.find('-') == std::string::npos);
 }
 
-TEST_CASE("generate id with nullptr and empty prefix are still unique across calls", "[Id]") {
+TEST_CASE("generate id with nullptr or empty prefix is unique across calls", "[Id]") {
     Id id1 = generateId(nullptr);
     Id id2 = generateId(nullptr);
     Id id3 = generateId("");

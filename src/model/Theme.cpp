@@ -1,5 +1,8 @@
 #include "Theme.h"
 
+#include <QFile>
+#include <QRegularExpression>
+#include <algorithm>
 #include <fstream>
 #include <iomanip>
 #include <nlohmann/json.hpp>
@@ -14,6 +17,7 @@ constexpr std::string_view THEME_NAME = "name";
 constexpr std::string_view THEME_STYLE_SHEET = "stylesheet";
 constexpr std::string_view THEME_CHART_PEN = "chartPen";
 constexpr std::string_view THEME_COLORS = "colors";
+constexpr std::string_view THEME_BACKGROUND = "background";
 
 static auto logger = spdlog::basic_logger_mt("Theme", LOG_FILE());
 
@@ -72,6 +76,15 @@ bool Theme::load(const std::filesystem::path& path) {
         _stylesheet = std::move(stylesheet);
         _chartPen = chartPen;
         _colors = std::move(colors);
+
+        // optional - theme files written before it existed fall back to the stylesheet
+        const auto backgroundIt = themeJson.find(THEME_BACKGROUND);
+        if (backgroundIt != themeJson.end() && backgroundIt->is_string()) {
+            _background = QColor(QString::fromStdString(backgroundIt->get<std::string>()));
+        } else if (!loadBackgroundFromStyleSheet()) {
+            _background = QColor();
+            logger->warn("Theme [{}] has no background colour - column colours will not be contrast adjusted", _name);
+        }
         return true;
     } catch (const std::exception& err) {
         logger->error("Theme file [{}] load failed: {}", path.string(), err.what());
@@ -98,6 +111,7 @@ void Theme::save(const std::filesystem::path& path) const {
             colorsObj[key] = color.name().toStdString();
         }
         themeJson[THEME_COLORS] = colorsObj;
+        if (_background.isValid()) themeJson[THEME_BACKGROUND] = _background.name().toStdString();
 
         std::ofstream out(path.string());
         if (!out.is_open()) {
@@ -133,6 +147,56 @@ void Theme::setColor(const std::string& name, const QColor& color) {
 
 void Theme::setChartPen(const QColor& color) {
     _chartPen = color;
+}
+
+void Theme::setBackground(const QColor& color) {
+    _background = color;
+}
+
+const QColor& Theme::background() const {
+    return _background;
+}
+
+bool Theme::loadBackgroundFromStyleSheet() {
+    QFile file(QString::fromStdString(_stylesheet));  // a ":/" resource path or a file path
+    if (!file.open(QFile::ReadOnly | QFile::Text)) {
+        logger->debug("Theme [{}] stylesheet [{}] not readable for background colour", _name, _stylesheet);
+        return false;
+    }
+    const QColor color = tableBackground(QString::fromUtf8(file.readAll()));
+    if (!color.isValid()) return false;
+    _background = color;
+    return true;
+}
+
+QColor tableBackground(const QString& styleSheet) {
+    static const QRegularExpression comment(R"(/\*.*?\*/)", QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression rule(R"(([^{}]+)\{([^{}]*)\})");
+    static const QRegularExpression background(R"((?:^|[;\s])background(?:-color)?\s*:\s*([^;]+))");
+    static const QRegularExpression rgb(R"(^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$)");
+
+    QString text = styleSheet;
+    text.remove(comment);
+
+    QColor result;
+    auto rules = rule.globalMatch(text);
+    while (rules.hasNext()) {
+        const QRegularExpressionMatch match = rules.next();
+        const QStringList selectors = match.captured(1).split(',');
+        const bool isTable = std::ranges::any_of(selectors, [](const QString& s) { return s.trimmed() == "QTableView"; });
+        if (!isTable) continue;
+
+        // a later declaration in the same rule overrides an earlier one
+        auto declarations = background.globalMatch(match.captured(2));
+        while (declarations.hasNext()) {
+            const QString value = declarations.next().captured(1).trimmed();
+            const QRegularExpressionMatch rgbMatch = rgb.match(value);
+            const QColor color = rgbMatch.hasMatch() ? QColor(rgbMatch.captured(1).toInt(), rgbMatch.captured(2).toInt(), rgbMatch.captured(3).toInt())
+                                                     : QColor::fromString(value);
+            if (color.isValid()) result = color;  // later rules override earlier ones, as in CSS
+        }
+    }
+    return result;
 }
 
 }  // namespace dtp

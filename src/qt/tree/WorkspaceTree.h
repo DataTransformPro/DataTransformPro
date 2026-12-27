@@ -9,7 +9,6 @@
 
 #include "WorkspaceTreeItem.h"
 #include "core/ISubscriber.h"
-#include "dtp/model/ScriptLanguage.h"
 #include "model/FileGroup.h"
 #include "model/ReportCreatedMessage.h"
 #include "model/Workspace.h"
@@ -29,10 +28,10 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     WorkspaceTreeItemRawPtr _dataFrames = nullptr;
     WorkspaceTreeItemRawPtr _groups = nullptr;
     WorkspaceTreeItemRawPtr _reports = nullptr;
-    WorkspaceTreeItemRawPtr _scripts = nullptr;
-    WorkspaceTreeItemRawPtr _transforms = nullptr;
     // item currently open in the inline editor (workspace or group), null when not editing
     WorkspaceTreeItemRawPtr _editing = nullptr;
+    // true when the current theme background is dark - nodes then use the *_dark icons
+    bool _darkIcons = false;
 
    public:
     explicit WorkspaceTree(QWidget* parent = nullptr);
@@ -54,10 +53,6 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     WorkspaceTreeItemRawPtr reportsItem() const;
 
-    WorkspaceTreeItemRawPtr scriptsItem() const;
-
-    WorkspaceTreeItemRawPtr transformsItem() const;
-
     // item open in the inline editor (workspace or group), null when not editing
     WorkspaceTreeItemRawPtr editingItem() const;
 
@@ -67,17 +62,10 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void addReport(const DataFramePtr& dataFrame, const TextDocumentPtr& report);
 
-    WorkspaceTreeItemRawPtr addScriptItem(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
-
-    void addScript(const DataFramePtr& dataFrame, const TextDocumentPtr& script) const;
-
     // removes the Reports node holding this document
     void removeReport(const TextDocumentPtr& report) const;
 
-    // removes the Scripts node holding this document
-    void removeScript(const TextDocumentPtr& script) const;
-
-    // relabels the Reports/Scripts node holding this document
+    // relabels the Reports node holding this document
     void setDocumentName(const TextDocumentPtr& document, const std::string& name) const;
 
     static void addDataFrameToGroup(const DataFramePtr& dataFrame, const WorkspaceTreeItemRawPtr& groupNode);
@@ -115,9 +103,7 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
     void generateReportRequested(const Id& dataFrameId);
 
-    void generateScriptRequested(const Id& dataFrameId, api::ScriptLanguage language);
-
-    // report or script document; currentName is its tree label
+    // report document; currentName is its tree label
     void renameDocumentRequested(const TextDocumentPtr& document, const std::string& currentName);
 
     void createGroupRequested();
@@ -131,9 +117,6 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
     void workspaceRenameCommitted(const std::string& newName);
 
     void groupRenameCommitted(const Id& groupId, const std::string& newName);
-
-    // TODO no receiver yet - transforms are not implemented
-    void createTransformRequested();
 
    public slots:
     void showContextMenu(const QPoint& pos);
@@ -151,6 +134,9 @@ class WorkspaceTree : public QTreeWidget, public ISubscriber {
 
    private:
     void initTree();
+
+    // sets the icon of every node to match _darkIcons
+    void updateIcons() const;
 
     // adds a report leaf without sorting or selecting it
     WorkspaceTreeItemRawPtr addReportItem(const DataFramePtr& dataFrame, const TextDocumentPtr& report) const;

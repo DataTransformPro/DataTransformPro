@@ -59,11 +59,7 @@ void applyFontPreferences(QWidget* page, const UserPreferenceListPtr& prefs) {
     }
 
     const QString kind = page->property(TAB_KIND_PROPERTY).toString();
-    if (kind == TAB_KIND_SCRIPT) {
-        QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-        fixed.setStyleHint(QFont::Monospace);  // stays fixed width if the preferred family isn't installed
-        page->setFont(preferenceFont(prefs, PREF_FIELD_FONT_SCRIPT, PREF_FIELD_FONT_SCRIPT_SIZE, fixed));
-    } else if (kind == TAB_KIND_REPORT) {
+    if (kind == TAB_KIND_REPORT) {
         page->setFont(preferenceFont(prefs, PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE, QFontDatabase::systemFont(QFontDatabase::GeneralFont)));
     }
 }

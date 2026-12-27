@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <QtTest/qtestcase.h>
 
+#include <QFile>
 #include <filesystem>
 
 #include "core/Id.h"
@@ -100,4 +101,90 @@ TEST_CASE("Theme - save then load round trips all fields", "[Theme]") {
     REQUIRE(loaded.chartPen() == QColor(1, 2, 3));
     REQUIRE(loaded.color("integerColour") == QColor("#a1a19b"));
     REQUIRE(loaded.color("stringColour") == QColor("#ab2cab"));
+}
+
+TEST_CASE("Theme - save then load round trips background", "[Theme]") {
+    Theme theme;
+    theme.setId("theme-3");
+    theme.setName("Background");
+    theme.setStyleSheet(":/image/custom.qss");
+    theme.setBackground(QColor("#123456"));
+
+    const std::filesystem::path path = std::filesystem::path("temp") / "theme_background.json";
+    const ScopedFileCleanup cleanup{path};
+    theme.save(path);
+
+    Theme loaded;
+    REQUIRE(loaded.load(path));
+    REQUIRE(loaded.background() == QColor("#123456"));
+}
+
+TEST_CASE("Theme - load without background reads it from stylesheet", "[Theme]") {
+    Theme theme;
+    theme.setId("theme-4");
+    theme.setName("Dark");
+    theme.setStyleSheet(REPO_DIR "/image/dark.qss");  // no background set, so none is saved
+
+    const std::filesystem::path path = std::filesystem::path("temp") / "theme_no_background.json";
+    const ScopedFileCleanup cleanup{path};
+    theme.save(path);
+
+    Theme loaded;
+    REQUIRE(loaded.load(path));
+    REQUIRE(loaded.background() == QColor("#3c3f41"));
+}
+
+TEST_CASE("Theme - load without background or readable qss is invalid", "[Theme]") {
+    Theme theme;
+    theme.setId("theme-5");
+    theme.setName("Missing");
+    theme.setStyleSheet(":/image/does_not_exist.qss");
+
+    const std::filesystem::path path = std::filesystem::path("temp") / "theme_missing_qss.json";
+    const ScopedFileCleanup cleanup{path};
+    theme.save(path);
+
+    Theme loaded;
+    REQUIRE(loaded.load(path));
+    REQUIRE_FALSE(loaded.background().isValid());
+}
+
+TEST_CASE("tableBackground - finds QTableView in a selector list", "[Theme]") {
+    REQUIRE(tableBackground("QTreeView, QTableView,\nQTextEdit { background-color: #3c3f41; color: #bbbbbb; }") == QColor("#3c3f41"));
+}
+
+TEST_CASE("tableBackground - parses rgb() and background shorthand", "[Theme]") {
+    REQUIRE(tableBackground("QTableView { background: rgb(10, 20, 30); }") == QColor(10, 20, 30));
+}
+
+TEST_CASE("tableBackground - later rule overrides earlier rule", "[Theme]") {
+    REQUIRE(tableBackground("QTableView { background-color: #111111; }\nQTableView { background-color: #222222; }") == QColor("#222222"));
+}
+
+TEST_CASE("tableBackground - ignores comments and prefixed properties", "[Theme]") {
+    const QString qss =
+        "QTableView { background-color: #111111; }\n"
+        "QTableView {\n"
+        "  /*background: red; /*transparent;*/\n"
+        "  alternate-background-color: #414547;\n"
+        "  selection-background-color: #4b6eaf;\n"
+        "}";
+    REQUIRE(tableBackground(qss) == QColor("#111111"));
+}
+
+TEST_CASE("tableBackground - ignores gradients and descendant selectors", "[Theme]") {
+    const QString qss =
+        "QTableView { background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #54585b, stop:1 #393c3e); }\n"
+        "QTableView QTableCornerButton::section { background-color: green; }";
+    REQUIRE_FALSE(tableBackground(qss).isValid());
+}
+
+TEST_CASE("tableBackground - repo stylesheets", "[Theme]") {
+    auto read = [](const char* path) {
+        QFile file(path);
+        REQUIRE(file.open(QFile::ReadOnly | QFile::Text));
+        return QString::fromUtf8(file.readAll());
+    };
+    REQUIRE(tableBackground(read(REPO_DIR "/image/dark.qss")) == QColor("#3c3f41"));
+    REQUIRE_FALSE(tableBackground(read(REPO_DIR "/image/light.qss")).isValid());  // light.qss sets no table background
 }

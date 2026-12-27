@@ -15,3 +15,4 @@ plugins/*
 test/samplePlugins/*.dylib
 valgrind_report.txt
 *.collapsed
+dtp_code_review_*.zip

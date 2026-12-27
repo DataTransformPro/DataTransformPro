@@ -9,7 +9,7 @@
 namespace dtp {
 
 /**
- * Published after a document (report or script) has been renamed - its QTextDocument::DocumentTitle
+ * Published after a document (report) has been renamed - its QTextDocument::DocumentTitle
  * already holds the new name. Subscribers update the tree node and tab showing the document.
  */
 class RenameMessage : public Message {

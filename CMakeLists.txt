@@ -37,7 +37,7 @@ if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{VCToolsInstallDir})
     endforeach()
 endif()
 
-project(DataTransformPro)
+project(DataTransformPro VERSION 0.5.0)
 
 if(APPLE)
     add_definitions(-DDTP_OSX=true)
@@ -85,7 +85,7 @@ else()
     # Configure with -DENABLE_ASAN=OFF for a plain debug build to run under valgrind, e.g.:
     #   cmake -DCMAKE_BUILD_TYPE=Debug -DENABLE_ASAN=OFF -B build-debug-noasan
     option(ENABLE_ASAN "Instrument Debug builds with AddressSanitizer" ON)
-    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -ferror-limit=80 -fno-omit-frame-pointer -g -O0")
+    set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fno-omit-frame-pointer -g -O0")
     if(ENABLE_ASAN)
         set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address")
     endif()
@@ -104,6 +104,10 @@ include(FetchContent)
 # Override with -DDTP_QT_PREFIX=... (or set CMAKE_PREFIX_PATH / Qt6_DIR directly).
 if(WIN32 AND CMAKE_HOST_SYSTEM_VERSION VERSION_GREATER_EQUAL "10.0.22000")
     set(DTP_QT_PREFIX "C:/Qt612b/6.12.0/msvc2022_64" CACHE PATH "Qt6 install prefix on Windows")
+    list(APPEND CMAKE_PREFIX_PATH "${DTP_QT_PREFIX}")
+elseif(CMAKE_HOST_LINUX)
+    # Qt Online Installer kit in the home folder; the distro's Qt is older than 6.11
+    set(DTP_QT_PREFIX "$ENV{HOME}/Qt/6.12.0/gcc_64" CACHE PATH "Qt6 install prefix on Linux")
     list(APPEND CMAKE_PREFIX_PATH "${DTP_QT_PREFIX}")
 endif()
 
@@ -157,7 +161,7 @@ FetchContent_MakeAvailable(cpptrace)
 
 FetchContent_Declare(
         plugin_api
-        GIT_REPOSITORY git@github.com:DataTransformPro/plugin-api.git
+        GIT_REPOSITORY https://github.com/DataTransformPro/plugin-api.git
         GIT_TAG 0.31
 )
 FetchContent_MakeAvailable(plugin_api)
@@ -200,6 +204,7 @@ set(PROJECT_SOURCES
         src/core/ContainerHelper.h
         src/io/Directory.h
         src/math/Math.h
+        src/math/Color.h
         src/math/Math.cpp
         src/math/VectorAlgorithm.h
         src/math/MeanAlgorithm.h
@@ -371,6 +376,8 @@ set(PROJECT_SOURCES
         src/qt/model/MemoryMapModel.h
         src/qt/widget/ComboHelper.h
         src/qt/widget/ComboHelper.cpp
+        src/qt/widget/DialogHelper.h
+        src/qt/widget/DialogHelper.cpp
         src/plugin/PluginLibrary.cpp
         src/plugin/PluginLibrary.h
         src/plugin/PluginEntry.cpp
@@ -383,12 +390,14 @@ set(PROJECT_SOURCES
         src/qt/ThemeDialog.ui
         src/model/PreferenceUpdatedMessage.cpp
         src/model/PreferenceUpdatedMessage.h
-        src/model/DefaultTheme.h
-        src/model/DefaultTheme.cpp
+        src/default/DefaultTheme.h
+        src/default/DefaultTheme.cpp
+        src/default/DefaultConfiguration.h
+        src/default/DefaultConfiguration.cpp
         src/model/ThemeUpdatedMessage.cpp
         src/model/ThemeUpdatedMessage.h
-        src/model/DefaultPreference.cpp
-        src/model/DefaultPreference.h
+        src/default/DefaultPreference.cpp
+        src/default/DefaultPreference.h
         src/qt/ErrorDialog.h
         src/qt/ErrorDialog.cpp
         src/math/KernelDensityEstimator.cpp
@@ -400,23 +409,20 @@ set(PROJECT_SOURCES
         src/model/ReportCreatedMessage.h
         src/model/ReportMessage.cpp
         src/model/ReportMessage.h
-        src/model/ScriptMessage.cpp
-        src/model/ScriptMessage.h
         src/model/RenameMessage.cpp
         src/model/RenameMessage.h
         src/qt/RenameDialog.cpp
         src/qt/RenameDialog.h
         src/qt/RenameDialog.ui
-        src/model/Script.cpp
-        src/model/Script.h
         src/qt/algorithm/QtHash.h
         src/qt/algorithm/QtHash.cpp
         src/model/convert/NAColumnConverter.cpp
         src/model/convert/NAColumnConverter.h
         src/model/Report.h
         src/model/Report.cpp
-        src/controller/ScriptController.cpp
-        src/controller/ScriptController.h
+        src/qt/LogDialog.cpp
+        src/qt/LogDialog.h
+        src/qt/LogDialog.ui
 )
 
 add_executable(PreferenceFileGenerator
@@ -425,8 +431,10 @@ add_executable(PreferenceFileGenerator
         src/core/DateParser.h
         src/io/Directory.cpp
         src/io/Directory.h
-        src/model/DefaultPreference.cpp
-        src/model/DefaultPreference.h
+        src/default/DefaultPreference.cpp
+        src/default/DefaultPreference.h
+        src/default/DefaultTheme.cpp
+        src/default/DefaultTheme.h
         src/model/UserPreference.cpp
         src/model/UserPreference.h
         src/model/UserPreferenceList.cpp
@@ -450,6 +458,10 @@ add_custom_target(check_include_guards
         COMMENT "Checking that all C++ headers under src/ use DTP_ prefixed include guards"
         VERBATIM
 )
+
+# version shown by Help -> Version. Set on the one file that uses it, so a version change does not rebuild everything
+set_source_files_properties(src/app/DataTransformPro.cpp PROPERTIES
+        COMPILE_DEFINITIONS "DTP_VERSION=\"${PROJECT_VERSION}\"")
 
 add_executable(DataTransformPro
         src/main.cpp
@@ -618,11 +630,10 @@ add_executable(UnitTests
         test/model/dataframe/ConversionTest.cpp
         test/model/dataframe/TokenizerTest.cpp
         test/model/WorkspaceTest.cpp
-        test/model/ScriptMessageTest.cpp
         test/model/ReportMessageTest.cpp
         test/model/RenameMessageTest.cpp
         test/qt/RenameDialogTest.cpp
-        test/model/ScriptTest.cpp
+        test/qt/LogDialogTest.cpp
         test/core/pubsub/TextMessage.cpp
         test/core/pubsub/TextMessage.h
         test/core/pubsub/NumberMessage.cpp
@@ -657,7 +668,6 @@ add_executable(UnitTests
         test/controller/FileControllerTest.cpp
         test/controller/GroupControllerTest.cpp
         test/controller/ReportControllerTest.cpp
-        test/controller/ScriptControllerTest.cpp
         test/model/FileGroupTest.cpp
         test/model/convert/DateColumnConverterTest.cpp
         test/model/convert/InputMappingTest.cpp
@@ -671,6 +681,7 @@ add_executable(UnitTests
         test/model/convert/CategoryColumnConverterTest.cpp
         test/math/CategoryAlgorithmTest.cpp
         test/math/MathFunctionTest.cpp
+        test/math/ColorTest.cpp
         test/math/RandTest.cpp
         test/math/CountedItemTest.cpp
         test/model/UserPreferenceTest.cpp
@@ -684,10 +695,10 @@ add_executable(UnitTests
         test/helper/PreferenceHelper.h
         test/qt/model/MemoryMapModelTest.cpp
         test/model/dataframe/MemoryMapTest.cpp
-        test/model/dataframe/CsvQuotingTest.cpp
         test/plugin/PluginLibraryTest.cpp
         test/helper/ApplicationHelper.cpp
         test/helper/SamplePluginHelper.h
+        test/helper/TempCleanupListener.cpp
         test/plugin/PluginEntryTest.cpp
         test/qt/KernelDataMessageTest.cpp
         test/qt/StatisticsMessageTest.cpp
@@ -705,7 +716,7 @@ add_executable(UnitTests
         test/model/WorkspaceMessageTest.cpp
         test/model/PreferenceUpdatedMessageTest.cpp
         test/model/ThemeUpdatedMessageTest.cpp
-        test/model/DefaultThemeTest.cpp
+        test/default/DefaultThemeTest.cpp
         test/model/ThemeTest.cpp
         test/model/convert/StringColumnConverterTest.cpp
 )
@@ -741,6 +752,9 @@ target_link_libraries(UnitTests PRIVATE
 )
 
 target_include_directories(UnitTests PRIVATE ${CMAKE_SOURCE_DIR}/test)
+
+# WorkspaceTree tests compare node icons with the :/image resources
+target_sources(UnitTests PRIVATE ${IMAGE_QRC_SRCS})
 
 # Enable testing and add the oldtest to CTest
 enable_testing()
@@ -941,14 +955,36 @@ if(ENABLE_PERF_TESTS)
     set_tests_properties(LoadPerformance PROPERTIES LABELS perf TIMEOUT 14400)
 endif()
 
-#if(APPLE)
-#    set_target_properties(DataTransformPro PROPERTIES
-#            MACOSX_BUNDLE TRUE
-#            MACOSX_BUNDLE_GUI_IDENTIFIER "com.epistatic.DataTransformPro"
-#            MACOSX_BUNDLE_BUNDLE_NAME "DataTransformPro"
-#            MACOSX_BUNDLE_BUNDLE_VERSION "1.0"
-#            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.0"
-#    )
+# ---------------------------------------------------------------------------
+# macOS disk image  (Release or RelWithDebInfo only; use a separate build dir)
+# Usage: cmake -DCMAKE_BUILD_TYPE=Release -B build-release && cmake --build build-release --target dmg
+#        -> <build dir>/DataTransformPro-<version>-macos-<arch>.dmg
+# The .app is assembled by the script, so DataTransformPro itself stays a plain executable in the build dir.
+# ---------------------------------------------------------------------------
+if(APPLE)
+    set(DTP_CODESIGN_IDENTITY "-" CACHE STRING "Signing identity for the dmg target, e.g. 'Developer ID Application: ...' ('-' = ad-hoc)")
+    set(DTP_NOTARY_PROFILE "" CACHE STRING "notarytool keychain profile; if set, the dmg target notarizes and staples the disk image")
+    find_program(MACDEPLOYQT_EXE macdeployqt HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}")
+
+    add_custom_target(dmg
+            COMMAND ${CMAKE_COMMAND}
+                    -DAPP_EXE=$<TARGET_FILE:DataTransformPro>
+                    -DVERSION=${PROJECT_VERSION}
+                    -DBUILD_TYPE=$<CONFIG>
+                    -DARCH=${CMAKE_SYSTEM_PROCESSOR}
+                    -DREPO_DIR=${CMAKE_SOURCE_DIR}
+                    -DOUT_DIR=${CMAKE_BINARY_DIR}
+                    -DMACDEPLOYQT=${MACDEPLOYQT_EXE}
+                    -DQT_PLUGINS_DIR=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_PLUGINS}
+                    -DIDENTITY=${DTP_CODESIGN_IDENTITY}
+                    -DNOTARY_PROFILE=${DTP_NOTARY_PROFILE}
+                    -P ${CMAKE_SOURCE_DIR}/cmake/MakeDmg.cmake
+            DEPENDS DataTransformPro
+            COMMENT "Building the macOS disk image"
+            VERBATIM
+    )
+endif()
+
 add_executable(KDE
         src/math/KernelDensityEstimator.cpp
         test/main_kde.cpp

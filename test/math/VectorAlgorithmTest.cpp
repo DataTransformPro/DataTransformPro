@@ -23,7 +23,7 @@ using namespace dtp;
 -0.4050  0.0200  0.1500  0.1598  0.3025  0.6125      83
 
 */
-TEST_CASE("VectorAlgorithm - mean/median/min/max on a loaded single-column file", "[VectorAlgorithm]") {
+TEST_CASE("VectorAlgorithm - mean/median/min/max on a single-column file", "[VectorAlgorithm]") {
     auto prefs = standardPreferences();
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(1);
     meta->setDelimiter(",");

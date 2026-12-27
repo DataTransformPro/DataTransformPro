@@ -33,7 +33,12 @@ active dev platform.
 - Early returns.
 - Keep functions focused.
 - Avoid unnecessary virtual interfaces.
+- An abstract class should have a protected constructor.
 - `std::` prefix on all std types.
+- String constants must be `constexpr std::string_view` where possible (`inline constexpr` in headers), never
+  `const char*`, `constexpr char*` or `const std::string`. Use `constexpr const char*` only when an API needs a
+  null-terminated string. Non-string constants: `constexpr` with their own type. Apply to new/modified code;
+  don't convert existing constants unless asked.
 - Use simplest form of sort function wherever possible. If necessary, sort with C++20 ranges. `std::ranges::sort(range, comparator, projection)`, e.g.
   `std::ranges::sort(points, {}, &Point::x)`.
 
@@ -78,7 +83,9 @@ correct, not just declared:
   manually — these are visual harnesses; compiling is the bar.
 - Plugins → run `UnitTests [PluginLibrary]` (`[SamplePlugins]` for just the dummy-plugin cases).
 - Don't mark work complete unless relevant tests compile.
-- ignore regression tests in `test/regression` folder. These will be updated later.
+- Keep Catch2 test-case names (`TEST_CASE` first arg, `TEST_CASE_METHOD` second) ≤ 64 chars — longer
+  names make `UnitTests` fail under CLion's Catch runner while `./UnitTests`/`ctest` still pass.
+  Shorten by rewording, not truncating.
 
 ## Build
 
@@ -88,7 +95,7 @@ plugin_api (FetchContent). spdlog has no `find_package` — it's picked up from 
 `REPO_DIR` = source root (tests use it for fixtures).
 
 ```sh
-script/cleanup/refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake ..
+script/cleanup/refresh_cmake.sh        # rm -rf build && mkdir build && cd build && cmake .. (-G Ninja on Linux)
 cmake --build build-debug --target <target> -- -j4
 ```
 
@@ -96,6 +103,7 @@ Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-
 (CLion).
 
 `LOG_FILE()` etc. (`src/io/Directory.cpp`) resolve to `<cwd>/log/...` — run from the repo/build root so logs land in `log/`.
+Inside a macOS `.app` bundle they resolve to `~/Library/Logs/DataTransformPro/` (Finder starts apps with cwd `/`).
 
 Key targets:
 - `DataTransformPro` — the app.
@@ -111,8 +119,13 @@ Key targets:
 - `check_include_guards` — runs before `DataTransformPro`; fails unless every header under `src/` uses
   a `DTP_`-prefixed include guard (`script/cleanup/check_include_guard.sh`).
 - `coverage` — only with `-DENABLE_COVERAGE=ON`; use `script/test_coverage/run_coverage.sh`.
-- `perf_report` — only with `-DENABLE_PERF_TESTS=ON`, in `build-profile` (never ASan/Debug). Details in
-  `test/perf/CLAUDE.md`.
+- `perf_report` — only with `-DENABLE_PERF_TESTS=ON`, in `build-profile` (never ASan/Debug). Runs
+  `PerfDataGenerator` (deterministic CSVs in `DTP_PERF_DATA_DIR`, up to 10 GB; `-DDTP_PERF_LARGE=OFF` stops at 1 GB; files >= 1 GB are deleted after the run unless `-DDTP_PERF_CLEANUP=OFF`),
+  `LoadBenchmark` once per file, then `PerfReport` → `performance/<os>_load_perf_report.html` (`osx_`/`windows_`/`linux_` prefix).
+  Sources in `test/perf/`, driver `cmake/RunPerf.cmake`. CTest: `ctest -C Perf -L perf`.
+- `dmg` — macOS only, Release/RelWithDebInfo; `cmake/MakeDmg.cmake` assembles, signs and packages the `.app` →
+  `<build dir>/DataTransformPro-<version>-macos-<arch>.dmg`. It bundles only the Qt plugins listed in that script.
+  Signing/notarization: `DTP_CODESIGN_IDENTITY`, `DTP_NOTARY_PROFILE`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests
@@ -130,24 +143,66 @@ cmake --build . --target UnitTests -- -j4
 - Tests that save/load files need `temp/` in the cwd (e.g. `UserPreferenceListTest`,
   `DataFrameMetadataTest`) — git-ignored, not created by CMake: `mkdir -p build-debug/temp`.
   Missing `temp/` shows up as size-mismatch assertions ("0 == N"), not a file-not-found error,
-  since `save()` methods warn-and-no-op if the dir is missing.
+  since `save()` methods warn-and-no-op if the dir is missing. Others (`WorkspaceTest`, the
+  `*ColumnConverterTest` "save and restore" cases) write to `REPO_DIR "/temp"` instead — also
+  git-ignored: `mkdir -p temp` in the repo root. Missing, it shows up as filesystem/JSON
+  parse-error exceptions.
+- Linux: run as `QT_QPA_PLATFORMTHEME=generic ./UnitTests`. The default gtk3 platform theme leaks
+  in GTK/Pango/fontconfig, so LeakSanitizer (on in Linux ASan builds) exits 1 even when all tests pass.
 - `ctest` from `build-debug` also runs the suite; `./UnitTests` is faster for targeted filtering.
 
 ## Architecture
 
-### Layer gotchas (`src/`)
+### Layers (`src/`)
 
-- `math/` has a second, unrelated `Hash` (`generateHash`) that collides by name with `core/Hash.h`.
-- Use `core/Global.h` `sizeNN` typedefs instead of raw int/unsigned.
-- `io/Directory.h` `homeDirectory()` Windows branch (`USERPROFILE`, falling back to
-  `HOMEDRIVE`+`HOMEPATH`) is not yet build-tested on actual Windows.
-- Call `installThreadAltStack()` (`system/CrashHelper`) at the start of every `QThread::run()`. Under
-  `DTP_WINDOWS` CrashHelper functions are stubs that report failure, so `main.cpp` falls back to
-  default OS handling.
-- Both statistics workers compute per-column statistics via the shared `ColumnStatisticsCalculator`
-  free functions — change it there, not per worker.
-- `qt/ErrorDialog` free functions (`showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog`)
-  also log — prefer them over raw `QMessageBox`.
+- `core/` — `std::filesystem::path`, `Id`/`generateId`, `PubSub`/`Message` (UI-thread-only
+  pub-sub), `Hash` (crc32), `StrUtil`, `DateParser`, `Global.h` (`sizeNN` typedefs instead of
+  raw int/unsigned).
+- `io/Directory.h` — IO constants (file/dir names, delimiters, `LOG_FILE`, `homeDirectory()`,
+  `sampleFile`). `homeDirectory()` branches on `DTP_WINDOWS` (`<pwd.h>`/`<unistd.h>` are guarded
+  out on Windows; `USERPROFILE`, falling back to `HOMEDRIVE`+`HOMEPATH`, is used instead) — not
+  yet build-tested on actual Windows, only compiled logically via the macro branch.
+- `default/` — free functions generating defaults: `defaultPreferences()`, `defaultTheme()`/`darkTheme()`/
+  `saveDefaultThemes()`, and first-run `createDefaultDirectories()`/`createDefaultConfiguration()`
+  (called from `DataTransformPro::loadConfig`, also used by `PreferenceFileGenerator`).
+- `math/` — stats/numeric algorithms (mean/min/max/median/sum, KDE, category/date/string, RNG);
+  a second unrelated `Hash` (`generateHash`) — collides by name with `core/Hash.h`. No Qt dep.
+- `model/`:
+  - `dataframe/` — `DataFrame`, `Row`, `Category`,
+    `column`, `MemoryMap`+`FastParser` (mmap CSV reader/index), `DataFrameLoader` (async, via
+    `DataFrameDataThread`), `DataFrameMetadata`/`ColumnTypeAtomVisitor`,
+    `Conversion`/`Tokenizer`.
+  - `convert/` — per-type column converters (Date/Boolean/Integer/Real/String/Category) +
+    `InputMapping`/`InputConversion` (raw CSV column → typed `DataFrame` column mapping).
+  - `Workspace` — owns loaded `DataFrame`s/`FileGroup`s, persists as JSON, tracks preferences/loaders.
+  - `UserPreference`/`UserPreferenceList` — see Preferences hierarchy below.
+  - `ApplicationConfiguration`, `FileGroup`, `SingleReport`, `Theme`/`DefaultTheme`.
+  - `Report` — free functions over `TextDocumentPtr` (`std::shared_ptr<QTextDocument>`): report id /
+    source-dataframe id stored on the document, JSON `saveReport`/`loadReport`.
+    `ReportCreatedMessage` (pub-sub), `SampleFileReport` (sample `api::FileReport` for plugin previews).
+- `controller/` — `FileController` (open/load orchestration, owns the `Workspace`), `GroupController`
+  (`FileGroup` create/rename/delete/membership), `ReportController` (report plugin selection and
+  generation), `DelimiterAnalyzer`. `WorkspaceTree` delegates logic to these controllers; group/report
+  controllers read the workspace via `FileController`.
+- `worker/` — `QThread` workers: `DataFrameDataThread`, `StatisticsThread`, `ReportGenerator`; both statistics
+  workers compute per-column statistics via the shared `ColumnStatisticsCalculator` free functions.
+- `qt/` — widgets/dialogs (`PreferenceDialog`, `FieldDelimiterDialog`, `FieldAnalyzerDialog`,
+  `PluginDialog`, `ChoosePluginDialog`, `ThemeDialog`, `DataFrameTab`), `ErrorDialog` (free
+  `showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog` that also log), models
+  (`qt/model/`: `DataFrameQtModel`, `DataFrameQtSortModel`, `FilterQtModel`, `MemoryMapModel`),
+  UI helpers (`qt/tree/`, `qt/tab/` (`TabUtil` find/select tab by name or id), `qt/stats/`,
+  `qt/widget/` (`ComboHelper`), `qt/algorithm/` (`QtHash` — hash of a `QTextDocument`)).
+- `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =
+  `<exe dir>/plugins`) via `QPluginLoader`; app calls `PluginLibrary::load()`,
+  then `loadFrom(userPluginPath())` (`~/.DataTransformPro/plugins`; user plugins must link the bundle's Qt, see `DEVELOPER.md`). `PluginEntry` DTO (`iid`, `implementedInterfaces`, metadata, `handle`).
+  Interfaces (`PluginInterface`, `WidgetPluginInterface`, `KernelDensityPluginInterface`) live in
+  the separate `plugin_api` repo (FetchContent) — see Plugin interface casting below.
+- `system/` — `CrashHelper`: fatal-signal handler + per-thread alt stack (call
+  `installThreadAltStack()` at the start of every `QThread::run()`), relaunches the exe with
+  `--crash-report` to show a crash dialog, SIGINT/SIGTERM → clean Qt quit via self-pipe. POSIX only:
+  under `DTP_WINDOWS` the functions are stubs that report failure, so `main.cpp` falls back to default
+  OS handling.
+- `app/` — `DataTransformPro` main window.
 
 ### Cross-cutting patterns
 

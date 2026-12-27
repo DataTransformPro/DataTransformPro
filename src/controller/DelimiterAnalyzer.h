@@ -19,7 +19,7 @@ namespace dtp {
 // SKIP HEADER - always give it data lines
 class DelimiterAnalyzer {
     std::vector<std::string> _lines;
-    std::vector<std::string> _firstLine;  // may be header
+    std::vector<std::string> _firstLine;  // may be header - parsed with or without _hasHeader
     std::vector<std::vector<std::string>> _data;
     std::vector<char> _delimiters;
     std::unordered_map<size32, std::set<std::string>> _dateColumns;  // column -> date time
@@ -48,6 +48,9 @@ class DelimiterAnalyzer {
     bool isDateColumn(size32 col) const;
 
     bool isEmptyFile() const;
+
+    // header flag used by the last analysis
+    bool hasHeader() const;
 
     std::vector<std::string> columnDateFormats(size32 col) const;
 

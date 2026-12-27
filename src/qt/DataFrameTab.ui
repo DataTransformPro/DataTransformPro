@@ -42,13 +42,13 @@
        <property name="minimumSize">
         <size>
          <width>400</width>
-         <height>42</height>
+         <height>50</height>
         </size>
        </property>
        <property name="maximumSize">
         <size>
          <width>16777215</width>
-         <height>42</height>
+         <height>50</height>
         </size>
        </property>
        <property name="frameShape">
@@ -207,42 +207,42 @@
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="upButton">
           <property name="text">
            <string>Up</string>
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="downButton">
           <property name="text">
            <string>Down</string>
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="gotoStartButton">
           <property name="text">
            <string>Start</string>
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="gotoMiddleButton">
           <property name="text">
            <string>Middle</string>
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="gotoEndButton">
           <property name="text">
            <string>End</string>
           </property>
          </widget>
         </item>
-        <item alignment="Qt::AlignmentFlag::AlignTop">
+        <item alignment="Qt::AlignmentFlag::AlignVCenter">
          <widget class="QPushButton" name="gotoRandomButton">
           <property name="text">
            <string>Random</string>

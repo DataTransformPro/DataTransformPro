@@ -221,6 +221,8 @@
     <property name="title">
      <string>Help</string>
     </property>
+    <addaction name="actionVersion"/>
+    <addaction name="actionAboutQt"/>
    </widget>
    <widget class="QMenu" name="menuSettings">
     <property name="title">
@@ -236,9 +238,16 @@
     </property>
     <addaction name="actionLoadFile"/>
    </widget>
+   <widget class="QMenu" name="menuLogs">
+    <property name="title">
+     <string>Logs</string>
+    </property>
+    <addaction name="actionViewLogs"/>
+   </widget>
    <addaction name="menuWorkspace"/>
    <addaction name="menuFile"/>
    <addaction name="menuSettings"/>
+   <addaction name="menuLogs"/>
    <addaction name="menuHelp"/>
   </widget>
   <widget class="QStatusBar" name="statusbar"/>
@@ -321,6 +330,24 @@
     <string>Ctrl+F</string>
    </property>
   </action>
+  <action name="actionViewLogs">
+   <property name="text">
+    <string>View Logs</string>
+   </property>
+  </action>
+  <action name="actionVersion">
+   <property name="text">
+    <string>Version</string>
+   </property>
+  </action>
+  <action name="actionAboutQt">
+   <property name="text">
+    <string>About Qt</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
  </widget>
  <customwidgets>
   <customwidget>
@@ -331,6 +358,38 @@
  </customwidgets>
  <resources/>
  <connections>
+  <connection>
+   <sender>actionVersion</sender>
+   <signal>triggered()</signal>
+   <receiver>DataTransformPro</receiver>
+   <slot>showVersion()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>-1</x>
+     <y>-1</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>642</x>
+     <y>393</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>actionAboutQt</sender>
+   <signal>triggered()</signal>
+   <receiver>DataTransformPro</receiver>
+   <slot>showAboutQt()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>-1</x>
+     <y>-1</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>642</x>
+     <y>393</y>
+    </hint>
+   </hints>
+  </connection>
   <connection>
    <sender>actionQuit</sender>
    <signal>triggered()</signal>
@@ -475,6 +534,22 @@
     </hint>
    </hints>
   </connection>
+  <connection>
+   <sender>actionViewLogs</sender>
+   <signal>triggered()</signal>
+   <receiver>DataTransformPro</receiver>
+   <slot>showLog()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>-1</x>
+     <y>-1</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>642</x>
+     <y>393</y>
+    </hint>
+   </hints>
+  </connection>
  </connections>
  <slots>
   <slot>loadFile()</slot>
@@ -488,5 +563,8 @@
   <slot>showPreferences()</slot>
   <slot>showPlugins()</slot>
   <slot>selectTheme()</slot>
+  <slot>showLog()</slot>
+  <slot>showVersion()</slot>
+  <slot>showAboutQt()</slot>
  </slots>
 </ui>

@@ -33,6 +33,8 @@ class FieldAnalyzerDialog : public QDialog {
 
     std::vector<ColumnType> outputTypes() const;
 
+    bool hasHeader() const;
+
    public slots:
     void loadClicked();
     void cancelClicked();

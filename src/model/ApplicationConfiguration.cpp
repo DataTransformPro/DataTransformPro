@@ -1,7 +1,7 @@
 #include "ApplicationConfiguration.h"
 
-#include "DefaultPreference.h"
-#include "DefaultTheme.h"
+#include "default/DefaultPreference.h"
+#include "default/DefaultTheme.h"
 
 #include <fstream>
 #include <iomanip>
@@ -111,22 +111,31 @@ void ApplicationConfiguration::loadRecentWorkspaces(const nlohmann::json& jsonOb
 }
 
 void ApplicationConfiguration::loadThemes(const ApplicationConfigurationPtr& config, const std::filesystem::path& themeDir) {
-    // built-in default is always available, even if the directory is missing, empty or unreadable
-    ThemePtr theme = defaultTheme();
-    config->_themes.try_emplace(theme->id(), std::move(theme));
+    // built-in themes are always available, even if the directory is missing, empty or unreadable
+    const auto builtIns = builtInThemes();
+    for (const auto& theme : builtIns | std::views::values) config->_themes.try_emplace(theme->id(), theme);
     try {
         if (!std::filesystem::exists(themeDir)) {
             logger->warn("Theme directory [{}] not found. Using built-in default theme only.", themeDir.string());
-            return;
-        }
-        for (const auto& entry : fs::directory_iterator(themeDir)) {
-            // Ensure it's a regular file and matches the targeted extension
-            if (entry.is_regular_file() && entry.path().extension() == THEME_FILE_EXT) {
-                loadSingleTheme(config, entry.path());
+        } else {
+            for (const auto& entry : fs::directory_iterator(themeDir)) {
+                // Ensure it's a regular file and matches the targeted extension
+                if (entry.is_regular_file() && entry.path().extension() == THEME_FILE_EXT) {
+                    loadSingleTheme(config, entry.path());
+                }
             }
         }
     } catch (const std::exception& err) {
         logger->error("Theme load from [{}] failed : {}", themeDir.string(), err.what());
+    }
+
+    // no theme file replaced a built-in theme - recreate its file. Theme::save() logs rather than throws
+    for (const auto& [stem, theme] : builtIns) {
+        if (config->_themes.at(theme->id()) != theme) continue;
+        std::filesystem::path path(themeDir / stem);
+        path += THEME_FILE_EXT;
+        logger->warn("Theme file [{}] not loaded. Creating it from the built-in theme", path.string());
+        theme->save(path);
     }
 }
 

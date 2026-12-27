@@ -4,6 +4,7 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "core/Preference.h"
@@ -32,7 +33,18 @@ TEST_CASE("loadFile without header counts the header line as a data row", "[Memo
     REQUIRE(rows == 4);
 }
 
-TEST_CASE("loadFile with header reads column names and excludes the header from rowCount", "[MemoryMap][loadFile][header]") {
+TEST_CASE("loadFile without header generates Column N names", "[MemoryMap][loadFile][header]") {
+    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
+    meta->setDelimiter(",");
+
+    MemoryMap map(stripQuotesPref(), meta);
+    REQUIRE(map.loadFile(testDataPath("small.csv"), false));
+
+    REQUIRE(map.columnNames() == std::vector<std::string>{"Column 1", "Column 2", "Column 3"});
+    REQUIRE(map.columnName(2) == "Column 3");
+}
+
+TEST_CASE("loadFile with header reads names, excludes header from rowCount", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -56,7 +68,7 @@ TEST_CASE("loadFile with header reads column names and excludes the header from 
 }
 
 // last column of every row must not retain a trailing '\r' from a CRLF line ending
-TEST_CASE("loadFile strips the trailing CR from the header and last cells of CRLF rows", "[MemoryMap][loadFile][crlf]") {
+TEST_CASE("loadFile strips trailing CR from header and CRLF row last cells", "[MemoryMap][loadFile][crlf]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -90,7 +102,7 @@ TEST_CASE("loadFile strips the trailing CR from the header and last cells of CRL
 // doesn't add a final line ending). lastColumnEnd() must not assume the byte before the file's
 // end is always part of a line terminator and strip it - that would silently truncate the last
 // character of the very last cell.
-TEST_CASE("loadFile keeps the last cell intact when the file has no trailing newline", "[MemoryMap][loadFile]") {
+TEST_CASE("loadFile keeps last cell intact without a trailing newline", "[MemoryMap][loadFile]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -239,7 +251,7 @@ TEST_CASE("loadFile fails cleanly for a nonexistent path", "[MemoryMap][loadFile
 
 // A pre-set cancel flag stops buildIndexes() at its first poll (row 0), after the header has
 // been parsed - the cancelled load must still leave the map fully empty, header names included.
-TEST_CASE("loadFile cancelled before indexing returns false and leaves the map empty", "[MemoryMap][loadFile][cancel]") {
+TEST_CASE("loadFile cancelled before indexing returns false, map empty", "[MemoryMap][loadFile][cancel]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);
@@ -252,7 +264,7 @@ TEST_CASE("loadFile cancelled before indexing returns false and leaves the map e
 }
 
 // A cancelled reload must not leave the previous load's rows or columns behind.
-TEST_CASE("loadFile cancelled after a successful load clears the previous contents", "[MemoryMap][loadFile][cancel]") {
+TEST_CASE("loadFile cancelled after a good load clears previous contents", "[MemoryMap][loadFile][cancel]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);
@@ -270,7 +282,7 @@ TEST_CASE("loadFile cancelled after a successful load clears the previous conten
 // zero-byte file. _maxColumns is only updated in the per-data-row loop in buildIndexes(),
 // which never runs here, so columnCount() falls back to the parsed header names - it must
 // agree with columnNames().size() rather than reporting 0.
-TEST_CASE("loadFile on a header-only file reports column names and zero rows", "[MemoryMap][loadFile][header]") {
+TEST_CASE("loadFile on a header-only file reports column names, zero rows", "[MemoryMap][loadFile][header]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -286,17 +298,26 @@ TEST_CASE("loadFile on a header-only file reports column names and zero rows", "
     REQUIRE(map.columnNames() == std::vector<std::string>{"name", "age", "value"});
 }
 
-TEST_CASE("isDirty is false immediately after loading (copy-on-write is not yet enabled)", "[MemoryMap][isDirty]") {
-    UserPreferenceListPtr prefList = stripQuotesPref();
+TEST_CASE("loading and reading never changes the source file", "[MemoryMap][read-only]") {
+    const std::string content = "name,age\n\"a,b\",1\nserge,58";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "dtp_memorymap_read_only.csv";
+    ScopedFileCleanup cleanup(path);
+    std::ofstream(path, std::ios::binary) << content;
+    // no write permission: a load which needs write access fails
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read);
 
-    size32 expectedColumns = 3;
-    DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(expectedColumns);
-    meta->setDelimiter(",");
+    {
+        DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(2);
+        meta->setDelimiter(",");
+        MemoryMap map(stripQuotesPref(), meta);
+        REQUIRE(map.loadFile(QString::fromStdString(path.string())));
+        REQUIRE(map.rowCount() == 2);
+        REQUIRE(map.at(0, 1) == "serge");
+    }
 
-    MemoryMap map(prefList, meta);
-    REQUIRE(map.loadFile(testDataPath("small.csv")));
-
-    REQUIRE_FALSE(map.isDirty());
+    std::ifstream in(path, std::ios::binary);
+    const std::string after((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    REQUIRE(after == content);
 }
 
 TEST_CASE("columnName returns the empty string for an out-of-bounds index", "[MemoryMap][columnName][bounds]") {
@@ -372,7 +393,7 @@ TEST_CASE("row(RowPtr) returns false for an out-of-bounds row index", "[MemoryMa
     REQUIRE_FALSE(map.row(row, 99));
 }
 
-TEST_CASE("estimateColumnWidth reflects the widest sampled value in a column", "[MemoryMap][estimateColumnWidth]") {
+TEST_CASE("estimateColumnWidth reflects the widest sampled value", "[MemoryMap][estimateColumnWidth]") {
     UserPreferenceListPtr prefList = stripQuotesPref();
 
     size32 expectedColumns = 3;
@@ -448,7 +469,7 @@ TEST_CASE("at and row re-parse quoted delimiters and newlines within a row", "[M
 
 // -- Sparse row index (_rowStride) --
 
-TEST_CASE("loadFile keeps every row indexed for a file shorter than the stride sample", "[MemoryMap][loadFile][stride]") {
+TEST_CASE("loadFile indexes every row of a file shorter than the stride", "[MemoryMap][loadFile][stride]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(3);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);
@@ -458,7 +479,7 @@ TEST_CASE("loadFile keeps every row indexed for a file shorter than the stride s
 
 // gen3_200.csv: 200 short rows (~43 bytes) - sparse index, so most rows sit between
 // checkpoints and are found by parsing forward. Every row must still match the file's own line.
-TEST_CASE("loadFile with short rows uses a sparse index and still finds every row", "[MemoryMap][loadFile][stride]") {
+TEST_CASE("loadFile with short rows uses a sparse index, finds every row", "[MemoryMap][loadFile][stride]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);
@@ -537,7 +558,7 @@ TEST_CASE("loadFile with wide rows indexes every row", "[MemoryMap][loadFile][st
 
 // The cursor is thread_local, shared by every MemoryMap on the thread - interleaved reads from
 // two maps must never be served from the other map's cursor.
-TEST_CASE("at on interleaved MemoryMaps never reads through the other map's cursor", "[MemoryMap][at][cursor]") {
+TEST_CASE("at on interleaved MemoryMaps never uses the other map's cursor", "[MemoryMap][at][cursor]") {
     DataFrameMetadataPtr smallMeta = std::make_shared<DataFrameMetadata>(3);
     smallMeta->setDelimiter(",");
     MemoryMap smallMap(stripQuotesPref(), smallMeta);
@@ -554,7 +575,7 @@ TEST_CASE("at on interleaved MemoryMaps never reads through the other map's curs
     REQUIRE(genMap.at(1, 1) == "2053");
 }
 
-TEST_CASE("at after a reload does not reuse the cursor from the previous file", "[MemoryMap][at][cursor]") {
+TEST_CASE("at after a reload does not reuse the previous file's cursor", "[MemoryMap][at][cursor]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);
@@ -568,7 +589,7 @@ TEST_CASE("at after a reload does not reuse the cursor from the previous file", 
 
 // Backwards and jumping access can't continue on from the cursor and must fall back to the
 // row's checkpoint - every row must still match the forward read.
-TEST_CASE("at returns the same cells reading rows backwards and jumping as reading forwards", "[MemoryMap][at][cursor][stride]") {
+TEST_CASE("at returns same cells reading backwards, jumping or forwards", "[MemoryMap][at][cursor][stride]") {
     DataFrameMetadataPtr meta = std::make_shared<DataFrameMetadata>(6);
     meta->setDelimiter(",");
     MemoryMap map(stripQuotesPref(), meta);

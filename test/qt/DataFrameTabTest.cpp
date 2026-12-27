@@ -12,7 +12,8 @@
 #include "helper/ApplicationHelper.h"
 #include "helper/LoadHelper.h"
 #include "math/Rand.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultPreference.h"
+#include "default/DefaultTheme.h"
 #include "qt/DataFrameTab.h"
 #include "qt/QtUtil.h"
 #include "qt/model/DataFrameQtModel.h"
@@ -44,7 +45,7 @@ struct WiredTab {
 WiredTab createWiredTab(const std::string& tabName, DataFramePtr df = loadSmallCsv()) {
     auto tab = std::make_unique<DataFrameTab>(tabName);
 
-    auto* model = new DataFrameQtModel(df, defaultTheme(), tab.get());
+    auto* model = new DataFrameQtModel(df, defaultPreferences(), defaultTheme(), tab.get());
     auto* sortModel = new DataFrameQtSortModel(tab.get());
     sortModel->setSourceModel(model);
     tab->tableView()->setModel(sortModel);
@@ -110,6 +111,21 @@ bool rowVisible(const QTableView* view, int row) {
 
 }  // namespace
 
+TEST_CASE("DataFrameTab data cells are read-only", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const WiredTab wired = createWiredTab("small");
+    QAbstractItemModel* model = wired.tab->tableView()->model();
+    fetchAllRows(model);
+
+    const QModelIndex cell = model->index(0, NAME_VIEW_COL);
+    REQUIRE(cell.isValid());
+    REQUIRE_FALSE(model->flags(cell).testFlag(Qt::ItemIsEditable));
+    const QString before = model->data(cell, Qt::DisplayRole).toString();
+    REQUIRE_FALSE(before.isEmpty());
+    REQUIRE_FALSE(model->setData(cell, "changed"));
+    REQUIRE(model->data(cell, Qt::DisplayRole).toString() == before);
+}
+
 TEST_CASE("DataFrameTab - name returns the name given at construction", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFrameTab tab("my-tab");
@@ -117,7 +133,7 @@ TEST_CASE("DataFrameTab - name returns the name given at construction", "[DataFr
     REQUIRE(tab.name() == "my-tab");
 }
 
-TEST_CASE("DataFrameTab - tableView and filterView expose distinct, non-null table views", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - tableView and filterView are distinct, non-null", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFrameTab tab("t");
 
@@ -172,7 +188,7 @@ class ScopedTestSettings {
 };
 }  // namespace
 
-TEST_CASE("DataFrameTab - saveColumnWidths and restoreUserModifiedColumnWidths round trip", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - column widths save and restore round trip", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const ScopedTestSettings settingsScope;
 
@@ -197,7 +213,7 @@ TEST_CASE("DataFrameTab - saveColumnWidths and restoreUserModifiedColumnWidths r
     REQUIRE(wired.tab->tableView()->columnWidth(3) == 333);
 }
 
-TEST_CASE("DataFrameTab - determineColumnWidths sizes the row-number and data columns, and mirrors them onto the filter table", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - determineColumnWidths sizes and mirrors columns", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -211,7 +227,7 @@ TEST_CASE("DataFrameTab - determineColumnWidths sizes the row-number and data co
     }
 }
 
-TEST_CASE("DataFrameTab - processModelAdded wires table selection and filter edits to their handlers", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - processModelAdded connects selection and filters", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -231,7 +247,7 @@ TEST_CASE("DataFrameTab - processModelAdded wires table selection and filter edi
     REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == 1);
 }
 
-TEST_CASE("DataFrameTab - tableSelectionChanged summarises a single selected cell", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - tableSelectionChanged summarises a single cell", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -249,7 +265,7 @@ TEST_CASE("DataFrameTab - tableSelectionChanged summarises a single selected cel
     REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(11));
 }
 
-TEST_CASE("DataFrameTab - tableSelectionChanged summarises a whole selected column", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - tableSelectionChanged summarises a whole column", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -271,7 +287,7 @@ TEST_CASE("DataFrameTab - tableSelectionChanged summarises a whole selected colu
     REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(57));
 }
 
-TEST_CASE("DataFrameTab - tableSelectionChanged recomputes the summary after a cell is deselected", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - tableSelectionChanged recomputes after deselect", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -298,7 +314,7 @@ TEST_CASE("DataFrameTab - tableSelectionChanged recomputes the summary after a c
     REQUIRE(wired.tab->medianLabel()->text() == thousandsSeparator(57.5));
 }
 
-TEST_CASE("DataFrameTab - navigateToStart, navigateUp and navigateDown are safe with no dataframe model set", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToStart/Up/Down are safe without a model", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFrameTab tab("t");
 
@@ -309,7 +325,7 @@ TEST_CASE("DataFrameTab - navigateToStart, navigateUp and navigateDown are safe 
     SUCCEED("must not crash");
 }
 
-TEST_CASE("DataFrameTab - navigateToMiddle, navigateToEnd and navigateToRandom are safe with no dataframe model set", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToMiddle/End/Random safe without a model", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     DataFrameTab tab("t");
 
@@ -320,7 +336,7 @@ TEST_CASE("DataFrameTab - navigateToMiddle, navigateToEnd and navigateToRandom a
     SUCCEED("dataframeModel() returns nullptr, so these must return early rather than crash");
 }
 
-TEST_CASE("DataFrameTab - navigateToEnd force-loads every row of the dataframe", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToEnd force-loads every row", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
 
@@ -331,7 +347,7 @@ TEST_CASE("DataFrameTab - navigateToEnd force-loads every row of the dataframe",
     REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) == static_cast<int>(wired.df->rowCount()));
 }
 
-TEST_CASE("DataFrameTab - navigateToMiddle force-loads rows up to the middle of the dataframe", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToMiddle force-loads rows to the middle", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
 
@@ -342,7 +358,7 @@ TEST_CASE("DataFrameTab - navigateToMiddle force-loads rows up to the middle of 
     REQUIRE(wired.tab->tableView()->model()->rowCount(QModelIndex()) > 0);
 }
 
-TEST_CASE("DataFrameTab - navigateToMiddle with a filter active is safe whether or not any row matches", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToMiddle is safe with any active filter", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     QAbstractItemModel* model = wired.tab->tableView()->model();
@@ -359,7 +375,7 @@ TEST_CASE("DataFrameTab - navigateToMiddle with a filter active is safe whether 
     }
 }
 
-TEST_CASE("DataFrameTab - navigateToRandom scrolls to the randomly chosen row", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - navigateToRandom scrolls to the chosen row", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createScrollableTab();
     QTableView* view = wired.tab->tableView();
@@ -406,7 +422,7 @@ TEST_CASE("DataFrameTab - navigateDown and navigateUp scroll by three rows", "[D
     REQUIRE(view->rowAt(0) == 0);
 }
 
-TEST_CASE("DataFrameTab - applyQuickFilter (no-arg) filters using filterText's current contents", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - applyQuickFilter() filters using filterText", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -419,7 +435,7 @@ TEST_CASE("DataFrameTab - applyQuickFilter (no-arg) filters using filterText's c
     REQUIRE(model->index(0, AGE_VIEW_COL).data().toInt() == 57);
 }
 
-TEST_CASE("DataFrameTab - applyQuickFilter (QString) filters by the given text, ignoring filterText", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - applyQuickFilter(QString) ignores filterText", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -444,7 +460,7 @@ TEST_CASE("DataFrameTab - clearQuickFilter clears the filter text field", "[Data
     REQUIRE(tab.quickFilterEdit()->text().isEmpty());
 }
 
-TEST_CASE("DataFrameTab - applyRowFilter applies a per-column filter from the filter table row", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - applyRowFilter applies the filter row per column", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -459,7 +475,7 @@ TEST_CASE("DataFrameTab - applyRowFilter applies a per-column filter from the fi
     REQUIRE(dataModel->index(0, VALUE_VIEW_COL).data().toDouble() == 11);
 }
 
-TEST_CASE("DataFrameTab - clearRowFilter clears the filter row and restores every dataframe row", "[DataFrameTab]") {
+TEST_CASE("DataFrameTab - clearRowFilter restores every dataframe row", "[DataFrameTab]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("t");
     fetchAllRows(wired.tab->tableView()->model());
@@ -478,7 +494,7 @@ TEST_CASE("DataFrameTab - clearRowFilter clears the filter row and restores ever
 // DataFrameQtSortModel::sort() compares cached raw cells rather than going through data(). For a
 // text column the resulting order must be exactly what QSortFilterProxyModel's own data()-based
 // comparison gives; numeric columns compare by value instead, so they're checked explicitly.
-TEST_CASE("DataFrameQtSortModel - sort orders rows the same as the default QSortFilterProxyModel", "[DataFrameTab][sort]") {
+TEST_CASE("DataFrameQtSortModel - sort order matches QSortFilterProxyModel", "[DataFrameTab][sort]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     WiredTab wired = createWiredTab("SortTab");
     QAbstractItemModel* sortModel = wired.tab->tableView()->model();

@@ -74,7 +74,7 @@ TEST_CASE("CategoryColumnConverter - transformCell from char* and length", "[Cat
     REQUIRE(result.data == 2);
 }
 
-TEST_CASE("CategoryColumnConverter - transformCell from char* returns NA on empty input", "[CategoryColumnConverter]") {
+TEST_CASE("CategoryColumnConverter - transformCell(char*) NA on empty input", "[CategoryColumnConverter]") {
     CategoryColumnConverter converter("col1", 0);
 
     const ConvertValue<size32> result = converter.transformCell("");

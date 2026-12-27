@@ -1,6 +1,6 @@
 #include "UserPreferenceList.h"
 
-#include "DefaultPreference.h"
+#include "default/DefaultPreference.h"
 #include "SaveException.h"
 
 #include <spdlog/sinks/basic_file_sink.h>
@@ -28,7 +28,7 @@ size32 UserPreferenceList::size() const {
     return _preferences.size();
 }
 
-std::vector<UserPreferencePtr> UserPreferenceList::preference(const std::string& name) const {
+std::vector<UserPreferencePtr> UserPreferenceList::preference(std::string_view name) const {
     std::vector<UserPreferencePtr> result;
     for (const auto& pref : _preferences) {
         if (pref->name() == name) result.push_back(pref);
@@ -36,7 +36,7 @@ std::vector<UserPreferencePtr> UserPreferenceList::preference(const std::string&
     return result;
 }
 
-UserPreferencePtr UserPreferenceList::preference(const std::string& category, const std::string& name) const {
+UserPreferencePtr UserPreferenceList::preference(std::string_view category, std::string_view name) const {
     for (const UserPreferencePtr& pref : _preferences) {
         if (pref->category() == category && pref->name() == name) return pref;
     }
@@ -154,7 +154,7 @@ void UserPreferenceList::updatePreference(UserPreferencePtr pref) {
     }
 }
 
-void UserPreferenceList::updatePreference(const std::string& category, const std::string& name, const std::string& value) {
+void UserPreferenceList::updatePreference(std::string_view category, std::string_view name, const std::string& value) {
     for (const auto& existingPref : _preferences) {
         if (existingPref->category() == category && existingPref->name() == name) {
             existingPref->setValue(value);

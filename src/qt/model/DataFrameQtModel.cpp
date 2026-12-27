@@ -1,5 +1,7 @@
 #include "DataFrameQtModel.h"
 
+#include <QGuiApplication>
+#include <QPalette>
 #include <QtGui/qcolor.h>
 #include <algorithm>
 #include <memory>
@@ -10,6 +12,8 @@
 #include "core/Preference.h"
 #include "core/PubSub.h"
 #include "io/Directory.h"
+#include "math/Color.h"
+#include "model/PreferenceUpdatedMessage.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "qt/QtUtil.h"
 
@@ -17,24 +21,74 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataFrameQtModel", LOG_FILE());
 
-DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const ThemePtr& theme, QObject* parent, bool editable)
-    : QAbstractTableModel(parent), _dataframe(df), _editable(editable) {
-    generateColorCache(theme);
+namespace {
+// short column type label shown in the column header
+QString columnTypeAbbreviation(ColumnType type) {
+    switch (type) {
+        case booleanColumn:
+            return "bool";
+        case integerColumn:
+            return "int";
+        case realColumn:
+            return "real";
+        case numericColumn:
+            return "num";
+        case categoryColumn:
+            return "cat";
+        case characterColumn:
+            return "char";
+        case dateColumn:
+            return "date";
+        case mixedColumn:
+            return "mix";
+        case NAColumn:
+            return "na";
+        case unknownColumn:
+            return "unk";
+    }
+    return "unk";
+}
+}  // namespace
+
+DataFrameQtModel::DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent)
+    : QAbstractTableModel(parent), _dataframe(df), _preferences(prefs), _theme(theme) {
+    generateColorCache(_preferences, _theme);
+    PubSub::instance()->subscribe(PreferenceUpdatedMessage::typeID, this);
     PubSub::instance()->subscribe(ThemeUpdatedMessage::typeID, this);
 }
 
-void DataFrameQtModel::generateColorCache(const ThemePtr& theme) {
-    assert(theme != nullptr);
+void DataFrameQtModel::generateColorCache(const UserPreferenceListPtr& prefs, const ThemePtr& theme) {
+    // a theme without a known background uses what the table shows when the stylesheet doesn't set one
+    QColor background = theme ? theme->background() : QColor();
+    if (!background.isValid() && qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr)
+        background = QGuiApplication::palette().color(QPalette::Base);
+    const Rgb backgroundRgb{background.red(), background.green(), background.blue()};
 
-    _cachedColumnColors[booleanColumn] = theme->color(PREF_FIELD_COLOUR_BOOL, "#636363");
-    _cachedColumnColors[integerColumn] = theme->color(PREF_FIELD_COLOUR_INT, "#636363");
-    _cachedColumnColors[realColumn] = theme->color(PREF_FIELD_COLOUR_REAL, "#636363");
-    _cachedColumnColors[characterColumn] = theme->color(PREF_FIELD_COLOUR_STRING, "#ab8bb5");
-    _cachedColumnColors[categoryColumn] = theme->color(PREF_FIELD_COLOUR_CATEGORY, "#90b0e6");
-    _cachedColumnColors[dateColumn] = theme->color(PREF_FIELD_COLOUR_DATE, "#6c30b8");
-    _rowNumberColor = theme->color(PREF_FIELD_COLOUR_ROWNUM, "#89ab8e");
+    // a missing preference (or list) or an unparseable value falls back to the default colour
+    auto colour = [&prefs, &background, &backgroundRgb](std::string_view field, std::string_view defaultColour) {
+        const UserPreferencePtr pref = prefs ? prefs->preference(PREF_CAT_DISPLAY, field) : nullptr;
+        QColor c = pref ? QColor(QString::fromStdString(pref->value())) : QColor();
+        if (!c.isValid()) c = QColor(QString::fromUtf8(defaultColour));
+        if (!background.isValid()) return c;
+        const Rgb adjusted = ensureContrast({c.red(), c.green(), c.blue()}, backgroundRgb);
+        return QColor(adjusted.red, adjusted.green, adjusted.blue);
+    };
 
-    logger->debug("color cache created for dataframe {}", _dataframe->name());
+    _cachedColumnColors[booleanColumn] = colour(PREF_FIELD_COLOUR_BOOL, PREF_DEFAULT_COLOUR_BOOL);
+    _cachedColumnColors[integerColumn] = colour(PREF_FIELD_COLOUR_INT, PREF_DEFAULT_COLOUR_INT);
+    _cachedColumnColors[realColumn] = colour(PREF_FIELD_COLOUR_REAL, PREF_DEFAULT_COLOUR_REAL);
+    _cachedColumnColors[characterColumn] = colour(PREF_FIELD_COLOUR_STRING, PREF_DEFAULT_COLOUR_STRING);
+    _cachedColumnColors[categoryColumn] = colour(PREF_FIELD_COLOUR_CATEGORY, PREF_DEFAULT_COLOUR_CATEGORY);
+    _cachedColumnColors[dateColumn] = colour(PREF_FIELD_COLOUR_DATE, PREF_DEFAULT_COLOUR_DATE);
+    _rowNumberColor = colour(PREF_FIELD_COLOUR_ROWNUM, PREF_DEFAULT_COLOUR_ROWNUM);
+
+    logger->debug("color cache created for dataframe {} against background {}", _dataframe->name(), background.name().toStdString());
+}
+
+// rebuild the colour cache and repaint the loaded rows with it
+void DataFrameQtModel::refreshColors() {
+    generateColorCache(_preferences, _theme);
+    if (_modelRows > 0) emit dataChanged(index(0, 0), index(_modelRows - 1, columnCount({}) - 1), {Qt::ForegroundRole});
 }
 
 DataFrameQtModel::~DataFrameQtModel() {
@@ -46,18 +100,14 @@ int DataFrameQtModel::rowCount(const QModelIndex& parent) const {
     return _modelRows;
 }
 
-Qt::ItemFlags DataFrameQtModel::flags(const QModelIndex& index) const {
-    Qt::ItemFlags flags = QAbstractTableModel::flags(index);
-    // only real dataframe cells of an editable model are editable; the UI-only row-number
-    // column and the invalid (root) index never are
-    if (_editable && index.isValid() && index.column() != dtp::ROWNUMBER_COLUMN) flags |= Qt::ItemIsEditable;
-    return flags;
-}
-
 int DataFrameQtModel::columnCount(const QModelIndex& parent) const {
     if (parent.isValid()) return 0;
     // +1 for the UI-only row-number column at HEADER_ROWCOUNT - it is not part of the dataframe.
     return _dataframe->columnCount() + 1;
+}
+
+const DataFramePtr& DataFrameQtModel::dataFrame() const {
+    return _dataframe;
 }
 
 QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
@@ -89,7 +139,7 @@ QVariant DataFrameQtModel::data(const QModelIndex& index, int role) const {
 
     // first Row number column center aligned
     if (role == Qt::TextAlignmentRole) {
-        if (index.column() == dtp::ROWNUMBER_COLUMN) {
+        if (index.column() == ROWNUMBER_COLUMN) {
             return Qt::AlignCenter;
         }
     }
@@ -144,8 +194,10 @@ QVariant DataFrameQtModel::headerData(int section, Qt::Orientation orientation, 
         QVariant h = _cachedHeaders[realCol];
         if (h.isValid()) return h;
 
+        // <1-based column index> - <column name> {<type abbreviation>}
         const std::string name = _dataframe->columnName(realCol);
-        QVariant header = QVariant(QString("%1 {%2}").arg(QString::fromStdString(name)).arg(realCol));
+        const ColumnType type = _dataframe->metadata() ? _dataframe->metadata()->columnType(realCol) : unknownColumn;
+        QVariant header = QVariant(QString("%1 - %2 {%3}").arg(section).arg(QString::fromStdString(name)).arg(columnTypeAbbreviation(type)));
         _cachedHeaders[realCol] = header;
         return header;
     }
@@ -171,9 +223,15 @@ bool DataFrameQtModel::removeRows(int row, int count, const QModelIndex& parent)
 
 void DataFrameQtModel::handleMessage(Message& msg) {
     switch (msg.id()) {
+        case PreferenceUpdatedMessage::typeID: {
+            // the preference dialog edits the application list in place, so re-read colours from it
+            refreshColors();
+            break;
+        }
         case ThemeUpdatedMessage::typeID: {
-            const ThemeUpdatedMessage& dm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
-            generateColorCache(dm.theme());
+            const ThemeUpdatedMessage& tm = dynamic_cast<const ThemeUpdatedMessage&>(msg);
+            _theme = tm.theme();
+            refreshColors();
             break;
         }
     }

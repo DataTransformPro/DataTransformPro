@@ -46,7 +46,7 @@ TEST_CASE("GroupController - initializeUI throws when the tree is null", "[Group
     REQUIRE_THROWS_AS(groups.initializeUI(nullptr), std::invalid_argument);
 }
 
-TEST_CASE("GroupController - createGroupRequested adds a group to the workspace and the tree", "[GroupController]") {
+TEST_CASE("GroupController - createGroupRequested adds to workspace, tree", "[GroupController]") {
     GroupFixture f;
 
     emit f.tree.createGroupRequested();
@@ -56,7 +56,7 @@ TEST_CASE("GroupController - createGroupRequested adds a group to the workspace 
     REQUIRE(f.groupNode(0)->text(0).toStdString() == "My Related Files");
 }
 
-TEST_CASE("GroupController - deleteGroupRequested removes the group from the workspace and the tree", "[GroupController]") {
+TEST_CASE("GroupController - deleteGroupRequested removes group everywhere", "[GroupController]") {
     GroupFixture f;
     FileGroupPtr group = std::make_shared<FileGroup>("Group To Delete");
     f.workspace()->addFileGroup(group);
@@ -79,7 +79,7 @@ TEST_CASE("GroupController - groupRenameCommitted renames the FileGroup", "[Grou
     REQUIRE(group->name() == "Group New Name");
 }
 
-TEST_CASE("GroupController - an empty group name is rejected and the tree text restored", "[GroupController]") {
+TEST_CASE("GroupController - empty group name is rejected, text restored", "[GroupController]") {
     GroupFixture f;
     FileGroupPtr group = std::make_shared<FileGroup>("Keep Me");
     f.workspace()->addFileGroup(group);
@@ -92,7 +92,7 @@ TEST_CASE("GroupController - an empty group name is rejected and the tree text r
     REQUIRE(f.groupNode(0)->text(0).toStdString() == "Keep Me");
 }
 
-TEST_CASE("GroupController - renaming a group through the tree editor updates the FileGroup", "[GroupController]") {
+TEST_CASE("GroupController - renaming via tree editor updates the FileGroup", "[GroupController]") {
     GroupFixture f;
     FileGroupPtr group = std::make_shared<FileGroup>("Group Old Name");
     f.workspace()->addFileGroup(group);
@@ -104,7 +104,7 @@ TEST_CASE("GroupController - renaming a group through the tree editor updates th
     REQUIRE(group->name() == "Group New Name");
 }
 
-TEST_CASE("GroupController - dataFrameDroppedOnGroup adds the dataframe once", "[GroupController]") {
+TEST_CASE("GroupController - dataFrameDroppedOnGroup adds dataframe once", "[GroupController]") {
     GroupFixture f;
     DataFramePtr df = makeDataFrame("orders");
     f.workspace()->addDataFrame(df);
@@ -119,7 +119,7 @@ TEST_CASE("GroupController - dataFrameDroppedOnGroup adds the dataframe once", "
     REQUIRE(f.groupNode(0)->childCount() == 1);
 }
 
-TEST_CASE("GroupController - dataFrameDroppedOnGroup ignores unknown dataframes and groups", "[GroupController]") {
+TEST_CASE("GroupController - dataFrameDroppedOnGroup ignores unknown ids", "[GroupController]") {
     GroupFixture f;
     FileGroupPtr group = std::make_shared<FileGroup>("Group A");
     f.workspace()->addFileGroup(group);
@@ -132,7 +132,7 @@ TEST_CASE("GroupController - dataFrameDroppedOnGroup ignores unknown dataframes 
     REQUIRE(f.groupNode(0)->childCount() == 0);
 }
 
-TEST_CASE("GroupController - removeDataFrameFromGroupRequested removes only the group membership", "[GroupController]") {
+TEST_CASE("GroupController - removeDataFrameFromGroup only drops membership", "[GroupController]") {
     GroupFixture f;
     DataFramePtr df = makeDataFrame("orders");
     f.workspace()->addDataFrame(df);

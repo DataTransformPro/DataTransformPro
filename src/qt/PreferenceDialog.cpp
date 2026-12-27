@@ -2,51 +2,75 @@
 
 #include "PreferenceDialog.h"
 
+#include <algorithm>
+
 #include <QLabel>
 #include <QLineEdit>
 #include <qplaintextedit.h>
 
 #include "ui_PreferenceDialog.h"
+#include "widget/DialogHelper.h"
 #include "core/Preference.h"
 #include "tree/TreeHelper.h"
 #include "widget/ComboHelper.h"
 #include <QCheckBox>
+#include <QColorDialog>
 #include <QFontComboBox>
 #include <QGridLayout>
-#include <QSpinBox>
+#include <QPushButton>
 
 namespace dtp {
 
 static constexpr int COMBO_MIN_HEIGHT = 26;
-static const QString TAB_DESCRIPTION = "TAB";
-static constexpr int FONT_SIZE_MIN = 6;
-static constexpr int FONT_SIZE_MAX = 72;
+static constexpr std::string_view TAB_DESCRIPTION = "TAB";
+static constexpr int FONT_SIZE_MIN = 5;
+static constexpr int FONT_SIZE_MAX = 20;
 
 // Which preference page a tree item shows. Stored on each item (Qt::UserRole) so that
 // preferenceSelected() dispatches on this, not on the item's user-visible text.
-enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts };
+enum class PreferencePage { None = 0, Delimiter, Dates, Quotes, Show, Fonts, Colours };
 
 // The one place the tree labels (from PreferenceDialog.ui) are tied to pages.
-static const std::pair<const char*, PreferencePage> PAGE_LABELS[] = {
+static constexpr std::pair<std::string_view, PreferencePage> PAGE_LABELS[] = {
     {"Delimiter", PreferencePage::Delimiter}, {"Dates", PreferencePage::Dates}, {"Quotes", PreferencePage::Quotes},
-    {"Show", PreferencePage::Show},           {"Fonts", PreferencePage::Fonts},
+    {"Show", PreferencePage::Show},           {"Fonts", PreferencePage::Fonts}, {"Colours", PreferencePage::Colours},
 };
 
 // One row on the Fonts page: family and size preferences edited together.
 struct FontRow {
-    const char* label;
-    const char* familyField;
-    const char* sizeField;
-    bool fixedWidth;
+    std::string_view label;
+    std::string_view familyField;
+    std::string_view sizeField;
 };
 
-static const FontRow FONT_ROWS[] = {
-    {"Application", PREF_FIELD_FONT_GLOBAL, PREF_FIELD_FONT_GLOBAL_SIZE, false},
-    {"Column", PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE, false},
-    {"Column Header", PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE, false},
-    {"Script", PREF_FIELD_FONT_SCRIPT, PREF_FIELD_FONT_SCRIPT_SIZE, true},
-    {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE, false},
+static constexpr FontRow FONT_ROWS[] = {
+    {"Application", PREF_FIELD_FONT_GLOBAL, PREF_FIELD_FONT_GLOBAL_SIZE},
+    {"Column", PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE},
+    {"Column Header", PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE},
+    {"Report", PREF_FIELD_FONT_REPORT, PREF_FIELD_FONT_REPORT_SIZE},
 };
+
+// One row on the Colours page: a column type colour preference.
+struct ColourRow {
+    std::string_view label;
+    std::string_view field;
+};
+
+static constexpr ColourRow COLOUR_ROWS[] = {
+    {"Boolean", PREF_FIELD_COLOUR_BOOL},      {"Integer", PREF_FIELD_COLOUR_INT},       {"Real", PREF_FIELD_COLOUR_REAL},
+    {"String", PREF_FIELD_COLOUR_STRING},     {"Category", PREF_FIELD_COLOUR_CATEGORY}, {"Date", PREF_FIELD_COLOUR_DATE},
+    {"Row Number", PREF_FIELD_COLOUR_ROWNUM},
+};
+
+// Colour swatch buttons keep their colour (#rrggbb) in this property; the stylesheet only shows it.
+static constexpr const char* COLOUR_PROPERTY = "colour";
+
+static void setButtonColour(QPushButton* button, const QColor& colour) {
+    button->setProperty(COLOUR_PROPERTY, colour.name());
+    button->setText(colour.name());
+    button->setStyleSheet(
+        QString("QPushButton { background-color: %1; color: %2; }").arg(colour.name(), colour.lightness() > 128 ? QString("black") : QString("white")));
+}
 
 // Wraps valueWidget in a labelled row (label + value + trailing stretch), tags it with
 // identifier for showPreferenceWidget's sibling show/hide lookup, and inserts it into
@@ -72,6 +96,7 @@ static QWidget* buildPreferenceRow(const QString& labelText, QWidget* valueWidge
 PreferenceDialog::PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* parent)
     : QDialog(parent), _preferenceList(prefs), _ui(new Ui::PreferenceDialog) {
     _ui->setupUi(this);
+    dialog::applyButtonFrameLayout(this, _ui->buttonFrame, {_ui->saveButton, _ui->cancelButton});
     QFrame* frame = _ui->propertyFrame;
     QVBoxLayout* layout = new QVBoxLayout(frame);
     layout->addStretch();  // keeps fields stuck to the top; every show*Fields widget is
@@ -83,7 +108,7 @@ PreferenceDialog::PreferenceDialog(const UserPreferenceListPtr& prefs, QWidget* 
     _ui->cancelButton->setAutoDefault(false);
 
     for (const auto& [label, page] : PAGE_LABELS) {
-        QTreeWidgetItem* item = tree::findItem(_ui->preferenceTree, label);
+        QTreeWidgetItem* item = tree::findItem(_ui->preferenceTree, std::string(label));
         assert(item != nullptr && "preference tree label changed - update PAGE_LABELS");
         if (item != nullptr) item->setData(0, Qt::UserRole, static_cast<int>(page));
     }
@@ -106,6 +131,9 @@ void PreferenceDialog::accept() {
     for (const FontRow& row : FONT_ROWS) {
         commitFontPreference(_fontFieldsWidget, row.familyField, row.sizeField);
     }
+    for (const ColourRow& row : COLOUR_ROWS) {
+        commitColourPreference(_colourFieldsWidget, row.field);
+    }
     QDialog::accept();
 }
 
@@ -115,7 +143,7 @@ void PreferenceDialog::accept() {
  * @param category
  * @param field
  */
-void PreferenceDialog::commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field) {
+void PreferenceDialog::commitComboPreference(const QWidget* fieldsWidget, std::string_view category, std::string_view field) {
     if (fieldsWidget == nullptr) return;
 
     const QList<QComboBox*> match = fieldsWidget->findChildren<QComboBox*>();
@@ -153,7 +181,7 @@ void PreferenceDialog::commitComboPreference(const QWidget* fieldsWidget, const 
  * @param category
  * @param field
  */
-void PreferenceDialog::commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field) {
+void PreferenceDialog::commitCheckboxPreference(const QWidget* fieldsWidget, std::string_view category, std::string_view field) {
     if (fieldsWidget == nullptr) return;
 
     QList<QCheckBox*> match = fieldsWidget->findChildren<QCheckBox*>();
@@ -177,10 +205,10 @@ void PreferenceDialog::commitCheckboxPreference(const QWidget* fieldsWidget, con
  * @param familyField
  * @param sizeField
  */
-void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, const std::string& familyField, const std::string& sizeField) {
+void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, std::string_view familyField, std::string_view sizeField) {
     if (fieldsWidget == nullptr) return;
 
-    const QFontComboBox* combo = fieldsWidget->findChild<QFontComboBox*>(QString::fromStdString(familyField));
+    const QFontComboBox* combo = fieldsWidget->findChild<QFontComboBox*>(QString::fromUtf8(familyField));
     UserPreferencePtr familyPref = _preferenceList->preference(PREF_CAT_DISPLAY, familyField);
     if (combo != nullptr && familyPref != nullptr) {
         const std::string newVal = combo->currentFont().family().toStdString();
@@ -190,14 +218,34 @@ void PreferenceDialog::commitFontPreference(const QWidget* fieldsWidget, const s
         }
     }
 
-    const QSpinBox* spin = fieldsWidget->findChild<QSpinBox*>(QString::fromStdString(sizeField));
+    const QComboBox* sizeCombo = fieldsWidget->findChild<QComboBox*>(QString::fromUtf8(sizeField));
     UserPreferencePtr sizePref = _preferenceList->preference(PREF_CAT_DISPLAY, sizeField);
-    if (spin != nullptr && sizePref != nullptr) {
-        const int newVal = spin->value();
+    if (sizeCombo != nullptr && sizePref != nullptr) {
+        const int newVal = sizeCombo->currentData().toInt();
         if (sizePref->valueAsInt() != newVal) {
             sizePref->setValue(newVal);
             _updatedPreferences.emplace_back(sizePref);
         }
+    }
+}
+
+/**
+ *  Save a colour to preference list. The button is found by objectName,
+ *  which showColourFields() sets to the preference field name.
+ * @param fieldsWidget
+ * @param field
+ */
+void PreferenceDialog::commitColourPreference(const QWidget* fieldsWidget, std::string_view field) {
+    if (fieldsWidget == nullptr) return;
+
+    const QPushButton* button = fieldsWidget->findChild<QPushButton*>(QString::fromUtf8(field));
+    UserPreferencePtr pref = _preferenceList->preference(PREF_CAT_DISPLAY, field);
+    if (button == nullptr || pref == nullptr) return;
+
+    const std::string newVal = button->property(COLOUR_PROPERTY).toString().toStdString();
+    if (pref->value() != newVal) {
+        pref->setValue(newVal);
+        _updatedPreferences.emplace_back(pref);
     }
 }
 
@@ -220,6 +268,9 @@ void PreferenceDialog::preferenceSelected() {
             case PreferencePage::Fonts:
                 showFontFields();
                 break;
+            case PreferencePage::Colours:
+                showColourFields();
+                break;
             case PreferencePage::None:
                 break;  // group node such as "Data Processing" - nothing to show
         }
@@ -237,7 +288,7 @@ void PreferenceDialog::preferenceSelected() {
  * @param options
  * @return  nullptr if no relevant preference exists
  */
-QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field,
+QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, std::string_view category, std::string_view field,
                                                const std::vector<DisplayValue>& options) {
     QFrame* frame = _ui->propertyFrame;
     QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(frame->layout());
@@ -272,7 +323,7 @@ QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QSt
             return std::make_pair(dv.toString(), QVariant::fromValue(dv));
         });
         QString savedValue = QString::fromStdString(pref->value());
-        if (savedValue == "\t") savedValue = TAB_DESCRIPTION;  // inverse of the commit-time mapping
+        if (savedValue == "\t") savedValue = QString::fromUtf8(TAB_DESCRIPTION);  // inverse of the commit-time mapping
         // match the stored value exactly - a substring match on the label would pick e.g.
         // "Date (dd-MM-yyyy)" for "dd-MM-yy", and accept() would then overwrite the saved value
         int item = -1;
@@ -293,7 +344,7 @@ QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QSt
         // constrain width to the longest item so the combo doesn't stretch across the row
         combo::resizeToFitContents(combo);
 
-        cachedWidget = buildPreferenceRow(label, combo, QString::fromStdString(field), layout);
+        cachedWidget = buildPreferenceRow(label, combo, QString::fromUtf8(field), layout);
     }
     showPreferenceWidget(cachedWidget);
     return cachedWidget;
@@ -302,7 +353,7 @@ QWidget* PreferenceDialog::buildOrShowComboRow(QWidget*& cachedWidget, const QSt
 // Builds (once) and shows a labelled checkbox preference row. Reused across every
 // checkbox-based preference field so any structural change is made in one place.
 // Returns nullptr if no relevant preference exists.
-QWidget* PreferenceDialog::buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field) {
+QWidget* PreferenceDialog::buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, std::string_view category, std::string_view field) {
     QFrame* frame = _ui->propertyFrame;
     QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(frame->layout());
 
@@ -319,7 +370,7 @@ QWidget* PreferenceDialog::buildOrShowCheckboxRow(QWidget*& cachedWidget, const 
         checkbox->setMinimumHeight(COMBO_MIN_HEIGHT);
         checkbox->setChecked(pref->valueAsBoolean());
 
-        cachedWidget = buildPreferenceRow(label, checkbox, QString::fromStdString(field), layout);
+        cachedWidget = buildPreferenceRow(label, checkbox, QString::fromUtf8(field), layout);
     }
     showPreferenceWidget(cachedWidget);
     return cachedWidget;
@@ -327,7 +378,7 @@ QWidget* PreferenceDialog::buildOrShowCheckboxRow(QWidget*& cachedWidget, const 
 
 void PreferenceDialog::showDelimiterFields() {
     const std::vector<DisplayValue> options = {
-        DisplayValue("Comma", ","), DisplayValue("Tab", TAB_DESCRIPTION), DisplayValue("Colon", ":"), DisplayValue("Semicolon", ";"), DisplayValue("Pipe", "|"),
+        DisplayValue("Comma", ","), DisplayValue("Tab", QString::fromUtf8(TAB_DESCRIPTION)), DisplayValue("Colon", ":"), DisplayValue("Semicolon", ";"), DisplayValue("Pipe", "|"),
     };
     buildOrShowComboRow(_delimiterFieldsWidget, "Field Delimiter", PREF_CAT_DATA_PROCESS, PREF_FIELD_DELIM, options);
 }
@@ -363,7 +414,7 @@ void PreferenceDialog::showDisplayFields() {
     buildOrShowCheckboxRow(_displayFieldsWidget, "Show quotes in strings", PREF_CAT_DISPLAY, PREF_FIELD_SHOW_QUOTES);
 }
 
-// one panel holding a family combo + size spinner per font preference
+// one panel holding a family combo + size combo per font preference
 void PreferenceDialog::showFontFields() {
     if (_fontFieldsWidget == nullptr) {
         QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(_ui->propertyFrame->layout());
@@ -380,19 +431,23 @@ void PreferenceDialog::showFontFields() {
             if (familyPref == nullptr || sizePref == nullptr) continue;
 
             QFontComboBox* combo = new QFontComboBox();
-            combo->setObjectName(row.familyField);
+            combo->setObjectName(QString::fromUtf8(row.familyField));
             combo->setMinimumHeight(COMBO_MIN_HEIGHT);
-            if (row.fixedWidth) combo->setFontFilters(QFontComboBox::MonospacedFonts);
             combo->setCurrentFont(QFont(QString::fromStdString(familyPref->value())));
 
-            QSpinBox* spin = new QSpinBox();
-            spin->setObjectName(row.sizeField);
-            spin->setRange(FONT_SIZE_MIN, FONT_SIZE_MAX);
-            spin->setValue(sizePref->valueAsInt());
+            QComboBox* sizeCombo = new QComboBox();
+            sizeCombo->setObjectName(QString::fromUtf8(row.sizeField));
+            sizeCombo->setMinimumHeight(COMBO_MIN_HEIGHT);
+            for (int size = FONT_SIZE_MIN; size <= FONT_SIZE_MAX; ++size) {
+                sizeCombo->addItem(QString::number(size), size);
+            }
+            // a saved size outside the offered range selects the nearest offered size
+            const int savedSize = std::clamp(sizePref->valueAsInt(), FONT_SIZE_MIN, FONT_SIZE_MAX);
+            sizeCombo->setCurrentIndex(sizeCombo->findData(savedSize));
 
-            grid->addWidget(new QLabel(row.label), gridRow, 0);
+            grid->addWidget(new QLabel(QString::fromUtf8(row.label)), gridRow, 0);
             grid->addWidget(combo, gridRow, 1);
-            grid->addWidget(spin, gridRow, 2);
+            grid->addWidget(sizeCombo, gridRow, 2);
             gridRow++;
         }
 
@@ -402,6 +457,44 @@ void PreferenceDialog::showFontFields() {
         layout->insertWidget(layout->count() - 1, _fontFieldsWidget);  // before the trailing stretch
     }
     showPreferenceWidget(_fontFieldsWidget);
+}
+
+// one panel holding a colour swatch button per column type colour preference
+void PreferenceDialog::showColourFields() {
+    if (_colourFieldsWidget == nullptr) {
+        QVBoxLayout* layout = qobject_cast<QVBoxLayout*>(_ui->propertyFrame->layout());
+        if (layout == nullptr) return;
+
+        QGridLayout* grid = new QGridLayout();
+        grid->setContentsMargins(0, 0, 0, 4);
+        grid->setColumnStretch(2, 1);  // keep buttons next to labels instead of expanding across the row
+
+        int gridRow = 0;
+        for (const ColourRow& row : COLOUR_ROWS) {
+            const UserPreferencePtr pref = _preferenceList->preference(PREF_CAT_DISPLAY, row.field);
+            if (pref == nullptr) continue;
+
+            QPushButton* button = new QPushButton();
+            button->setObjectName(QString::fromUtf8(row.field));
+            button->setMinimumHeight(COMBO_MIN_HEIGHT);
+            button->setAutoDefault(false);  // Enter must not pick a colour (see saveButton in ctor)
+            setButtonColour(button, QColor(QString::fromStdString(pref->value())));
+            connect(button, &QPushButton::clicked, this, [this, button, label = QString::fromUtf8(row.label)]() {
+                const QColor chosen = QColorDialog::getColor(QColor(button->property(COLOUR_PROPERTY).toString()), this, label + " colour");
+                if (chosen.isValid()) setButtonColour(button, chosen);  // invalid == user cancelled
+            });
+
+            grid->addWidget(new QLabel(QString::fromUtf8(row.label)), gridRow, 0);
+            grid->addWidget(button, gridRow, 1);
+            gridRow++;
+        }
+
+        _colourFieldsWidget = new QWidget();
+        _colourFieldsWidget->setAccessibleIdentifier("colours");
+        _colourFieldsWidget->setLayout(grid);
+        layout->insertWidget(layout->count() - 1, _colourFieldsWidget);  // before the trailing stretch
+    }
+    showPreferenceWidget(_colourFieldsWidget);
 }
 
 void PreferenceDialog::showPreferenceWidget(QWidget* widget) {

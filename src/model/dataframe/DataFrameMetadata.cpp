@@ -192,6 +192,9 @@ bool DataFrameMetadata::isReady() const {
     return _ready.load(std::memory_order_acquire);
 }
 
+/**
+ * Used to synchronize metadata loading with dataframe loading
+ */
 void DataFrameMetadata::markReady() {
     {
         // store under the mutex so a waiter can't check _ready, miss this store, then sleep

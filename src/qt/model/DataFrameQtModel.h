@@ -2,26 +2,39 @@
 #define DTP_DATAFRAMEMODEL_H
 
 #include <QAbstractTableModel>
+#include <QColor>
 #include <array>
 
 #include "core/ISubscriber.h"
 #include "model/Theme.h"
+#include "model/UserPreferenceList.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
 
 namespace dtp {
 
 /**
- * One of the issues is that this model needs to know current UI theme to
- * draw columns with correct color. We need colors:
+ * This model draws each column in its type colour, read from the user preferences
+ * (PREF_FIELD_COLOUR_*) and adjusted for WCAG contrast against the theme background.
+ * We need colors:
  *  1) on creation
- *  2) whenever the theme changes
+ *  2) whenever the preferences or the theme change
  */
 class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
     Q_OBJECT
+    DataFramePtr _dataframe;
+    UserPreferenceListPtr _preferences;
+    ThemePtr _theme;
+    size32 _modelRows = 0;
+    size32 _rowsToLoad = 20000;
+    mutable std::vector<QVariant> _cachedHeaders;
+    // indexed directly by ColumnType (max value NAColumn == 64) - avoids constructing/hashing a
+    // std::string on every cell repaint, unlike a map keyed by the PREF_FIELD_COLOUR_* constants.
+    std::array<QColor, NAColumn + 1> _cachedColumnColors;
+    QColor _rowNumberColor;
 
    public:
-    DataFrameQtModel(const DataFramePtr& df, const ThemePtr& theme, QObject* parent = nullptr, bool editable = false);
+    DataFrameQtModel(const DataFramePtr& df, const UserPreferenceListPtr& prefs, const ThemePtr& theme, QObject* parent = nullptr);
 
     ~DataFrameQtModel() override;
 
@@ -41,11 +54,7 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     void handleMessage(Message& msg) override;
 
-    Qt::ItemFlags flags(const QModelIndex& index) const override;
-
-    const DataFramePtr& dataFrame() const {
-        return _dataframe;
-    }
+    const DataFramePtr& dataFrame() const;
 
     DataFrameQtModel(const DataFrameQtModel&) = delete;
 
@@ -55,20 +64,11 @@ class DataFrameQtModel : public QAbstractTableModel, public ISubscriber {
 
     DataFrameQtModel& operator=(DataFrameQtModel&&) = delete;
 
-    void generateColorCache(const ThemePtr& theme);
+    void generateColorCache(const UserPreferenceListPtr& prefs, const ThemePtr& theme);
 
    private:
-    DataFramePtr _dataframe;
-    size32 _modelRows = 0;
-    size32 _rowsToLoad = 20000;
-    bool _editable = false;
-    mutable std::vector<QVariant> _cachedHeaders;
-    // indexed directly by ColumnType (max value NAColumn == 64) - avoids constructing/hashing a
-    // std::string on every cell repaint, unlike a map keyed by the PREF_FIELD_COLOUR_* constants.
-    std::array<QColor, NAColumn + 1> _cachedColumnColors;
-    QColor _rowNumberColor;
+    void refreshColors();
 };
-
 }  // namespace dtp
 
 #endif

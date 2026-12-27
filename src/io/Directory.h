@@ -24,6 +24,8 @@ constexpr std::string_view CONFIG_FILE_EXTENSION = ".conf";
 constexpr std::string_view PREFERENCE_FILE = "preference.json";
 
 constexpr std::string_view THEMES_DIR = "themes";
+// plugins the user adds, inside DIR_DTP
+constexpr std::string_view USER_PLUGINS_DIR = "plugins";
 constexpr std::string_view THEME_FILE_EXT = ".theme";
 
 constexpr std::string_view CSV_EXTENSION = "csv";

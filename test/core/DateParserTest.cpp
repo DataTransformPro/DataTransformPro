@@ -98,7 +98,7 @@ TEST_CASE("short dates which are not all numeric", "[DateParser]") {
     REQUIRE(true == isDate);
 }
 
-TEST_CASE("ambiguous leading token - padded and unpadded agree for day-first locale", "[DateParser]") {
+TEST_CASE("ambiguous leading token - padded and unpadded agree, day-first", "[DateParser]") {
     const QLocale locale(QLocale::English, QLocale::Australia);
     for (const char* value : {"1/02/2024", "01/2/2024", "01/02/2024", "1/2/2024"}) {
         DateParser parser("", locale);
@@ -108,7 +108,7 @@ TEST_CASE("ambiguous leading token - padded and unpadded agree for day-first loc
     }
 }
 
-TEST_CASE("ambiguous leading token - padded and unpadded agree for month-first locale", "[DateParser]") {
+TEST_CASE("ambiguous leading token - padded and unpadded agree, month-first", "[DateParser]") {
     const QLocale locale(QLocale::English, QLocale::UnitedStates);
     for (const char* value : {"1/02/2024", "01/2/2024", "01/02/2024", "1/2/2024"}) {
         DateParser parser("", locale);
@@ -202,7 +202,7 @@ TEST_CASE("ISO Date with UTC offset and no ms", "[DateParser]") {
 // It must terminate the parse rather than being silently skipped - otherwise the digit
 // groups either side of it get concatenated into a single bogus token ("1225"), which can
 // look like a plausible year/day fragment and produce a false-positive date match.
-TEST_CASE("not date - junk character between digit groups is not silently skipped", "[DateParser]") {
+TEST_CASE("not date - junk character between digit groups is not skipped", "[DateParser]") {
     DateParser parser;
 
     bool isDate = parser.parse("1#225");
@@ -290,7 +290,7 @@ TEST_CASE("date format dd-MM-yyyy", "[DateParser]") {
     REQUIRE(1 == formats.size());
 }
 
-TEST_CASE("dateFormats does not accumulate duplicates across repeated parses", "[DateParser]") {
+TEST_CASE("dateFormats does not accumulate duplicates across parses", "[DateParser]") {
     DateParser parser("dd-MM-yyyy");
 
     for (int i = 0; i < 5; i++) {
@@ -301,7 +301,7 @@ TEST_CASE("dateFormats does not accumulate duplicates across repeated parses", "
     REQUIRE(1 == formats.size());
 }
 
-TEST_CASE("processNumericOnlyDate does not accumulate duplicates across repeated parses", "[DateParser]") {
+TEST_CASE("processNumericOnlyDate accumulates no duplicates across parses", "[DateParser]") {
     DateParser parser;
 
     for (int i = 0; i < 5; i++) {
@@ -312,7 +312,7 @@ TEST_CASE("processNumericOnlyDate does not accumulate duplicates across repeated
     REQUIRE(4 == formats.size());
 }
 
-TEST_CASE("tryFullTimestamps does not accumulate duplicates across repeated parses", "[DateParser]") {
+TEST_CASE("tryFullTimestamps does not accumulate duplicates across parses", "[DateParser]") {
     DateParser parser;
 
     for (int i = 0; i < 5; i++) {
@@ -323,7 +323,7 @@ TEST_CASE("tryFullTimestamps does not accumulate duplicates across repeated pars
     REQUIRE(1 == formats.size());
 }
 
-TEST_CASE("dateFormat returns front of dateFormats or empty when none parsed", "[DateParser]") {
+TEST_CASE("dateFormat returns front of dateFormats or empty if none parsed", "[DateParser]") {
     DateParser parser;
 
     REQUIRE(std::string("") == parser.dateFormat());

@@ -65,11 +65,12 @@ void DelimiterAnalyzer::analyzeFully(bool hasHeader) {
 }
 
 void DelimiterAnalyzer::analyzeColumns() {
-    // header processing - header is skipped, not erased, so _lines stays intact for repeat analysis
+    // header processing - header is skipped, not erased, so _lines stays intact for repeat analysis.
+    // _firstLine is kept even without a header, so the user can still pick a one-line file's names
     size_t start = 0;
-    if (_hasHeader && !_delimiters.empty()) {
+    if (!_delimiters.empty()) {
         _firstLine = parseCSVLine(_lines.front(), _delimiters.front());
-        start = 1;
+        if (_hasHeader) start = 1;
     }
 
     // this is slightly wasteful but has a short life
@@ -111,6 +112,10 @@ void DelimiterAnalyzer::analyzeColumns() {
 bool DelimiterAnalyzer::isEmptyFile() const {
     if (_hasHeader) return _lines.size() <= 1;
     return _lines.empty();
+}
+
+bool DelimiterAnalyzer::hasHeader() const {
+    return _hasHeader;
 }
 
 // single column of data from sample

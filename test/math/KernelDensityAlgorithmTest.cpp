@@ -20,7 +20,7 @@ TEST_CASE("KernelDensityAlgorithm - not valid before calculate", "[KernelDensity
     REQUIRE(algo.result()->empty());
 }
 
-TEST_CASE("KernelDensityAlgorithm - valid after calculate with 2 or more samples", "[KernelDensityAlgorithm]") {
+TEST_CASE("KernelDensityAlgorithm - valid after calculate with 2+ samples", "[KernelDensityAlgorithm]") {
     KernelDensityAlgorithm algo;
     algo.process(5.0);
     algo.process(6.0);
@@ -65,7 +65,7 @@ TEST_CASE("KernelDensityAlgorithm - process accepts all numeric overloads", "[Ke
     }
 }
 
-TEST_CASE("KernelDensityAlgorithm - fewer than 2 samples leaves the curve empty", "[KernelDensityAlgorithm]") {
+TEST_CASE("KernelDensityAlgorithm - fewer than 2 samples leaves curve empty", "[KernelDensityAlgorithm]") {
     KernelDensityAlgorithm algo;
     algo.process(5.0);
 
@@ -85,7 +85,7 @@ TEST_CASE("KernelDensityAlgorithm - non-finite samples are ignored", "[KernelDen
 }
 
 // constant data has no spread for Sheather-Jones, so the estimator falls back to Scott's rule
-TEST_CASE("KernelDensityAlgorithm - all samples equal still produces a curve", "[KernelDensityAlgorithm]") {
+TEST_CASE("KernelDensityAlgorithm - equal samples still produce a curve", "[KernelDensityAlgorithm]") {
     KernelDensityAlgorithm algo;
     algo.process(3.0);
     algo.process(3.0);
@@ -101,7 +101,7 @@ TEST_CASE("KernelDensityAlgorithm - all samples equal still produces a curve", "
     REQUIRE(std::fabs(peak->x - 3.0) < (curve->back().x - curve->front().x) / 100.0);
 }
 
-TEST_CASE("KernelDensityAlgorithm - a curve already returned is not changed by a later calculate", "[KernelDensityAlgorithm]") {
+TEST_CASE("KernelDensityAlgorithm - later calculate leaves returned curve", "[KernelDensityAlgorithm]") {
     KernelDensityAlgorithm algo;
     algo.process(1.0);
     algo.process(2.0);

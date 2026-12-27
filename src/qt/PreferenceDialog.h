@@ -28,6 +28,7 @@ class PreferenceDialog : public QDialog {
     QWidget* _quoteFieldsWidget = nullptr;
     QWidget* _displayFieldsWidget = nullptr;
     QWidget* _fontFieldsWidget = nullptr;
+    QWidget* _colourFieldsWidget = nullptr;
     std::vector<UserPreferencePtr> _updatedPreferences;
 
    public:
@@ -61,19 +62,21 @@ class PreferenceDialog : public QDialog {
     void showQuoteFields();
     void showDisplayFields();
     void showFontFields();
+    void showColourFields();
 
     // shared row builders: each show*Fields() method just supplies its own option
     // data, so any structural change (row layout, custom-value handling, etc) is
     // made once here instead of in every show*Fields() method.
-    QWidget* buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field,
+    QWidget* buildOrShowComboRow(QWidget*& cachedWidget, const QString& label, std::string_view category, std::string_view field,
                                  const std::vector<DisplayValue>& options);
-    QWidget* buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, const std::string& category, const std::string& field);
+    QWidget* buildOrShowCheckboxRow(QWidget*& cachedWidget, const QString& label, std::string_view category, std::string_view field);
 
     static void showPreferenceWidget(QWidget* widget);
 
-    void commitComboPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
-    void commitCheckboxPreference(const QWidget* fieldsWidget, const std::string& category, const std::string& field);
-    void commitFontPreference(const QWidget* fieldsWidget, const std::string& familyField, const std::string& sizeField);
+    void commitComboPreference(const QWidget* fieldsWidget, std::string_view category, std::string_view field);
+    void commitCheckboxPreference(const QWidget* fieldsWidget, std::string_view category, std::string_view field);
+    void commitFontPreference(const QWidget* fieldsWidget, std::string_view familyField, std::string_view sizeField);
+    void commitColourPreference(const QWidget* fieldsWidget, std::string_view field);
 };
 
 // Enable serialize to QVariant

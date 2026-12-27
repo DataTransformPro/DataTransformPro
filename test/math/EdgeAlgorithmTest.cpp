@@ -123,7 +123,7 @@ TEST_CASE("Min - calculate is a no-op", "[MinAlgorithm]") {
 
 // min's "no data yet" sentinel is DTP_DOUBLE_MAX - a column that legitimately contains that
 // exact value must not be misreported as invalid just because the result equals the sentinel
-TEST_CASE("Min - valid when the only value processed equals the sentinel DTP_DOUBLE_MAX", "[MinAlgorithm]") {
+TEST_CASE("Min - valid when the only value equals sentinel DTP_DOUBLE_MAX", "[MinAlgorithm]") {
     MinAlgorithm algo;
     algo.process(std::numeric_limits<double>::max());
 

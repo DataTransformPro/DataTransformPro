@@ -1,14 +1,30 @@
 <RCC>
   <qresource prefix="/image">
-    <file>document.png</file>
-    <file>files-and-folders.png</file>
-    <file>folder.png</file>
-    <file>group.png</file>
-    <file>paper.png</file>
+    <file>dataframe.png</file>
+    <file>dataframe_dark.png</file>
     <file>dataframes.png</file>
-    <file>script.png</file>
-    <file>dtp.qss</file>
+    <file>dataframes_dark.png</file>
+    <file>group.png</file>
+    <file>group_dark.png</file>
+    <file>groups.png</file>
+    <file>groups_dark.png</file>
+    <file>report.png</file>
+    <file>report_dark.png</file>
+    <file>reports.png</file>
+    <file>reports_dark.png</file>
+    <file>workspace.png</file>
+    <file>workspace_dark.png</file>
     <file>dark.qss</file>
     <file>light.qss</file>
+    <file>minus-icon.png</file>
+    <file>plus-icon.png</file>
+    <file>down_arrow_dark.png</file>
+    <file>up_arrow_dark.png</file>
+    <file>spin_up_dark.png</file>
+    <file>spin_up_hover_dark.png</file>
+    <file>spin_up_off_dark.png</file>
+    <file>spin_down_dark.png</file>
+    <file>spin_down_hover_dark.png</file>
+    <file>spin_down_off_dark.png</file>
   </qresource>
 </RCC>

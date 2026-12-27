@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """
 Create the zip file uploaded for code review, per the rules in
-ai/code_review_zip.md.
+ai/code_review_zip.md. Change both together.
 
 Usage:
     python3 script/cleanup/create_code_review_zip.py [--dry-run]
 
-Includes src/, test/, include/, performance/ and ai/ (relative to the repo root),
-excluding build-* directories, log/, temp/, tool/, data/, design/, image/, cmake/,
-.claude/, and binary files. Also includes top-level
-CLAUDE.md, README.md, CMakeLists.txt, and script/*/run_*.sh/build_*.sh scripts.
+Only files tracked by Git are zipped. A generated REVIEW_CONTEXT.md adds the
+commit and the "Reviewer notes" section of ai/code_review_zip.md.
 
 Writes dtp_code_review_YYYY_MM_DD_HH_MM_SS.zip to the repo base directory
 (two levels above this script).
@@ -18,94 +16,120 @@ Writes dtp_code_review_YYYY_MM_DD_HH_MM_SS.zip to the repo base directory
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
 import zipfile
 from datetime import datetime
+from fnmatch import fnmatchcase
 from pathlib import Path
 
-INCLUDE_DIRS = ["src", "test", "ai", "include", "performance"]
+RULES_FILE = "ai/code_review_zip.md"
+NOTES_HEADING = "## Reviewer notes"
+CONTEXT_FILE = "REVIEW_CONTEXT.md"
 
-INCLUDE_ROOT_FILES = ["CLAUDE.md", "README.md", "CMakeLists.txt"]
-INCLUDE_ROOT_GLOBS = ["script/*/run_*.sh", "script/*/build_*.sh"]
+# All paths are relative to the repo root. "*" also matches "/"
+INCLUDE_PATTERNS = [
+    "src/*", "test/*", "tool/*", "cmake/*", "script/*", "performance/*", "ai/*", "data/*",
+    "design/*.md", "design/*.txt", "library_license/*", "image/image.qrc",
+    "CMakeLists.txt", "CLAUDE.md", "README.md", "DEVELOPER.md", "SETUP.md", "LICENSE",
+    ".clang-format", ".gitattributes", ".gitignore",
+]
 
-EXCLUDE_DIR_NAMES = {
-    "log",
-    "temp",
-    "tool",
-    "data",
-    "design",
-    "image",
-    "cmake",
-    ".claude",
-}
-
-BINARY_EXTENSIONS = {
-    ".o", ".so", ".dylib", ".a", ".exe", ".dll",
-    ".png", ".jpg", ".jpeg", ".gif", ".ico", ".bmp",
-    ".pdf", ".zip",
-}
+DATA_PREFIX = "data/"
+MAX_DATA_FILE_BYTES = 1024 * 1024
+BINARY_PROBE_BYTES = 8192
 
 
-def is_excluded_dir(name: str) -> bool:
-    return name in EXCLUDE_DIR_NAMES or name.startswith("build-")
+def git(repo_root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=repo_root, check=True, capture_output=True, encoding="utf-8").stdout
 
 
-def collect_files(repo_root: Path) -> list[Path]:
-    files: list[Path] = []
-    for include_dir in INCLUDE_DIRS:
-        base = repo_root / include_dir
-        if not base.is_dir():
-            continue
-        for path in base.rglob("*"):
-            if path.is_dir():
-                continue
-            if any(is_excluded_dir(part) for part in path.relative_to(repo_root).parts[:-1]):
-                continue
-            if path.suffix.lower() in BINARY_EXTENSIONS:
-                continue
-            files.append(path)
+def git_files(repo_root: Path, *args: str) -> list[str]:
+    return sorted(name for name in git(repo_root, "ls-files", "-z", *args).split("\0") if name)
 
-    for name in INCLUDE_ROOT_FILES:
+
+def matches_rules(name: str) -> bool:
+    return any(fnmatchcase(name, pattern) for pattern in INCLUDE_PATTERNS)
+
+
+def is_binary(path: Path) -> bool:
+    with path.open("rb") as f:
+        return b"\0" in f.read(BINARY_PROBE_BYTES)
+
+
+def collect_files(repo_root: Path) -> tuple[list[str], list[str]]:
+    """Return the files to zip, and the data files left out because of their size."""
+    files: list[str] = []
+    too_large: list[str] = []
+    for name in git_files(repo_root):
         path = repo_root / name
-        if path.is_file():
-            files.append(path)
-    for pattern in INCLUDE_ROOT_GLOBS:
-        for path in repo_root.glob(pattern):
-            if path.is_file():
-                files.append(path)
+        # a tracked file can be deleted on disk
+        if not matches_rules(name) or not path.is_file():
+            continue
+        if name.startswith(DATA_PREFIX) and path.stat().st_size > MAX_DATA_FILE_BYTES:
+            too_large.append(name)
+        elif not is_binary(path):
+            files.append(name)
+    return files, too_large
 
-    return sorted(files)
+
+def reviewer_notes(repo_root: Path) -> str:
+    text = (repo_root / RULES_FILE).read_text(encoding="utf-8")
+    _, heading, rest = text.partition(f"\n{NOTES_HEADING}\n")
+    if not heading:
+        raise SystemExit(f"error: no '{NOTES_HEADING}' section in {RULES_FILE}")
+    return NOTES_HEADING + "\n" + rest.split("\n## ", 1)[0].rstrip() + "\n"
+
+
+def review_context(repo_root: Path, created: datetime, too_large: list[str]) -> str:
+    commit = git(repo_root, "log", "-1", "--format=%H %cs %s").strip()
+    branch = git(repo_root, "branch", "--show-current").strip() or "(detached HEAD)"
+    changed = git(repo_root, "status", "--short", "--untracked-files=no").splitlines()
+
+    lines = [
+        "# Review context", "",
+        f"- Created: {created:%Y-%m-%d %H:%M:%S}",
+        f"- Commit: {commit}",
+        f"- Branch: {branch}",
+        f"- Uncommitted changes: {len(changed)} file(s)",
+    ]
+    lines += [f"  - `{line}`" for line in changed]
+    lines.append(f"- Data files left out because of their size: {', '.join(too_large) or 'none'}")
+    return "\n".join(lines) + "\n\n" + reviewer_notes(repo_root)
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Create the zip file uploaded for code review (see ai/code_review_zip.md).",
+        description=f"Create the zip file uploaded for code review (see {RULES_FILE}).",
     )
     parser.add_argument("--dry-run", action="store_true",
-                         help="list the files that would be zipped without writing the zip")
+                        help="list the files that would be zipped without writing the zip")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent.parent
-    files = collect_files(repo_root)
-
+    files, too_large = collect_files(repo_root)
     if not files:
-        print("error: no files found under " + ", ".join(f"{d}/" for d in INCLUDE_DIRS),
-              file=__import__("sys").stderr)
-        raise SystemExit(1)
+        raise SystemExit("error: no files match the rules")
+
+    created = datetime.now()
+    context = review_context(repo_root, created, too_large)
+
+    for name in git_files(repo_root, "--others", "--exclude-standard"):
+        if matches_rules(name):
+            print(f"warning: untracked, not included: {name}", file=sys.stderr)
 
     if args.dry_run:
-        for f in files:
-            print(f.relative_to(repo_root))
-        print(f"\n{len(files)} file(s) would be zipped")
+        print("\n".join([CONTEXT_FILE, *files]))
+        print(f"\n{len(files) + 1} file(s) would be zipped")
         return
 
-    timestamp = datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
-    zip_path = repo_root / f"dtp_code_review_{timestamp}.zip"
-
+    zip_path = repo_root / f"dtp_code_review_{created:%Y_%m_%d_%H_%M_%S}.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for f in files:
-            zf.write(f, f.relative_to(repo_root))
+        zf.writestr(CONTEXT_FILE, context)
+        for name in files:
+            zf.write(repo_root / name, name)
 
-    print(f"created {zip_path.name} ({len(files)} files)")
+    print(f"created {zip_path.name} ({len(files) + 1} files)")
 
 
 if __name__ == "__main__":

@@ -38,7 +38,7 @@ class Row {
 
     void setValidityToken(std::shared_ptr<const std::atomic<bool>> token);
 
-    // False once the MemoryMap this row was read from has unmapped or rewritten its buffer
+    // False once the MemoryMap this row was read from has unmapped its buffer
     // (reload, edit-and-save, destruction, ...) - at that point every std::string_view in
     // _fields is a dangling pointer into freed memory, so callers must not read through it.
     bool isValid() const;

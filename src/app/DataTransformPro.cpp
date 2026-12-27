@@ -2,6 +2,8 @@
 
 #include <cassert>
 #include <QFileDialog>
+#include <QFontDatabase>
+#include <QMessageBox>
 
 #include "../qt/NumericStatisticsMessage.h"
 #include <spdlog/sinks/basic_file_sink.h>
@@ -19,10 +21,10 @@
 #include "../qt/CategoryStatisticsMessage.h"
 #include "../qt/DateStatisticsMessage.h"
 #include "core/Preference.h"
-#include "model/DefaultTheme.h"
+#include "default/DefaultConfiguration.h"
+#include "default/DefaultTheme.h"
 #include "model/PreferenceUpdatedMessage.h"
 #include "model/Report.h"
-#include "model/Script.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "model/dataframe/DataFrameMessage.h"
 #include "qt/PluginDialog.h"
@@ -30,6 +32,7 @@
 #include "qt/ThemeDialog.h"
 
 #include "../qt/ErrorDialog.h"
+#include "qt/LogDialog.h"
 #include "qt/stats/PropertyTable.h"
 #include "qt/tab/TabUtil.h"
 #include "qt/tree/WorkspaceNode.h"
@@ -40,13 +43,18 @@ namespace dtp {
 
 static auto logger = spdlog::basic_logger_mt("DataTransformPro", LOG_FILE());
 
+// DTP_VERSION is the project() version in CMakeLists.txt
+static constexpr const char* VERSION_TEXT =
+    "DataTransformPro\n\nVersion " DTP_VERSION
+    "\n\nCopyright \u00A9 2026 Serge Merzliakov\nLicensed under the GNU LGPL v3.0"
+    "\n\nThis app uses Qt, licensed under the GNU LGPL v3.0.";
+
 DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& application, QWidget* parent)
     : QMainWindow(parent),
       _ui(std::make_unique<Ui::DataTransformPro>()),
       _fileController(this),
       _groupController(_fileController),
       _reportController(_fileController),
-      _scriptController(_fileController),
       _app(application),
       _kdePlugin(nullptr) {
     _ui->setupUi(this);
@@ -61,7 +69,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _fileController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     _groupController.initializeUI(_ui->workspaceTree);
     _reportController.initializeUI(_ui->workspaceTree, _ui->dataTab);
-    _scriptController.initializeUI(_ui->workspaceTree, _ui->dataTab);
     // same flow as File -> Load, including its error dialogs
     connect(_ui->workspaceTree, &WorkspaceTree::loadDataFrameRequested, this, &DataTransformPro::loadFile);
     PubSub::instance()->subscribe(NumericStatisticsMessage::typeID, this);
@@ -85,7 +92,6 @@ DataTransformPro::DataTransformPro(const std::shared_ptr<QApplication>& applicat
     _ui->propertyTable->verticalHeader()->hide();
     loadPlugins();
     _reportController.setPluginLibrary(_pluginLibrary.get());
-    _scriptController.setPluginLibrary(_pluginLibrary.get());
 }
 
 DataTransformPro::~DataTransformPro() {
@@ -98,7 +104,10 @@ DataTransformPro::~DataTransformPro() {
 void DataTransformPro::loadPlugins() {
     try {
         _pluginLibrary = std::make_shared<PluginLibrary>();
-        if (_pluginLibrary->load()) {
+        const bool loaded = _pluginLibrary->load();
+        // after the bundled plugins, so those stay the first match for an interface
+        _pluginLibrary->loadFrom(PluginLibrary::userPluginPath());
+        if (loaded) {
             initializeDensityPlot();
         }
     } catch (std::exception& e) {
@@ -223,15 +232,11 @@ void DataTransformPro::selectTreeItem() const {
             const QString dfName = item->text(0);
             _reportController.showReport(dfName, item->document());
         }
-        if (nodeId == NODE_SCRIPT) {
-            const QString dfName = item->text(0);
-            _scriptController.showReport(dfName, item->document());
-        }
     }
 }
 
 /**
- * Closes the tab only - the dataframe, report or script stays in the workspace and tree,
+ * Closes the tab only - the dataframe or report stays in the workspace and tree,
  * and selecting its tree item recreates the tab.
  * @param index
  */
@@ -242,32 +247,24 @@ void DataTransformPro::closeTab(int index) const {
     // widths are otherwise only saved with the workspace, and the tab is about to go
     if (const DataFrameTab* df = dynamic_cast<DataFrameTab*>(page)) df->saveColumnWidths();
     _ui->dataTab->removeTab(index);
-    // report/script documents are owned by the workspace, dataframe models by the tab
+    // report documents are owned by the workspace, dataframe models by the tab
     page->deleteLater();
 }
 
 /**
- * Reopens the report and script tabs that were open when the workspace was saved. Dataframe tabs
+ * Reopens the report tabs that were open when the workspace was saved. Dataframe tabs
  * are reopened by FileController as each dataframe's load completes.
  */
 void DataTransformPro::restoreTabs() const {
     const WorkspacePtr& wk = _fileController.workspace();
     if (wk == nullptr) return;
 
-    const std::vector<TextDocumentPtr> scripts = wk->allScripts();
     for (const WorkspaceTab& tab : _fileController.tabsToRestore()) {
         if (tab.type == WorkspaceTab::REPORT) {
             const TextDocumentPtr report = wk->getReport(tab.id);
             const DataFramePtr df = report != nullptr ? wk->getDataFrame(reportDataFrameId(report)) : nullptr;
             if (df == nullptr) continue;
             _reportController.showReport(QString::fromStdString(df->name()), report);
-        } else if (tab.type == WorkspaceTab::SCRIPT) {
-            const auto it = std::ranges::find_if(scripts, [&tab](const TextDocumentPtr& s) { return scriptId(s) == tab.id; });
-            if (it == scripts.end()) continue;
-            const TextDocumentPtr& script = *it;
-            const DataFramePtr df = wk->getDataFrame(scriptDataFrameId(script));
-            if (df == nullptr) continue;
-            _scriptController.showReport(QString::fromStdString(df->name()), script);
         } else {
             continue;
         }
@@ -306,7 +303,9 @@ void DataTransformPro::shutdown() const {
 void DataTransformPro::loadConfig(const std::string& dir) {
     std::filesystem::path p(dir);
     p /= DIR_DTP;
+    if (!exists(p)) createDefaultDirectories(p);  // first run - a failure is fatal, as nothing can be saved
     p /= APP_CONFIG_FILE;
+    if (!exists(p)) createDefaultConfiguration(p);
     _config = ApplicationConfiguration::load(p);
     if (_config == nullptr) {
         logger->error("application configuration could not be loaded from {}. Default configuration not created as well.", p.string());
@@ -486,6 +485,19 @@ void DataTransformPro::showPlugins() {
     dialog.exec();
 }
 
+void DataTransformPro::showLog() {
+    LogDialog dialog;
+    dialog.exec();
+}
+
+void DataTransformPro::showVersion() {
+    QMessageBox::about(this, "Version", VERSION_TEXT);
+}
+
+void DataTransformPro::showAboutQt() {
+    QMessageBox::aboutQt(this);
+}
+
 void DataTransformPro::selectTheme() {
     if (_config == nullptr) return;
 
@@ -507,6 +519,8 @@ void DataTransformPro::loadStyleSheet(const std::string& resourcePath) const {
 
         // 2. Set the application-wide style sheet
         _app->setStyleSheet(styleSheet);
+        // QLineEdit family comes from the platform fixed font (ai/ui_standard.md); the qss sets only its size
+        QApplication::setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont), "QLineEdit");
         styleSheetFile.close();
         logger->debug("Stylesheet loaded from {}", resourcePath);
     } else {

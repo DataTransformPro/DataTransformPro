@@ -59,7 +59,7 @@ TEST_CASE("DateStatistics - summaryRowCount is fixed", "[ColumnStatistics]") {
     REQUIRE(4 == stats.summaryRowCount());
 }
 
-TEST_CASE("ColumnStatistics - type() dispatches virtually through base pointer", "[ColumnStatistics]") {
+TEST_CASE("ColumnStatistics - type() dispatches virtually via base pointer", "[ColumnStatistics]") {
     ColumnStatisticsPtr numeric = std::make_shared<NumericStatistics>();
     ColumnStatisticsPtr string = std::make_shared<StringStatistics>();
     ColumnStatisticsPtr category = std::make_shared<CategoryStatistics>();

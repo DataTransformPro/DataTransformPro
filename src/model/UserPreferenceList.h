@@ -37,9 +37,9 @@ class UserPreferenceList {
 
     std::vector<UserPreferencePtr> category(const std::string& category) const;
 
-    std::vector<UserPreferencePtr> preference(const std::string& name) const;
+    std::vector<UserPreferencePtr> preference(std::string_view name) const;
 
-    UserPreferencePtr preference(const std::string& category, const std::string& name) const;
+    UserPreferencePtr preference(std::string_view category, std::string_view name) const;
 
     void addPreference(UserPreferencePtr pref);
 
@@ -47,7 +47,7 @@ class UserPreferenceList {
 
     UserPreferencePtr findPreference(const UserPreferencePtr& match) const;
 
-    void updatePreference(const std::string& category, const std::string& name, const std::string& value);
+    void updatePreference(std::string_view category, std::string_view name, const std::string& value);
 
     void load(const std::filesystem::path& conf);
 

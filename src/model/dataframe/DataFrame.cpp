@@ -73,16 +73,21 @@ void DataFrame::load(const std::atomic<bool>* cancelRequested) {
     if (!_metadata) throw LoadException("Metadata must be set before loading a data frame");
     try {
         const QString path = QString::fromStdString(_path.string());
-        _map = std::make_shared<MemoryMap>(_preferences, _metadata);
-        if (!_map->loadFile(path, _metadata->hasHeader(), cancelRequested)) {
+        auto map = std::make_shared<MemoryMap>(_preferences, _metadata);
+        if (!map->loadFile(path, _metadata->hasHeader(), cancelRequested)) {
             // a cancel is not a failure - the caller re-checks cancelRequested
             if (cancelRequested && cancelRequested->load(std::memory_order_relaxed)) return;
             throw LoadException("Failed to load dataframe from file: " + _path.string());
         }
+        _map = std::move(map);
     } catch (std::exception& e) {
         logger->error("Error loading DataFrame from file {}: {}", _path.string(), e.what());
         throw;
     }
+}
+
+bool DataFrame::isLoaded() const {
+    return _map != nullptr;
 }
 
 DataFrame::~DataFrame() {
@@ -91,23 +96,32 @@ DataFrame::~DataFrame() {
 }
 
 bool DataFrame::row(size64 rowIdx, std::vector<std::string_view>& rows) const {
+    if (!_map) {
+        rows.clear();
+        return false;
+    }
     return _map->row(rows, rowIdx);
 }
 
 bool DataFrame::row(size64 rowIdx, const RowPtr& rows) const {
+    if (!_map) {
+        rows->clear();
+        return false;
+    }
     return _map->row(rows, rowIdx);
 }
 
 // only for filter frame creation - specific use case
 const std::string& DataFrame::columnName(size64 col) const {
-    if (_map->columnCount() <= col) {
+    if (!_map || _map->columnCount() <= col) {
         return EMPTY_STRING;
     }
     return _map->columnName(col);
 }
 
 const std::vector<std::string>& DataFrame::columnNames() const {
-    return _map->columnNames();
+    static const std::vector<std::string> noColumns;
+    return _map ? _map->columnNames() : noColumns;
 }
 
 void DataFrame::setMetadata(const DataFrameMetadataPtr& meta) {
@@ -120,7 +134,7 @@ std::string_view DataFrame::operator()(size64 col, size64 row) const {
 }
 
 std::string_view DataFrame::at(size64 col, size64 row) const {
-    if (col >= _map->columnCount() || row >= _map->rowCount()) {
+    if (!_map || col >= _map->columnCount() || row >= _map->rowCount()) {
         return std::string_view{};
     }
     std::string_view view = _map->at(col, row);
@@ -129,11 +143,11 @@ std::string_view DataFrame::at(size64 col, size64 row) const {
 }
 
 size64 DataFrame::columnCount() const {
-    return _map->columnCount();
+    return _map ? _map->columnCount() : 0;
 }
 
 size32 DataFrame::estimateColumnWidth(size64 col) const {
-    return _map->estimateColumnWidth(col);
+    return _map ? _map->estimateColumnWidth(col) : 0;
 }
 
 DataFrameMetadataPtr DataFrame::metadata() const {
@@ -145,7 +159,7 @@ const UserPreferenceListPtr& DataFrame::preferences() const {
 }
 
 size64 DataFrame::rowCount() const {
-    return _map->rowCount();
+    return _map ? _map->rowCount() : 0;
 }
 
 const std::string& DataFrame::name() const {

@@ -7,7 +7,7 @@
 
 using namespace dtp;
 
-TEST_CASE("RenameMessage holds the document, old and new names and its type id", "[RenameMessage]") {
+TEST_CASE("RenameMessage holds the document, old and new names and type id", "[RenameMessage]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     TextDocumentPtr doc = std::make_shared<QTextDocument>("body");
 

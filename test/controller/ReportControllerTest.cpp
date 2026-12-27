@@ -82,7 +82,7 @@ TEST_CASE("ReportController - initializeUI throws when the tree is null", "[Repo
     REQUIRE_THROWS_AS(reports.initializeUI(nullptr, &tabs), std::invalid_argument);
 }
 
-TEST_CASE("ReportController - initializeUI throws when the tab container is null", "[ReportController]") {
+TEST_CASE("ReportController - initializeUI throws on null tab container", "[ReportController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController files;
     WorkspaceTree tree;
@@ -91,7 +91,7 @@ TEST_CASE("ReportController - initializeUI throws when the tab container is null
     REQUIRE_THROWS_AS(reports.initializeUI(&tree, nullptr), std::invalid_argument);
 }
 
-TEST_CASE("ReportController - setPluginLibrary throws when the library is null", "[ReportController]") {
+TEST_CASE("ReportController - setPluginLibrary throws on null library", "[ReportController]") {
     FileController files;
     ReportController reports(files);
 
@@ -99,7 +99,7 @@ TEST_CASE("ReportController - setPluginLibrary throws when the library is null",
 }
 
 #ifdef DTP_OSX
-TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested handles known and unknown dataframes", "[ReportController][SamplePlugins]") {
+TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested known and unknown ids", "[ReportController][SamplePlugins]") {
     // choosing a plugin publishes ReportCreatedMessage, which the tree (a subscriber) shows under Reports
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);
@@ -116,7 +116,7 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - generateReportRequested hand
     REQUIRE(tree.reportsItem()->childCount() == 1);
 }
 
-TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog publishes no report", "[ReportController][SamplePlugins]") {
+TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling plugin dialog publishes no report", "[ReportController][SamplePlugins]") {
     bool okEnabled = false;
     answerChoosePluginDialog(false, okEnabled);
     REQUIRE_NOTHROW(emit tree.generateReportRequested(df->id()));
@@ -124,7 +124,7 @@ TEST_CASE_METHOD(ReportFixture, "ReportController - cancelling the plugin dialog
     REQUIRE(tree.reportsItem()->childCount() == 0);
 }
 
-TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one dataframe get different ids", "[ReportController]") {
+TEST_CASE_METHOD(ReportFixture, "ReportController - two reports for one dataframe differ in id", "[ReportController]") {
     // both reports appear in the tree with the same name (the dataframe's), but are separate documents
     bool okEnabled = false;
     answerChoosePluginDialog(true, okEnabled);

@@ -18,7 +18,11 @@ class PluginLibrary {
     // their code lives in the plugin and must not outlive it.
     ~PluginLibrary();
 
+    // Loads the plugins in path()
     bool load();
+
+    // Loads the plugins in `path` after those already loaded; a missing directory has none.
+    bool loadFrom(const QString& path);
 
     // Returns the first loaded plugin implementing interface T (e.g.
     // library.plugin<KernelDensityPluginInterface>()), or nullptr if none does.
@@ -72,6 +76,10 @@ class PluginLibrary {
     const QString& path() const;
 
     static const QString& pluginPath();
+
+    // <home>/.DataTransformPro/plugins, for plugins the user adds: an installed macOS app is
+    // signed, so nothing can be added to pluginPath() inside it.
+    static const QString& userPluginPath();
 
     PluginLibrary(const PluginLibrary&) = delete;
 

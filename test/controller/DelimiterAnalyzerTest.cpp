@@ -320,6 +320,22 @@ TEST_CASE("analyzeSimply - one line without header is not empty", "[DelimiterAna
     REQUIRE_FALSE(da.isEmptyFile());
 }
 
+// FileController re-analyzes a one-line file without a header so it is not rejected as empty
+TEST_CASE("analyzeFully - one line without header is not empty", "[DelimiterAnalyzer]") {
+    std::vector<std::string> data;
+    data.push_back(std::string("bob,42,red"));
+
+    DelimiterAnalyzer da(data);
+    da.analyzeFully(false);
+
+    REQUIRE_FALSE(da.isEmptyFile());
+    REQUIRE_FALSE(da.hasHeader());
+    REQUIRE(da.chosenDelimiter() == ",");
+    REQUIRE(da.columns().size() == 3);
+    // kept so the dialog can show real names if the user marks the line as a header
+    REQUIRE(da.firstLine() == std::vector<std::string>{"bob", "42", "red"});
+}
+
 TEST_CASE("setDelimiter re-parses the sample with the new delimiter", "[DelimiterAnalyzer]") {
     std::vector<std::string> data;
     data.push_back(std::string("name;born,place"));

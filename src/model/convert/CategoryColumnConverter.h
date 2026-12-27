@@ -38,7 +38,7 @@ class CategoryColumnConverter : public ColumnConverter {
 
     CategoryColumnConverter& operator=(CategoryColumnConverter&&) = delete;
 
-    static constexpr const char* CONVERTER_CATEGORY = "category";
+    static constexpr std::string_view CONVERTER_CATEGORY = "category";
 };
 
 }  // namespace dtp

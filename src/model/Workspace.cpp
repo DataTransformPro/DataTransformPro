@@ -10,8 +10,6 @@
 #include "dataframe/DataFrameLoader.h"
 #include "dataframe/DataFrameMessage.h"
 #include "ReportMessage.h"
-#include "Script.h"
-#include "ScriptMessage.h"
 #include "LoadException.h"
 #include "SaveException.h"
 #include "convert/InputConversion.h"
@@ -31,8 +29,6 @@ constexpr std::string_view TAB_TYPE = "type";
 constexpr std::string_view TAB_ID = "id";
 constexpr std::string_view FIRST_VERSION = "1";
 constexpr std::string_view REPORTS = "reports";
-constexpr std::string_view SCRIPTS = "scripts";
-constexpr std::string_view TRANSFORMS = "transforms";
 constexpr std::string_view LAST_DIR = "lastDir";
 constexpr std::string_view PREFERENCES = "preferences";
 
@@ -76,8 +72,6 @@ void Workspace::initSubscribers() {
     PubSub::instance()->subscribe(DataFrameLoadedMessage::typeID, this);
     PubSub::instance()->subscribe(ReportCreatedMessage::typeID, this);
     PubSub::instance()->subscribe(DeleteReportMessage::typeID, this);
-    PubSub::instance()->subscribe(ScriptCreatedMessage::typeID, this);
-    PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
 }
 
 DataFrameVectorPtr Workspace::allDataFrames() const {
@@ -152,18 +146,6 @@ void Workspace::deleteReport(const TextDocumentPtr& report) {
     logger->debug("Report {} deleted from workspace {}", id, name());
 }
 
-void Workspace::addScript(const TextDocumentPtr& script) {
-    if (script == nullptr) return;
-    if (std::ranges::find(_scripts, script) != _scripts.end()) return;
-    _scripts.push_back(script);
-}
-
-void Workspace::deleteScript(const TextDocumentPtr& script) {
-    if (std::erase(_scripts, script) > 0) {
-        logger->debug("Script deleted from workspace {}", name());
-    }
-}
-
 void Workspace::deleteFileGroup(const Id& groupId) {
     if (_fileGroups.erase(groupId) > 0) {
         logger->debug("File group id {} deleted from workspace {}", groupId, name());
@@ -174,7 +156,7 @@ void Workspace::deleteFileGroup(const Id& groupId) {
 // load a new dataframe into this workspace - we know little about it yet
 // async
 void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
-                                 const std::string& delim, const UserPreferenceListPtr& globalPrefs) {
+                                 const std::string& delim, bool hasHeader, const UserPreferenceListPtr& globalPrefs) {
     assert(columnTypes.size() > 0);
     const size64 hash = hashPath(path);
     // a previous failed load of this path must not block reopening it
@@ -187,6 +169,7 @@ void Workspace::loadNewDataFrame(const std::filesystem::path& path, const std::v
         for (const auto& columnType : columnTypes) metaData->setColumnType(col++, columnType);
 
         metaData->setDelimiter(delim);
+        metaData->setHeader(hasHeader);
         // TODO column types in metadata...maybe
         // spawn thread
         initiateLoader(NO_ID, metaData, path, globalPrefs, conversion);
@@ -227,16 +210,6 @@ void Workspace::handleMessage(Message& msg) {
             deleteReport(drm.report());
             break;
         }
-        case ScriptCreatedMessage::typeID: {
-            const ScriptCreatedMessage& scm = dynamic_cast<const ScriptCreatedMessage&>(msg);
-            addScript(scm.script());
-            break;
-        }
-        case DeleteScriptMessage::typeID: {
-            const DeleteScriptMessage& dsm = dynamic_cast<const DeleteScriptMessage&>(msg);
-            deleteScript(dsm.script());
-            break;
-        }
     }
 }
 
@@ -252,7 +225,7 @@ void Workspace::loadWorkspaceDataFrame(const nlohmann::json& dfJson, const UserP
             logger->error("Invalid dataframe in workspace [{}]: no path in workspace config: ", dfId);
             return;
         }
-        // TODO assumes CSV header exists
+        // header flag is restored with the metadata
         DataFrameMetadataPtr metaData = loadDataFrameMetadata(dfJson);
         InputConversionPtr conversion = std::make_shared<InputConversion>();
         initiateLoader(dfId, metaData, dfPath, globalPrefs, conversion);
@@ -405,16 +378,6 @@ std::filesystem::path Workspace::save(const std::filesystem::path& p) {
         saveReport(report, reportArray);
     }
     wkJson[REPORTS] = reportArray;
-
-    // scripts, as plain text
-    nlohmann::ordered_json scriptArray = nlohmann::json::array();
-    for (const TextDocumentPtr& script : _scripts) {
-        saveScript(script, scriptArray);
-    }
-    wkJson[SCRIPTS] = scriptArray;
-
-    // transforms
-    wkJson[TRANSFORMS] = {};
 
     // write to a temp file first so a failed/partial write never truncates an existing workspace file
     std::filesystem::path tempPath = path;
@@ -588,18 +551,6 @@ std::shared_ptr<Workspace> Workspace::load(const std::filesystem::path& path, co
                 }
             }
         }
-        // optional - older workspace files do not have scripts
-        if (tbl.contains(SCRIPTS)) {
-            for (const auto& item : tbl[SCRIPTS]) {
-                // one bad script must not abort the whole load
-                try {
-                    wk->addScript(loadScript(item));
-                } catch (const std::exception& e) {
-                    // already logged by loadScript
-                    logger->warn("Skipping failed script load in workspace [{}]: {}", name, e.what());
-                }
-            }
-        }
 
         // open tabs - only recorded from version "2" on, older files always wrote an empty array
         const std::string version = tbl.value(WORKSPACE_VERSION, std::string(FIRST_VERSION));
@@ -676,14 +627,6 @@ int Workspace::dataFrameCount() const {
 
 int Workspace::reportCount() const {
     return static_cast<int>(_reports.size());
-}
-
-std::vector<TextDocumentPtr> Workspace::allScripts() const {
-    return _scripts;
-}
-
-int Workspace::scriptCount() const {
-    return static_cast<int>(_scripts.size());
 }
 
 const Id& Workspace::id() const {

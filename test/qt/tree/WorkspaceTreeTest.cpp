@@ -6,12 +6,12 @@
 #include "../../helper/PreferenceHelper.h"
 #include "core/ISubscriber.h"
 #include "core/PubSub.h"
+#include "default/DefaultTheme.h"
 #include "model/FileGroup.h"
 #include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
-#include "model/Script.h"
-#include "model/ScriptMessage.h"
+#include "model/ThemeUpdatedMessage.h"
 #include "model/Workspace.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
@@ -31,31 +31,57 @@ WorkspacePtr makeWorkspace(const std::string& name) {
     return std::make_shared<Workspace>(generateId("w"), name);
 }
 
+// true if the node shows the :/image/<name>[_dark].png icon - QIcon keeps no file name, so compare pixels
+bool hasIcon(const QTreeWidgetItem* item, const std::string& name, bool dark) {
+    const std::string resource = ":/image/" + name + (dark ? "_dark" : "") + ".png";
+    const QImage expected = QIcon(QString::fromStdString(resource)).pixmap(16, 16).toImage();
+    return item != nullptr && !expected.isNull() && item->icon(0).pixmap(16, 16).toImage() == expected;
+}
+
+void publishTheme(const ThemePtr& theme) {
+    ThemeUpdatedMessage msg(theme);
+    PubSub::instance()->publish(msg);
+}
+
+// one node of every type: dataframe, group with a dataframe, report
+void addOneOfEachNode(WorkspaceTree& tree) {
+    const DataFramePtr df = makeDataFrame("orders");
+    tree.addDataFrame(df);
+    tree.addGroup(std::make_shared<FileGroup>("Group A"), false);
+    WorkspaceTree::addDataFrameToGroup(df, dynamic_cast<WorkspaceTreeItemRawPtr>(tree.groupsItem()->child(0)));
+    tree.addReport(df, std::make_shared<QTextDocument>("report"));
+}
+
+// every node shows the light or dark icon for its type
+void requireIcons(const WorkspaceTree& tree, bool dark) {
+    REQUIRE(hasIcon(tree.rootItem(), "workspace", dark));
+    REQUIRE(hasIcon(tree.dataFramesItem(), "dataframes", dark));
+    REQUIRE(hasIcon(tree.dataFramesItem()->child(0), "dataframe", dark));
+    REQUIRE(hasIcon(tree.groupsItem(), "groups", dark));
+    REQUIRE(hasIcon(tree.groupsItem()->child(0), "group", dark));
+    REQUIRE(hasIcon(tree.groupsItem()->child(0)->child(0), "dataframe", dark));
+    REQUIRE(hasIcon(tree.reportsItem(), "reports", dark));
+    REQUIRE(hasIcon(tree.reportsItem()->child(0), "report", dark));
+}
+
 }  // namespace
 
-TEST_CASE("WorkspaceTree constructor builds the Files, Groups, Reports and Scripts nodes", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree constructor builds Files/Groups/Reports", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
 
     REQUIRE(tree.rootItem() != nullptr);
-    REQUIRE(tree.rootItem()->childCount() == 4);
+    REQUIRE(tree.rootItem()->childCount() == 3);
     REQUIRE(tree.dataFramesItem()->text(0).toStdString() == "Files");
     REQUIRE(tree.groupsItem()->text(0).toStdString() == "Groups");
     REQUIRE(tree.reportsItem()->text(0).toStdString() == "Reports");
     REQUIRE(tree.dataFramesItem()->workSpaceData().nodeId == NODE_DATAFRAME_ALL);
     REQUIRE(tree.groupsItem()->workSpaceData().nodeId == NODE_GROUP_ALL);
     REQUIRE(tree.reportsItem()->workSpaceData().nodeId == NODE_REPORT_ALL);
-
-    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
-    REQUIRE(scriptsNode != nullptr);
-    REQUIRE(scriptsNode == tree.rootItem()->child(3));  // Scripts comes after Reports
-    REQUIRE(scriptsNode->text(0).toStdString() == "Scripts");
-    REQUIRE(scriptsNode->workSpaceData().nodeId == NODE_SCRIPT_ALL);
-    REQUIRE(scriptsNode->childCount() == 0);
 }
 
-TEST_CASE("WorkspaceTree addDataFrame adds a child node under the Files item", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree addDataFrame adds a child under the Files item", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -97,7 +123,7 @@ TEST_CASE("WorkspaceTree addReport adds a child node under the Reports item", "[
     REQUIRE(child->document() == report);
 }
 
-TEST_CASE("WorkspaceTree addReport gives two reports on the same dataframe distinct ids", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree addReport gives distinct ids per report", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -116,7 +142,7 @@ TEST_CASE("WorkspaceTree addReport gives two reports on the same dataframe disti
     REQUIRE(first->workSpaceData().itemObjectId != second->workSpaceData().itemObjectId);
 }
 
-TEST_CASE("WorkspaceTree addDataFrameToGroup adds a dataframe node under a group node", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree addDataFrameToGroup adds a node under the group", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -136,7 +162,7 @@ TEST_CASE("WorkspaceTree addDataFrameToGroup adds a dataframe node under a group
     REQUIRE(child->workSpaceData().itemObjectId == df->id());
 }
 
-TEST_CASE("WorkspaceTree addGroup adds a group node together with its existing dataframes", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree addGroup adds a group node with its dataframes", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -155,7 +181,7 @@ TEST_CASE("WorkspaceTree addGroup adds a group node together with its existing d
     REQUIRE(groupNode->childCount() == 2);
 }
 
-TEST_CASE("WorkspaceTree setWorkspace names the root node and loads existing groups", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree setWorkspace names the root and loads groups", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -173,7 +199,7 @@ TEST_CASE("WorkspaceTree setWorkspace names the root node and loads existing gro
     REQUIRE(tree.groupsItem()->isExpanded());
 }
 
-TEST_CASE("WorkspaceTree setWorkspace loads saved reports under their dataframe", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree setWorkspace loads reports under their dataframe", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -199,34 +225,7 @@ TEST_CASE("WorkspaceTree setWorkspace loads saved reports under their dataframe"
     REQUIRE_FALSE(reportNode->isSelected());
 }
 
-TEST_CASE("WorkspaceTree setWorkspace loads saved scripts under their dataframe", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    WorkspacePtr ws = makeWorkspace("Project S");
-    DataFramePtr df = makeDataFrame("sales");
-    ws->addDataFrame(df);
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script body");
-    setScriptDataFrameId(*script, df->id());
-    ws->addScript(script);
-    TextDocumentPtr orphan = std::make_shared<QTextDocument>("orphan");  // dataframe not in the workspace
-    setScriptDataFrameId(*orphan, "df-missing");
-    ws->addScript(orphan);
-
-    tree.setWorkspace(ws);
-
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-    REQUIRE(tree.scriptsItem()->isExpanded());
-    const WorkspaceTreeItemRawPtr scriptNode = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
-    REQUIRE(scriptNode != nullptr);
-    REQUIRE(scriptNode->text(0).toStdString() == "sales");
-    REQUIRE(scriptNode->workSpaceData().nodeId == NODE_SCRIPT);
-    REQUIRE(scriptNode->dataFrameId() == df->id());
-    REQUIRE(scriptNode->document() == script);
-    REQUIRE_FALSE(scriptNode->isSelected());
-}
-
-TEST_CASE("WorkspaceTree setWorkspace skips saved reports whose dataframe is not in the workspace", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree setWorkspace skips reports with unknown dataframe", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -260,7 +259,7 @@ TEST_CASE("WorkspaceTree removeWorkspace clears the Files and Groups nodes", "[W
     REQUIRE(tree.groupsItem()->childCount() == 0);
 }
 
-TEST_CASE("WorkspaceTree handleMessage removes the workspace on a WorkspaceDeletedMessage", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removes the workspace on WorkspaceDeletedMessage", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -275,7 +274,7 @@ TEST_CASE("WorkspaceTree handleMessage removes the workspace on a WorkspaceDelet
     REQUIRE(tree.dataFramesItem()->childCount() == 0);
 }
 
-TEST_CASE("WorkspaceTree selectTreeItem selects the node matching the given label", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree selectTreeItem selects the node with the label", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -294,7 +293,7 @@ TEST_CASE("WorkspaceTree selectTreeItem selects the node matching the given labe
     REQUIRE_FALSE(customersNode->isSelected());
 }
 
-TEST_CASE("WorkspaceTree selectTreeItem selects only the Files node, not group or report nodes with the same name", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree selectTreeItem picks only the Files node by name", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -314,7 +313,7 @@ TEST_CASE("WorkspaceTree selectTreeItem selects only the Files node, not group o
     REQUIRE_FALSE(tree.reportsItem()->child(0)->isSelected());
 }
 
-TEST_CASE("WorkspaceTree selectTreeItem with an unknown label clears the selection", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree selectTreeItem with unknown label clears selection", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -327,7 +326,7 @@ TEST_CASE("WorkspaceTree selectTreeItem with an unknown label clears the selecti
     REQUIRE(tree.selectedItems().isEmpty());
 }
 
-TEST_CASE("WorkspaceTree editingItem tracks the item open in the inline editor", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree editingItem tracks the item in the inline editor", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -347,7 +346,7 @@ TEST_CASE("WorkspaceTree editingItem tracks the item open in the inline editor",
 // Row removal closes the editor without calling closeEditor(), so the tree must drop the pointer itself.
 // A stale pointer is only dereferenced inside uninstrumented Qt (setFlags), which ASan cannot see, so
 // these assert on editingItem() directly.
-TEST_CASE("WorkspaceTree removeWorkspace while a new group is being named stops editing", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeWorkspace while naming a group stops editing", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -360,7 +359,7 @@ TEST_CASE("WorkspaceTree removeWorkspace while a new group is being named stops 
     REQUIRE(tree.editingItem() == nullptr);
 }
 
-TEST_CASE("WorkspaceTree removeWorkspace while the workspace is being renamed keeps editing the root", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeWorkspace mid-rename keeps editing the root", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -387,7 +386,7 @@ TEST_CASE("WorkspaceTree removeGroup of the group being named stops editing", "[
     REQUIRE(tree.editingItem() == nullptr);
 }
 
-TEST_CASE("WorkspaceTree removeGroup of another group keeps editing the group being named", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeGroup elsewhere keeps editing the new group", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -415,114 +414,7 @@ TEST_CASE("WorkspaceTree removeWorkspace also clears the Reports node", "[Worksp
     REQUIRE(tree.reportsItem()->childCount() == 0);
 }
 
-TEST_CASE("WorkspaceTree addScriptItem adds a child node under the Scripts item", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    DataFramePtr df = makeDataFrame("nightly summary");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script body");
-
-    const WorkspaceTreeItemRawPtr child = tree.addScriptItem(df, script);
-
-    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
-    REQUIRE(scriptsNode->childCount() == 1);
-    REQUIRE(child != nullptr);
-    REQUIRE(child == scriptsNode->child(0));
-    REQUIRE(child->text(0).toStdString() == "nightly summary");
-    REQUIRE(child->workSpaceData().nodeId == NODE_SCRIPT);
-    REQUIRE(child->dataFrameId() == df->id());
-    REQUIRE_FALSE(child->workSpaceData().itemObjectId.empty());
-    REQUIRE(child->workSpaceData().itemObjectId != df->id());
-    REQUIRE(child->document() == script);
-    // the other top-level nodes are untouched
-    REQUIRE(tree.reportsItem()->childCount() == 0);
-    REQUIRE(tree.dataFramesItem()->childCount() == 0);
-}
-
-TEST_CASE("WorkspaceTree addScript expands the Scripts node and selects only the new script", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    DataFramePtr df = makeDataFrame("orders");
-    tree.addDataFrame(df);
-    tree.selectTreeItem("orders");
-    REQUIRE(tree.dataFramesItem()->child(0)->isSelected());
-
-    tree.addScript(df, std::make_shared<QTextDocument>("script body"));
-
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-    REQUIRE(tree.scriptsItem()->isExpanded());
-    REQUIRE(tree.selectedItems().size() == 1);
-    REQUIRE(tree.scriptsItem()->child(0)->isSelected());
-    REQUIRE_FALSE(tree.dataFramesItem()->child(0)->isSelected());
-}
-
-TEST_CASE("WorkspaceTree addScript keeps the Scripts node sorted by name", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    tree.addScript(makeDataFrame("orders"), std::make_shared<QTextDocument>("first"));
-    tree.addScript(makeDataFrame("customers"), std::make_shared<QTextDocument>("second"));
-    tree.addScript(makeDataFrame("products"), std::make_shared<QTextDocument>("third"));
-
-    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
-    REQUIRE(scriptsNode->childCount() == 3);
-    REQUIRE(scriptsNode->child(0)->text(0).toStdString() == "customers");
-    REQUIRE(scriptsNode->child(1)->text(0).toStdString() == "orders");
-    REQUIRE(scriptsNode->child(2)->text(0).toStdString() == "products");
-    // the last one added stays selected after sorting
-    REQUIRE(tree.selectedItems().size() == 1);
-    REQUIRE(scriptsNode->child(2)->isSelected());
-}
-
-TEST_CASE("WorkspaceTree addScript gives two scripts on the same dataframe distinct ids", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    DataFramePtr df = makeDataFrame("orders");
-    tree.addScript(df, std::make_shared<QTextDocument>("first"));
-    tree.addScript(df, std::make_shared<QTextDocument>("second"));
-
-    const WorkspaceTreeItemRawPtr scriptsNode = tree.scriptsItem();
-    REQUIRE(scriptsNode->childCount() == 2);
-    const WorkspaceTreeItemRawPtr first = dynamic_cast<WorkspaceTreeItemRawPtr>(scriptsNode->child(0));
-    const WorkspaceTreeItemRawPtr second = dynamic_cast<WorkspaceTreeItemRawPtr>(scriptsNode->child(1));
-    REQUIRE(first != nullptr);
-    REQUIRE(second != nullptr);
-    REQUIRE(first->dataFrameId() == df->id());
-    REQUIRE(second->dataFrameId() == df->id());
-    REQUIRE(first->workSpaceData().itemObjectId != second->workSpaceData().itemObjectId);
-}
-
-TEST_CASE("WorkspaceTree removeWorkspace also clears the Scripts node", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    tree.addScript(makeDataFrame("summary"), std::make_shared<QTextDocument>("script body"));
-    tree.addScript(makeDataFrame("detail"), std::make_shared<QTextDocument>("script body"));
-
-    tree.removeWorkspace();
-
-    REQUIRE(tree.scriptsItem()->childCount() == 0);
-    REQUIRE(tree.rootItem()->childCount() == 4);  // the Scripts node itself is kept
-}
-
-TEST_CASE("WorkspaceTree selectTreeItem ignores script nodes with the same name", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    DataFramePtr df = makeDataFrame("orders");
-    tree.addDataFrame(df);
-    tree.addScript(df, std::make_shared<QTextDocument>("script body"));
-
-    tree.selectTreeItem("orders");
-
-    REQUIRE(tree.selectedItems().size() == 1);
-    REQUIRE(tree.dataFramesItem()->child(0)->isSelected());
-    REQUIRE_FALSE(tree.scriptsItem()->child(0)->isSelected());
-}
-
-TEST_CASE("WorkspaceTree removeDataFrame removes the dataframe from the Files node and every group", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeDataFrame removes it from Files and groups", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -545,7 +437,7 @@ TEST_CASE("WorkspaceTree removeDataFrame removes the dataframe from the Files no
     REQUIRE(tree.groupsItem()->child(1)->childCount() == 0);
 }
 
-TEST_CASE("WorkspaceTree removeGroup and removeDataFrameFromGroup remove only the matching nodes", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree group removals remove only the matching nodes", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -566,7 +458,7 @@ TEST_CASE("WorkspaceTree removeGroup and removeDataFrameFromGroup remove only th
     REQUIRE(tree.groupsItem()->child(0)->text(0).toStdString() == "Group B");
 }
 
-TEST_CASE("WorkspaceTree addDataFrameToGroup by id adds the node to the matching group", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree addDataFrameToGroup by id adds to matching group", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -579,7 +471,7 @@ TEST_CASE("WorkspaceTree addDataFrameToGroup by id adds the node to the matching
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 1);
 }
 
-TEST_CASE("WorkspaceTree renameWorkspace emits workspaceRenameCommitted when the edit is committed", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree renameWorkspace emits workspaceRenameCommitted", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -599,7 +491,7 @@ TEST_CASE("WorkspaceTree renameWorkspace emits workspaceRenameCommitted when the
     REQUIRE(names.size() == 1);
 }
 
-TEST_CASE("WorkspaceTree renameGroup emits groupRenameCommitted with the group id", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree renameGroup emits groupRenameCommitted with id", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -635,34 +527,6 @@ TEST_CASE("WorkspaceTree renameGroup ignores non-group nodes", "[WorkspaceTree]"
 }
 
 namespace {
-
-// records the script document of every SaveScriptMessage / DeleteScriptMessage published while alive
-class ScriptMessageRecorder : public ISubscriber {
-   public:
-    std::vector<std::pair<std::string, TextDocumentPtr>> calls;
-
-    ScriptMessageRecorder() {
-        PubSub::instance()->subscribe(SaveScriptMessage::typeID, this);
-        PubSub::instance()->subscribe(DeleteScriptMessage::typeID, this);
-    }
-
-    ~ScriptMessageRecorder() override {
-        PubSub::instance()->unsubscribeAll(this);
-    }
-
-    void handleMessage(Message& msg) override {
-        if (msg.id() == SaveScriptMessage::typeID) calls.emplace_back("save", dynamic_cast<const SaveScriptMessage&>(msg).script());
-        if (msg.id() == DeleteScriptMessage::typeID) calls.emplace_back("delete", dynamic_cast<const DeleteScriptMessage&>(msg).script());
-    }
-
-    ScriptMessageRecorder(const ScriptMessageRecorder&) = delete;
-
-    ScriptMessageRecorder(ScriptMessageRecorder&&) = delete;
-
-    ScriptMessageRecorder& operator=(const ScriptMessageRecorder&) = delete;
-
-    ScriptMessageRecorder& operator=(ScriptMessageRecorder&&) = delete;
-};
 
 // records the report document of every SaveReportMessage / DeleteReportMessage published while alive
 class ReportMessageRecorder : public ISubscriber {
@@ -715,7 +579,7 @@ QStringList menuActionTexts(WorkspaceTree& tree, QTreeWidgetItem* item) {
 
 }  // namespace
 
-TEST_CASE("WorkspaceTree buildContextMenu lists the actions for each node type", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree buildContextMenu lists actions for each node type", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -743,7 +607,7 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for each node type",
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree context menu actions emit their request signals with object ids", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree context menu actions emit requests with object ids", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -784,7 +648,7 @@ TEST_CASE("WorkspaceTree context menu actions emit their request signals with ob
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree buildContextMenu lists actions for report nodes", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -794,11 +658,11 @@ TEST_CASE("WorkspaceTree buildContextMenu lists the actions for report nodes", "
 
     // separators are actions with empty text
     REQUIRE(menuActionTexts(tree, tree.reportsItem()->child(0)) ==
-            QStringList{"Generate R script", "Generate Python script", "Save To File", "Rename", "", "Delete"});
+            QStringList{"Save To File", "Rename", "", "Delete"});
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree report context menu actions publish save and delete messages with the report document", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree report menu actions publish save/delete messages", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -825,7 +689,7 @@ TEST_CASE("WorkspaceTree report context menu actions publish save and delete mes
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree removeReport removes only the node holding that document", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree removeReport removes only that document's node", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -846,69 +710,7 @@ TEST_CASE("WorkspaceTree removeReport removes only the node holding that documen
     REQUIRE(tree.reportsItem()->childCount() == 1);
 }
 
-TEST_CASE("WorkspaceTree buildContextMenu lists the actions for script nodes", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    tree.addScript(makeDataFrame("orders"), std::make_shared<QTextDocument>("script body"));  // expands the Scripts node
-    tree.show();
-    QApplication::processEvents();
-
-    // separators are actions with empty text
-    REQUIRE(menuActionTexts(tree, tree.scriptsItem()->child(0)) == QStringList{"Save To File", "Rename", "", "Delete"});
-    REQUIRE(tree.buildContextMenu(tree.visualItemRect(tree.scriptsItem()).center()) == nullptr);
-    tree.hide();
-}
-
-TEST_CASE("WorkspaceTree script context menu actions publish save and delete messages with the script document", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
-    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
-    tree.addScript(makeDataFrame("orders"), first);
-    tree.addScript(makeDataFrame("products"), second);
-    tree.show();
-    QApplication::processEvents();
-
-    ScriptMessageRecorder recorder;
-
-    // children are sorted by name: orders, products
-    triggerMenuAction(tree, tree.scriptsItem()->child(0), "Save To File");
-    triggerMenuAction(tree, tree.scriptsItem()->child(1), "Delete");
-
-    REQUIRE(recorder.calls.size() == 2);
-    REQUIRE(recorder.calls[0].first == "save");
-    REQUIRE(recorder.calls[0].second == first);
-    REQUIRE(recorder.calls[1].first == "delete");
-    REQUIRE(recorder.calls[1].second == second);
-    // the tree only publishes - FileController removes the node
-    REQUIRE(tree.scriptsItem()->childCount() == 2);
-    tree.hide();
-}
-
-TEST_CASE("WorkspaceTree removeScript removes only the node holding that document", "[WorkspaceTree]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-
-    WorkspaceTree tree;
-    DataFramePtr df = makeDataFrame("orders");
-    TextDocumentPtr first = std::make_shared<QTextDocument>("first");
-    TextDocumentPtr second = std::make_shared<QTextDocument>("second");
-    tree.addScript(df, first);
-    tree.addScript(df, second);
-
-    tree.removeScript(first);
-
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
-    REQUIRE(remaining != nullptr);
-    REQUIRE(remaining->document() == second);
-
-    tree.removeScript(std::make_shared<QTextDocument>("unknown"));  // not in the tree - no-op
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-}
-
-TEST_CASE("WorkspaceTree context menu Rename Workspace opens the inline editor", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree Rename Workspace menu opens the inline editor", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
@@ -938,14 +740,12 @@ TEST_CASE("WorkspaceTree context menu Rename Group opens the inline editor", "[W
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree Rename on report and script nodes emits renameDocumentRequested with the document and its label", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree report Rename emits renameDocumentRequested", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
     TextDocumentPtr report = std::make_shared<QTextDocument>("report");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
     tree.addReport(makeDataFrame("orders"), report);
-    tree.addScript(makeDataFrame("products"), script);
     tree.show();
     QApplication::processEvents();
 
@@ -954,44 +754,35 @@ TEST_CASE("WorkspaceTree Rename on report and script nodes emits renameDocumentR
                      [&](const TextDocumentPtr& doc, const std::string& name) { calls.emplace_back(doc, name); });
 
     triggerMenuAction(tree, tree.reportsItem()->child(0), "Rename");
-    triggerMenuAction(tree, tree.scriptsItem()->child(0), "Rename");
 
-    REQUIRE(calls.size() == 2);
+    REQUIRE(calls.size() == 1);
     REQUIRE(calls[0].first == report);
     REQUIRE(calls[0].second == "orders");
-    REQUIRE(calls[1].first == script);
-    REQUIRE(calls[1].second == "products");
     // the tree only asks - FileController renames the document
     REQUIRE(tree.reportsItem()->child(0)->text(0) == "orders");
     tree.hide();
 }
 
-TEST_CASE("WorkspaceTree labels report and script nodes with the document title when set", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree labels report nodes with document title", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
     TextDocumentPtr report = std::make_shared<QTextDocument>("report");
     report->setMetaInformation(QTextDocument::DocumentTitle, "Orders summary");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
-    script->setMetaInformation(QTextDocument::DocumentTitle, "orders.R");
     tree.addReport(makeDataFrame("orders"), report);
-    tree.addScript(makeDataFrame("orders"), script);
 
     REQUIRE(tree.reportsItem()->child(0)->text(0) == "Orders summary");
-    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders.R");
 }
 
-TEST_CASE("WorkspaceTree RenameMessage relabels and re-sorts only the node holding the document", "[WorkspaceTree]") {
+TEST_CASE("WorkspaceTree RenameMessage relabels and re-sorts only that node", "[WorkspaceTree]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     WorkspaceTree tree;
     DataFramePtr df = makeDataFrame("orders");
     TextDocumentPtr first = std::make_shared<QTextDocument>("first");
     TextDocumentPtr second = std::make_shared<QTextDocument>("second");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
     tree.addReport(df, first);
     tree.addReport(makeDataFrame("products"), second);
-    tree.addScript(df, script);
 
     RenameMessage msg(first, "", "zebra");
     PubSub::instance()->publish(msg);
@@ -1000,10 +791,28 @@ TEST_CASE("WorkspaceTree RenameMessage relabels and re-sorts only the node holdi
     REQUIRE(tree.reportsItem()->child(0)->text(0) == "products");
     REQUIRE(tree.reportsItem()->child(1)->text(0) == "zebra");
     REQUIRE(dynamic_cast<WorkspaceTreeItemRawPtr>(tree.reportsItem()->child(1))->document() == first);
-    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders");
+}
 
-    RenameMessage scriptMsg(script, "", "orders.py");
-    PubSub::instance()->publish(scriptMsg);
-    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders.py");
-    REQUIRE(tree.reportsItem()->child(1)->text(0) == "zebra");
+TEST_CASE("WorkspaceTree theme change swaps light and dark node icons", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    addOneOfEachNode(tree);
+    requireIcons(tree, false);  // light until a theme message arrives
+
+    publishTheme(darkTheme());
+    requireIcons(tree, true);
+
+    publishTheme(defaultTheme());
+    requireIcons(tree, false);
+}
+
+TEST_CASE("WorkspaceTree nodes added under dark theme use dark icons", "[WorkspaceTree]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+
+    WorkspaceTree tree;
+    publishTheme(darkTheme());
+    addOneOfEachNode(tree);
+
+    requireIcons(tree, true);
 }

@@ -20,10 +20,9 @@ namespace dtp {
 struct WorkspaceTab {
     static constexpr std::string_view DATAFRAME = "dataframe";
     static constexpr std::string_view REPORT = "report";
-    static constexpr std::string_view SCRIPT = "script";
 
-    std::string type;  // DATAFRAME, REPORT or SCRIPT
-    Id id;             // dataframe, report or script id
+    std::string type;  // DATAFRAME or REPORT
+    Id id;             // dataframe or report id
 
     bool operator==(const WorkspaceTab&) const = default;
 };
@@ -37,7 +36,6 @@ class Workspace : public ISubscriber {
     std::unordered_map<Id, DataFramePtr> _dataframes;
     std::unordered_map<Id, FileGroupPtr> _fileGroups;
     std::unordered_map<Id, TextDocumentPtr> _reports;
-    std::vector<TextDocumentPtr> _scripts;
 
     // workspace-level overrides only (persisted in the .wk file); merged over the current global prefs per load
     UserPreferenceListPtr _preferences = std::make_shared<UserPreferenceList>();
@@ -75,11 +73,6 @@ class Workspace : public ISubscriber {
     // removes the report by document identity; no-op if it is not in the workspace
     void deleteReport(const TextDocumentPtr& report);
 
-    void addScript(const TextDocumentPtr& script);
-
-    // removes the script by document identity; no-op if it is not in the workspace
-    void deleteScript(const TextDocumentPtr& script);
-
     UserPreferenceListPtr effectivePreferences(const UserPreferenceListPtr& globalPrefs) const;
 
     static std::shared_ptr<Workspace> load(const std::filesystem::path& path, const UserPreferenceListPtr& globalPrefs);
@@ -89,7 +82,7 @@ class Workspace : public ISubscriber {
     static DataFrameMetadataPtr loadDataFrameMetadata(const nlohmann::json& dfJson);
 
     void loadNewDataFrame(const std::filesystem::path& path, const std::vector<ColumnType>& columnTypes, const InputConversionPtr& conversion,
-                          const std::string& delim, const UserPreferenceListPtr& globalPrefs = nullptr);
+                          const std::string& delim, bool hasHeader, const UserPreferenceListPtr& globalPrefs = nullptr);
 
     DataFramePtr getDataFrameByName(const std::string& name) const;
 
@@ -103,15 +96,11 @@ class Workspace : public ISubscriber {
 
     std::vector<TextDocumentPtr> allReports() const;
 
-    std::vector<TextDocumentPtr> allScripts() const;
-
     int groupCount() const;
 
     int dataFrameCount() const;
 
     int reportCount() const;
-
-    int scriptCount() const;
 
     void removeDataFrame(const Id& id);
 

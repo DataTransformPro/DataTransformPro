@@ -2,6 +2,7 @@
 #define DTP_GLOBAL_H
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace dtp {
 
@@ -11,8 +12,8 @@ using size32 = unsigned int;
 using size16 = std::uint16_t;
 using size8 = std::uint8_t;
 
-constexpr const char* NA_DEFAULT = "NA";
-constexpr const char* NA_DEFAULT_STR = NA_DEFAULT;
+inline constexpr std::string_view NA_DEFAULT = "NA";
+inline constexpr std::string_view NA_DEFAULT_STR = NA_DEFAULT;
 
 inline const std::string EMPTY_STRING = "";
 

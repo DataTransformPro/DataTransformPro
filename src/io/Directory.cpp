@@ -8,6 +8,10 @@
 #include <pwd.h>
 #include <unistd.h>
 #endif
+#ifdef DTP_OSX
+#include <climits>
+#include <mach-o/dyld.h>
+#endif
 
 namespace dtp {
 
@@ -64,13 +68,26 @@ std::string homeDirectory() {
 }
 #endif
 
+// <cwd>/log, except in a macOS .app bundle: Finder starts those with "/" as the working directory,
+// which is not writable, so they use the standard per-user log folder.
+static fs::path logDirectory() {
+#ifdef DTP_OSX
+    char exePath[PATH_MAX];
+    uint32_t exePathSize = sizeof(exePath);
+    if (_NSGetExecutablePath(exePath, &exePathSize) == 0 && std::string_view(exePath).find(".app/Contents/MacOS/") != std::string_view::npos) {
+        return fs::path(homeDirectory()) / "Library" / "Logs" / "DataTransformPro";
+    }
+#endif
+    return fs::current_path() / "log";
+}
+
 const std::string& LOG_FILE() {
-    static const std::string path = (std::filesystem::current_path() / "log" / "application.log").string();
+    static const std::string path = (logDirectory() / "application.log").string();
     return path;
 }
 
 const std::string& FATAL_ERROR_LOG_FILE() {
-    static const std::string path = (std::filesystem::current_path() / "log" / "fatal_error.log").string();
+    static const std::string path = (logDirectory() / "fatal_error.log").string();
     return path;
 }
 

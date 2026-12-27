@@ -37,7 +37,7 @@ namespace dtp {
 
 // The recipient for the "Email Crash Report" button below - the developer's own address,
 // so a crash on a dev machine can be forwarded without setting up an SMTP dependency.
-static const char* const CRASH_REPORT_EMAIL = "smerzlia@gmail.com";
+static constexpr std::string_view CRASH_REPORT_EMAIL = "smerzlia@gmail.com";
 
 QString lastCrashEntry(const QString& fullLog) {
     static const QRegularExpression headerPattern(R"(^\[[^\]]*\]\s+signal\b.*$)", QRegularExpression::MultilineOption);
@@ -195,7 +195,7 @@ int runCrashReportMode(int argc, char* argv[]) {
         const QString machineId = QString::number(computerFingerprint(), 16).rightJustified(8, '0').toUpper();
         const QString subject = QString("[%1] DataTransformPro Crash Report").arg(machineId);
         const QString body = QString("Operating System: %1\n\n%2").arg(QSysInfo::prettyProductName(), detail);
-        showEmailComposeDialog(CRASH_REPORT_EMAIL, subject, body);
+        showEmailComposeDialog(QString::fromUtf8(CRASH_REPORT_EMAIL), subject, body);
     }
     return 0;
 }

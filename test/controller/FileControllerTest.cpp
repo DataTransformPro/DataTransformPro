@@ -17,8 +17,6 @@
 #include "model/RenameMessage.h"
 #include "model/Report.h"
 #include "model/ReportMessage.h"
-#include "model/Script.h"
-#include "model/ScriptMessage.h"
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameMessage.h"
@@ -83,13 +81,13 @@ TEST_CASE("FileController - workspace returns a non-null default workspace", "[F
     REQUIRE(controller.workspace() != nullptr);
 }
 
-TEST_CASE("FileController - initializeUI throws when both arguments are null", "[FileController]") {
+TEST_CASE("FileController - initializeUI throws when both args are null", "[FileController]") {
     FileController controller;
 
     REQUIRE_THROWS_AS(controller.initializeUI(nullptr, nullptr), std::invalid_argument);
 }
 
-TEST_CASE("FileController - initializeUI throws when the tab container is null", "[FileController]") {
+TEST_CASE("FileController - initializeUI throws on null tab container", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -105,7 +103,7 @@ TEST_CASE("FileController - initializeUI throws when the tree is null", "[FileCo
     REQUIRE_THROWS_AS(controller.initializeUI(nullptr, &tab), std::invalid_argument);
 }
 
-TEST_CASE("FileController - initializeUI succeeds with valid, non-null UI containers", "[FileController]") {
+TEST_CASE("FileController - initializeUI succeeds with valid UI containers", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -114,7 +112,7 @@ TEST_CASE("FileController - initializeUI succeeds with valid, non-null UI contai
     REQUIRE_NOTHROW(controller.initializeUI(&tree, &tab));
 }
 
-TEST_CASE("FileController - newWorkspace replaces the workspace and publishes a created message", "[FileController]") {
+TEST_CASE("FileController - newWorkspace replaces and publishes created", "[FileController]") {
     FileController controller;
     CountingSubscriber sub(WorkspaceCreatedMessage::typeID);
 
@@ -125,7 +123,7 @@ TEST_CASE("FileController - newWorkspace replaces the workspace and publishes a 
     REQUIRE(sub.received == 1);
 }
 
-TEST_CASE("FileController - removeWorkspace publishes a deleted message even without initializeUI", "[FileController]") {
+TEST_CASE("FileController - removeWorkspace publishes without initializeUI", "[FileController]") {
     FileController controller;
     CountingSubscriber sub(WorkspaceDeletedMessage::typeID);
 
@@ -137,7 +135,7 @@ TEST_CASE("FileController - removeWorkspace publishes a deleted message even wit
     REQUIRE(controller.workspace() == nullptr);
 }
 
-TEST_CASE("FileController - removeWorkspace resets the workspace once a tab container is set", "[FileController]") {
+TEST_CASE("FileController - removeWorkspace resets with tab container set", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -149,7 +147,7 @@ TEST_CASE("FileController - removeWorkspace resets the workspace once a tab cont
     REQUIRE(controller.workspace() == nullptr);
 }
 
-TEST_CASE("FileController - removeWorkspace is a no-op once the workspace is already null", "[FileController]") {
+TEST_CASE("FileController - removeWorkspace no-op when already null", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -164,7 +162,7 @@ TEST_CASE("FileController - removeWorkspace is a no-op once the workspace is alr
     REQUIRE(sub.received == 0);
 }
 
-TEST_CASE("FileController - selectDataFrame does nothing when no UI tree is set", "[FileController]") {
+TEST_CASE("FileController - selectDataFrame no-op without UI tree", "[FileController]") {
     FileController controller;
     const WorkspacePtr before = controller.workspace();
 
@@ -173,7 +171,7 @@ TEST_CASE("FileController - selectDataFrame does nothing when no UI tree is set"
     REQUIRE(controller.workspace() == before);
 }
 
-TEST_CASE("FileController - saveWorkspace does nothing when no UI tab container is set", "[FileController]") {
+TEST_CASE("FileController - saveWorkspace no-op without tab container", "[FileController]") {
     FileController controller;
     std::filesystem::path workspacePath(homeDirectory());
     workspacePath /= DIR_DTP;
@@ -186,7 +184,7 @@ TEST_CASE("FileController - saveWorkspace does nothing when no UI tab container 
     REQUIRE_FALSE(std::filesystem::exists(workspacePath));
 }
 
-TEST_CASE("FileController - DataFramePrepareDeleteMessage is a no-op without a tab container", "[FileController]") {
+TEST_CASE("FileController - DataFramePrepareDelete no-op without tabs", "[FileController]") {
     FileController controller;
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     controller.workspace()->addDataFrame(df);
@@ -198,7 +196,7 @@ TEST_CASE("FileController - DataFramePrepareDeleteMessage is a no-op without a t
     REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
-TEST_CASE("FileController - DataFrameLoadedMessage without a tab container skips UI creation", "[FileController]") {
+TEST_CASE("FileController - DataFrameLoaded without tabs skips UI creation", "[FileController]") {
     FileController controller;
     DataFramePtr df = loadSmallCsv();
 
@@ -209,7 +207,7 @@ TEST_CASE("FileController - DataFrameLoadedMessage without a tab container skips
     REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
-TEST_CASE("FileController - LoadNewDataFrameMessage and DataFrameDeletedMessage are no-ops", "[FileController]") {
+TEST_CASE("FileController - LoadNewDataFrame/DataFrameDeleted are no-ops", "[FileController]") {
     FileController controller;
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     controller.workspace()->addDataFrame(df);
@@ -226,7 +224,7 @@ TEST_CASE("FileController - LoadNewDataFrameMessage and DataFrameDeletedMessage 
     REQUIRE(controller.workspace()->getDataFrame(df->id()) == df);
 }
 
-TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from the workspace, the Files node and any groups", "[FileController]") {
+TEST_CASE("FileController - deleteDataFrameRequested removes it everywhere", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -252,44 +250,7 @@ TEST_CASE("FileController - deleteDataFrameRequested removes the dataframe from 
     REQUIRE(tree.groupsItem()->child(0)->childCount() == 0);
 }
 
-TEST_CASE("FileController - DeleteScriptMessage closes the script tab and removes it from the Scripts node and the workspace", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    FileController controller;
-    WorkspaceTree tree;
-    QTabWidget tab;
-    controller.initializeUI(&tree, &tab);
-
-    const WorkspacePtr& ws = controller.workspace();
-    DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
-    TextDocumentPtr kept = std::make_shared<QTextDocument>("kept");
-    setScriptId(*kept, "sc-kept");
-    TextDocumentPtr deleted = std::make_shared<QTextDocument>("deleted");
-    setScriptId(*deleted, "sc-deleted");
-    ws->addScript(kept);
-    ws->addScript(deleted);
-    tree.addScript(df, kept);
-    tree.addScript(df, deleted);
-    // script tabs are QTextBrowsers named by script id (ScriptController::showReport)
-    QTextBrowser* keptTab = new QTextBrowser();
-    keptTab->setObjectName("sc-kept");
-    tab.addTab(keptTab, "orders.R");
-    QTextBrowser* deletedTab = new QTextBrowser();
-    deletedTab->setObjectName("sc-deleted");
-    tab.addTab(deletedTab, "orders.py");
-
-    DeleteScriptMessage msg(deleted);
-    PubSub::instance()->publish(msg);
-
-    REQUIRE(ws->scriptCount() == 1);
-    REQUIRE(tree.scriptsItem()->childCount() == 1);
-    const WorkspaceTreeItemRawPtr remaining = dynamic_cast<WorkspaceTreeItemRawPtr>(tree.scriptsItem()->child(0));
-    REQUIRE(remaining != nullptr);
-    REQUIRE(remaining->document() == kept);
-    REQUIRE(tab.count() == 1);
-    REQUIRE(tab.widget(0) == keptTab);
-}
-
-TEST_CASE("FileController - DeleteReportMessage closes the report tab and removes it from the Reports node and the workspace", "[FileController]") {
+TEST_CASE("FileController - DeleteReportMessage closes tab, removes report", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -327,7 +288,7 @@ TEST_CASE("FileController - DeleteReportMessage closes the report tab and remove
     REQUIRE(tab.widget(0) == keptTab);
 }
 
-TEST_CASE("FileController - DeleteReportMessage for a report without id leaves unnamed tabs open", "[FileController]") {
+TEST_CASE("FileController - DeleteReportMessage without id keeps tabs open", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -360,7 +321,7 @@ TEST_CASE("FileController - constructor subscribes to the report messages", "[Fi
     REQUIRE(ps->subscriberCount(DeleteReportMessage::typeID) == deleteBefore);
 }
 
-TEST_CASE("FileController - writeReport writes the report's html to the file", "[FileController]") {
+TEST_CASE("FileController - writeReport writes the report html to file", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     const std::filesystem::path path = std::filesystem::path("temp") / "writeReportTest.html";
     std::filesystem::remove(path);
@@ -378,7 +339,7 @@ TEST_CASE("FileController - writeReport writes the report's html to the file", "
     std::filesystem::remove(path);
 }
 
-TEST_CASE("FileController - writeReport fails for a null report or an unwritable path", "[FileController]") {
+TEST_CASE("FileController - writeReport fails for null report or bad path", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     TextDocumentPtr report = std::make_shared<QTextDocument>("body");
 
@@ -386,47 +347,7 @@ TEST_CASE("FileController - writeReport fails for a null report or an unwritable
     REQUIRE_FALSE(FileController::writeReport(report, std::filesystem::path("no_such_dir") / "x" / "report.html"));
 }
 
-TEST_CASE("FileController - constructor subscribes to the script messages", "[FileController]") {
-    const PubSubPtr ps = PubSub::instance();
-    const size32 saveBefore = ps->subscriberCount(SaveScriptMessage::typeID);
-    const size32 deleteBefore = ps->subscriberCount(DeleteScriptMessage::typeID);
-
-    {
-        // the default Workspace also subscribes to DeleteScriptMessage
-        FileController controller;
-        REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore + 1);
-        REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore + 2);
-    }
-
-    REQUIRE(ps->subscriberCount(SaveScriptMessage::typeID) == saveBefore);
-    REQUIRE(ps->subscriberCount(DeleteScriptMessage::typeID) == deleteBefore);
-}
-
-TEST_CASE("FileController - writeScript writes the script's plain text to the file", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    const std::filesystem::path path = std::filesystem::path("temp") / "writeScriptTest.txt";
-    std::filesystem::remove(path);
-    TextDocumentPtr script = std::make_shared<QTextDocument>("line one\nline two");
-
-    REQUIRE(FileController::writeScript(script, path));
-
-    std::ifstream in(path);
-    std::stringstream content;
-    content << in.rdbuf();
-    REQUIRE(content.str() == "line one\nline two");
-    in.close();
-    std::filesystem::remove(path);
-}
-
-TEST_CASE("FileController - writeScript fails for a null script or an unwritable path", "[FileController]") {
-    std::shared_ptr<QApplication> app = createTestApplicationShared();
-    TextDocumentPtr script = std::make_shared<QTextDocument>("body");
-
-    REQUIRE_FALSE(FileController::writeScript(nullptr, std::filesystem::path("temp") / "nullScript.txt"));
-    REQUIRE_FALSE(FileController::writeScript(script, std::filesystem::path("no_such_dir") / "x" / "script.txt"));
-}
-
-TEST_CASE("FileController - workspaceRenameCommitted renames the workspace and publishes a message", "[FileController]") {
+TEST_CASE("FileController - workspaceRenameCommitted renames and publishes", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -443,7 +364,7 @@ TEST_CASE("FileController - workspaceRenameCommitted renames the workspace and p
     REQUIRE(renamed.received == 1);
 }
 
-TEST_CASE("FileController - an empty workspace name is rejected and the tree text restored", "[FileController]") {
+TEST_CASE("FileController - empty workspace name is rejected, text restored", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -460,7 +381,7 @@ TEST_CASE("FileController - an empty workspace name is rejected and the tree tex
     REQUIRE(renamed.received == 0);
 }
 
-TEST_CASE("FileController - renaming the workspace to the same name publishes nothing", "[FileController]") {
+TEST_CASE("FileController - same-name workspace rename publishes nothing", "[FileController]") {
     FileController controller;
     controller.workspace()->rename("Same");
     CountingSubscriber renamed(RenamedWorkspaceMessage::typeID, true);
@@ -470,7 +391,7 @@ TEST_CASE("FileController - renaming the workspace to the same name publishes no
     REQUIRE(renamed.received == 0);
 }
 
-TEST_CASE("FileController - renameDocument sets the title and retitles the document's tab and tree node", "[FileController]") {
+TEST_CASE("FileController - renameDocument retitles document, tab and node", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     FileController controller;
     WorkspaceTree tree;
@@ -480,37 +401,32 @@ TEST_CASE("FileController - renameDocument sets the title and retitles the docum
 
     DataFramePtr df = std::make_shared<DataFrame>("orders", standardPreferences());
     TextDocumentPtr report = std::make_shared<QTextDocument>("report");
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
     tree.addReport(df, report);
-    tree.addScript(df, script);
-    // report/script tabs are QTextBrowsers sharing the document (ReportController/ScriptController::showReport)
+    // report tabs are QTextBrowsers sharing the document (ReportController::showReport)
     QTextBrowser* reportTab = new QTextBrowser();
     reportTab->setDocument(report.get());
     tab.addTab(reportTab, "Report: orders");
-    QTextBrowser* scriptTab = new QTextBrowser();
-    scriptTab->setDocument(script.get());
-    tab.addTab(scriptTab, "orders.txt");
+    tab.addTab(new QTextBrowser(), "other");
 
     REQUIRE(FileController::renameDocument(report, "  Orders summary "));
 
     REQUIRE(renamed.received == 1);
     REQUIRE(report->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
     REQUIRE(tab.tabText(0) == "Orders summary");
-    REQUIRE(tab.tabText(1) == "orders.txt");
+    REQUIRE(tab.tabText(1) == "other");
     REQUIRE(tree.reportsItem()->child(0)->text(0) == "Orders summary");
-    REQUIRE(tree.scriptsItem()->child(0)->text(0) == "orders");
 }
 
-TEST_CASE("FileController - renameDocument ignores an empty or unchanged name", "[FileController]") {
+TEST_CASE("FileController - renameDocument ignores empty or unchanged name", "[FileController]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
     CountingSubscriber renamed(RenameMessage::typeID);
-    TextDocumentPtr script = std::make_shared<QTextDocument>("script");
-    script->setMetaInformation(QTextDocument::DocumentTitle, "orders.R");
+    TextDocumentPtr report = std::make_shared<QTextDocument>("report");
+    report->setMetaInformation(QTextDocument::DocumentTitle, "Orders summary");
 
-    REQUIRE_FALSE(FileController::renameDocument(script, "   "));
-    REQUIRE_FALSE(FileController::renameDocument(script, "orders.R"));
-    REQUIRE_FALSE(FileController::renameDocument(nullptr, "orders.py"));
+    REQUIRE_FALSE(FileController::renameDocument(report, "   "));
+    REQUIRE_FALSE(FileController::renameDocument(report, "Orders summary"));
+    REQUIRE_FALSE(FileController::renameDocument(nullptr, "New name"));
 
     REQUIRE(renamed.received == 0);
-    REQUIRE(script->metaInformation(QTextDocument::DocumentTitle) == "orders.R");
+    REQUIRE(report->metaInformation(QTextDocument::DocumentTitle) == "Orders summary");
 }

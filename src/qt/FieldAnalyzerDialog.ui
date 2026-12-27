@@ -151,7 +151,7 @@
             <property name="minimumSize">
              <size>
               <width>80</width>
-              <height>26</height>
+              <height>0</height>
              </size>
             </property>
            </widget>
@@ -299,7 +299,7 @@
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>26</height>
+           <height>0</height>
           </size>
          </property>
         </widget>
@@ -316,7 +316,7 @@
          <property name="minimumSize">
           <size>
            <width>0</width>
-           <height>26</height>
+           <height>0</height>
           </size>
          </property>
         </widget>
@@ -407,12 +407,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="loadButton">
-        <property name="minimumSize">
-         <size>
-          <width>100</width>
-          <height>32</height>
-         </size>
-        </property>
         <property name="text">
          <string>Load File</string>
         </property>
@@ -420,12 +414,6 @@
       </item>
       <item>
        <widget class="QPushButton" name="cancelButton">
-        <property name="minimumSize">
-         <size>
-          <width>100</width>
-          <height>32</height>
-         </size>
-        </property>
         <property name="text">
          <string>Cancel</string>
         </property>

@@ -11,7 +11,6 @@
 #include <vector>
 #include <QFile>
 #include <QString>
-#include <QTemporaryFile>
 
 #include "DataFrameMetadata.h"
 #include "core/Global.h"
@@ -19,10 +18,6 @@
 #include "model/dataframe/Row.h"
 
 namespace dtp {
-
-// Serializes a single field value IN PLACE to RFC 4180 CSV: unchanged unless it contains a comma,
-// double quote, CR or LF, in which case it is wrapped in quotes with embedded quotes doubled.
-void serializeFieldStd(std::string& value);
 
 class MemoryMap {
     // Index - a sparse row index: _rowCheckpoints[k] is the start offset of data row
@@ -52,30 +47,24 @@ class MemoryMap {
         std::vector<size64> cols;
     };
 
-    std::vector<std::string> _columns;  // header column names (empty if no header)
+    std::vector<std::string> _columns;  // header column names ("Column N" if no header)
     size64 _maxColumns = 0;
 
     // File state
-    std::unique_ptr<QTemporaryFile> _tempFile;  // R/W working copy; auto-removed on destruction; only used if _copyOnWriteEnabled
-    std::unique_ptr<QFile> _file;               // read-only mapping of the original file; used when _copyOnWriteEnabled is false
+    std::unique_ptr<QFile> _file;  // the original file, opened and mapped read-only
     uchar* _map = nullptr;
     size64 _size = 0;
 
     // Metadata
     QString _originalPath;
 
-    // currently no file updates supported
-    bool _copyOnWriteEnabled = false;
-    // only used if _copyOnWriteEnabled = true
-    bool _isDirty = false;
-
     UserPreferenceListPtr _preferences;
     DataFrameMetadataPtr _metadata;
 
-    // Goes false exactly when _map is unmapped or rewritten (unmapAndClose()/
-    // rewriteFromBuffer*()), invalidating every std::string_view this MemoryMap has handed
-    // out. row(RowPtr) attaches the current token to the Row it fills, so a Row held past
-    // such an event can detect it's stale instead of silently reading freed memory.
+    // Goes false exactly when _map is unmapped (unmapAndClose()), invalidating every
+    // std::string_view this MemoryMap has handed out. row(RowPtr) attaches the current token to
+    // the Row it fills, so a Row held past such an event can detect it's stale instead of
+    // silently reading freed memory.
     // _validityMutex guards read (copy-out in validityToken()) vs. write (reassignment in
     // invalidateViews()) of _validity itself - plain shared_ptr copy/assign is not thread-safe.
     mutable std::mutex _validityMutex;
@@ -89,8 +78,6 @@ class MemoryMap {
     // can be abandoned promptly (cooperative cancellation) instead of running to completion.
     // Returns false on failure or cancellation; after a cancel the map is left empty.
     bool loadFile(const QString& path, bool hasHeader = true, const std::atomic<bool>* cancelRequested = nullptr);
-
-    bool isDirty() const;
 
     size64 rowCount() const;
     size64 columnCount() const;
@@ -147,14 +134,7 @@ class MemoryMap {
 
     void unmapAndClose();
     void invalidateViews();
-    bool remapFile(const std::atomic<bool>* cancelRequested = nullptr);
-
-    // Writes newContent to the temp file and rebuilds the index.
-    // newContent must be fully built from _map *before* calling this,
-    // because _map is invalidated on the first line of the function.
-    bool rewriteFromBuffer(const QByteArray& newContent);
-    bool rewriteFromBufferStd(const std::vector<char>& newContent);
-    bool rewriteFromData(const char* data, qint64 size);
+    bool mapFile(const std::atomic<bool>* cancelRequested = nullptr);
 };
 
 using MemoryMapPtr = std::shared_ptr<MemoryMap>;

@@ -10,7 +10,6 @@ QScrollArea, QAbstractScrollArea {
 QApplication,
 QMainWindow, QFrame, QDockWidget, QDialog, QFileDialog, QMessageBox,
 QRadioButton,
-QGroupBox::title, /* Need to set background becase must clear border behind label */
 QMenuBar, QMenu, QMenu::item,
 QComboBox QAbstractItemView,
 QTreeView, QListWidget, QListView, QTableWidget, QTableView,
@@ -19,6 +18,19 @@ QTextEdit, QTextBrowser {
     color: #bbbbbb;
 }
 
+/* QGroupBox::title ignores font properties - the title uses the QGroupBox font */
+QGroupBox {
+    font-weight: bold;
+    font-size: 14px;
+}
+QGroupBox::title{
+    background-color: #3c3f41; /*#004100;*/
+    color: #bbbbbb;
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    padding: 0 3px;
+    margin-left: 0.8em;
+}
 /*
  * This is default values
  * Edit first if you want change appearance
@@ -36,8 +48,8 @@ QCheckBox, QGroupBox {
  */
 
 QGroupBox {
-    border-top: 1px solid #2d2d2d;
-    margin-top: 0.5em;
+    border: 1px solid #2d2d2d;
+    margin-top: 1.5em;
 }
 QGroupBox::title {
     subcontrol-origin: margin;
@@ -54,6 +66,7 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
     color: #bbbbbb;
     min-width: 3em;
     padding: 0px 1px 2px 3px;
+    selection-color: #ffffff;
     selection-background-color: #4b6eaf;
 }/*:focus
 {
@@ -67,7 +80,7 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
 :read-only {
     background-color: transparent;
     border: 1px solid #535353;
-    color: #999999;
+    color: #aaaaaa;
 }
 :no-frame {
     border-width: 0;
@@ -75,32 +88,60 @@ QLineEdit, QAbstractSpinBox, QComboBox, QPushButton {
 
 /*
  * Any SpinBox (e.g. DoubleSpinbox)
- *
- * TODO: Icons not fit into the overall style
  */
+/* stepper like the native macOS one (light.qss): a rounded pill to the right of the field */
+QAbstractSpinBox {
+    margin-right: 17px; /* room for the 14px stepper + 3px gap */
+}
+QAbstractSpinBox::up-button,
+QAbstractSpinBox::down-button {
+    subcontrol-origin: margin;
+    width: 14px;
+    background-color: #45494a;
+    border: 1px solid #646464;
+}
 QAbstractSpinBox::up-button {
-    image: url(:/qmldesigner/images/spinup.png);
-}
-QAbstractSpinBox::up-button:hover {
-    image: url(:/qmldesigner/images/spinup_hover.png);
-}
-QAbstractSpinBox::up-button:off {
-    image: url(:/qmldesigner/images/spinup_off.png);
-}
-QAbstractSpinBox::up-button:pressed {
-    image: url(:/qmldesigner/images/spinup_pressed.png);
+    subcontrol-position: top right;
+    border-bottom: none;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
 }
 QAbstractSpinBox::down-button {
-    image: url(:/qmldesigner/images/spindown.png);
+    subcontrol-position: bottom right;
+    border-top: none;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
 }
-QAbstractSpinBox::down-button:hover {
-    image: url(:/qmldesigner/images/spindown_hover.png);
-}
-QAbstractSpinBox::down-button:off {
-    image: url(:/qmldesigner/images/spindown_off.png);
-}
+QAbstractSpinBox::up-button:pressed,
 QAbstractSpinBox::down-button:pressed {
-    image: url(:/qmldesigner/images/spindown_pressed.png);
+    background-color: #5a5e60;
+}
+/* chevron images are 16x10, shown at 8x5 for high-dpi */
+QAbstractSpinBox::up-arrow {
+    image: url(:/image/spin_up_dark.png);
+    width: 8px;
+    height: 5px;
+}
+QAbstractSpinBox::up-arrow:hover,
+QAbstractSpinBox::up-arrow:pressed {
+    image: url(:/image/spin_up_hover_dark.png);
+}
+QAbstractSpinBox::up-arrow:off,
+QAbstractSpinBox::up-arrow:disabled {
+    image: url(:/image/spin_up_off_dark.png);
+}
+QAbstractSpinBox::down-arrow {
+    image: url(:/image/spin_down_dark.png);
+    width: 8px;
+    height: 5px;
+}
+QAbstractSpinBox::down-arrow:hover,
+QAbstractSpinBox::down-arrow:pressed {
+    image: url(:/image/spin_down_hover_dark.png);
+}
+QAbstractSpinBox::down-arrow:off,
+QAbstractSpinBox::down-arrow:disabled {
+    image: url(:/image/spin_down_off_dark.png);
 }
 
 
@@ -137,10 +178,20 @@ QPushButton:disabled {
 Utils--QtColorButton:open,
 QPushButton:open {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QPushButton::menu-indicator  {
     subcontrol-origin: content;
     subcontrol-position: bottom right;
+}
+
+/*
+ * LineEdit
+ */
+QLineEdit {
+    font-size: 13px;
+    min-height: 1.9em;
+    max-height: 1.9em;
 }
 
 /*
@@ -149,6 +200,8 @@ QPushButton::menu-indicator  {
 QComboBox {
     border-radius: 2px;
     min-width: 3em;
+    min-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
+    max-height: 1.5em; /* combo 1.5 x font size - should  resize correctly*/
     padding: 0px 1px 2px 3px;
 }
 QComboBox:!editable {
@@ -166,7 +219,9 @@ QComboBox:on {
     padding-left: 4px;
 }
 QComboBox::down-arrow {
-    image: url(:/qmldesigner/images/triangle_vert.png);
+    image: url(:/image/down_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
+    width: 10px;
+    height: 6px;
 }
 QComboBox::down-arrow:on {
     top: 1px;
@@ -176,7 +231,7 @@ QComboBox::drop-down {
     border-left: 1px solid #646464;
 }
 QComboBox QAbstractItemView {
-    border: 1px solid red;/*black;*/
+    border: 1px solid #646464;
     /*selection-background-color: #d2d2d2;
     selection-color: #404040;
     show-decoration-selected: 1; /* make the selection span the entire width of the view */
@@ -188,27 +243,21 @@ QComboBox QAbstractItemView {
  *
  * TODO: Checked circle is hard to spot
  */
+/* drawn like light.qss. the border is the only edge of the control: 3.32:1 */
 QRadioButton::indicator {
-    width: 13px;
-    height: 13px;
+    width: 10px;
+    height: 10px;
+    border-style: solid;
+    border-radius: 5px;
+    border-width: 1px;
 }
 QRadioButton::indicator:unchecked {
-    image: url(:/qmldesigner/images/radiobutton_unchecked.png);
-}
-QRadioButton::indicator:unchecked:hover {
-    image: url(:/qmldesigner/images/radiobutton_unchecked_hover.png);
-}
-QRadioButton::indicator:unchecked:pressed {
-    image: url(:/qmldesigner/images/radiobutton_unchecked_pressed.png);
+    border-color: #909090;
+    background-color: transparent;
 }
 QRadioButton::indicator:checked {
-    image: url(:/qmldesigner/images/radiobutton_checked.png);
-}
-QRadioButton::indicator:checked:hover {
-    image: url(:/qmldesigner/images/radiobutton_checked_hover.png);
-}
-QRadioButton::indicator:checked:pressed {
-    image: url(:/qmldesigner/images/radiobutton_checked_pressed.png);
+    border-color: #89b4fa;
+    background-color: #89b4fa;
 }
 
 
@@ -264,6 +313,7 @@ QTabBar::tab:left {
 }
 QTabBar::tab:selected {
     background-color: #41516d;
+    color: #ffffff;
 }
 QTabBar::tab:top:selected {
     border-bottom-color: #41516d;
@@ -309,12 +359,12 @@ QTableView {
     alternate-background-color: #414547; /* Dont work without setAlternatingRowColors(true) */
 }
 QTableView QTableCornerButton::section {
-    background-color: green; /*FIXME*/
-    border: 2px outset blue; /*FIXME*/
+    background-color: #393c3e;
+    border: 1px solid #323232;
 }
 QHeaderView::section {
     background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #54585b, stop:1 #393c3e);
-    color: #bbbbbb;
+    color: #dddddd;
     padding: 1px 2px 1px 4px;
 
     border: 1px solid #323232;
@@ -323,12 +373,11 @@ QHeaderView::section {
     border-right-color: #2a2c2d;
 
     font-weight: bold;
-    font-size: 12pt;
     border: 1px solid gray;
     /*min-height: 15px;*/
 }
 QHeaderView::section:hover {
-    background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #64686b, stop:1 #494c4e);
+    background-color: qlineargradient(x1: 0, y1: 0, x2: 0, y2: 1, stop:0 #5a5e61, stop:1 #45484a);
     border-bottom-color: #424242;
 }
 QHeaderView::section:first {
@@ -341,15 +390,17 @@ QHeaderView::section:checked {
     font-weight: bold;
 }
 QHeaderView::down-arrow {
-    image: url(:/qmldesigner/images/down_arrow.png);
+    image: url(:/image/down_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
     right: 7px;
+    width: 10px;
+    height: 6px;
 }
 QHeaderView::up-arrow {
-    image: url(:/qmldesigner/images/up_arrow.png);
+    image: url(:/image/up_arrow_dark.png); /* 20x12 image shown at 10x6 for high-dpi */
     /* image-position: right; Don't work */
     /*right: 7px; */
-    height: 7px;
-    width: 7px;
+    width: 10px;
+    height: 6px;
 }
 
 /*
@@ -363,6 +414,7 @@ QMenuBar {
 }
 QMenuBar::item:pressed {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QMenuBar::item:selected:!pressed {
     background-color: #585b5d;
@@ -378,14 +430,15 @@ QMenu::item:disabled {
 }
 QMenu::item:selected {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 QMenu::icon {
     border: 0px solid transparent;
     background-color: transparent;
 }
 QMenu::icon:checked {
-    background-color: blue;
-    border: 1px inset red;
+    background-color: #4b6eaf;
+    border: 1px solid #646464;
     position: absolute;
     top: 1px;
     right: 1px;
@@ -490,7 +543,7 @@ QStatusBar QLabel {
  */
 QAbstractItemView {
     border: 1px solid #323232;
-    selection-color: #bbbbbb;
+    selection-color: #ffffff;
     selection-background-color: #4b6eaf;
     alternate-background-color: #414547; /* Works only if setAlternatingRowColors(true) */
     show-decoration-selected: 1;
@@ -508,12 +561,6 @@ QAbstractItemView::item {
 QAbstractItemView::item:alternate {
     background-color: #414547;
 }
-QListWidgetItem,
-QTreeWidgetItem  {
-    background-color: red;
-    color: yellow;
-    border: 1px solid purple;
-}
 QAbstractItemView::text {
     color: #bbbbbb;
 }
@@ -521,9 +568,11 @@ QTreeView::branch:hover,
 QAbstractItemView::item:hover {
     background-color: rgba(255, 255, 255, 0.05);
 }
+/* white text on the selection blue: 5.06:1 (#bbbbbb was 2.64:1) */
 QTreeView::branch:selected:active,
 QAbstractItemView::item:selected {
     background-color: #4b6eaf;
+    color: #ffffff;
 }
 /* No way due to another bug :(
 QTreeView::branch:selected:active,
@@ -544,12 +593,12 @@ QTreeView::branch:!has-children:!has-siblings:adjoins-item {
 QTreeView::branch:has-children:!has-siblings:closed,
 QTreeView::branch:closed:has-children:has-siblings {
     border-image: none;
-    image: url(:/qmldesigner/images/triangle_horz.png);
+    image: url(:/image/plus-icon.png);
 }
 QTreeView::branch:open:has-children:!has-siblings,
 QTreeView::branch:open:has-children:has-siblings {
     border-image: none;
-    image: url(:/qmldesigner/images/triangle_vert.png);
+    image: url(:/image/minus-icon.png);
 }
 
 /*
@@ -561,23 +610,13 @@ QToolBar {
 }
 
 /*
- * Resizing widget (bottom right in Qt Creator, inside status bar)
- */
-
-QSizeGrip {
-    image: url(:/qmldesigner/images/sizegrip.png);
-    width: 16px;
-    height: 16px;
-}
-
-/*
  * ToolTip
  */
 
 QToolTip, QTipLabel {
     border: 1px solid #9a9a66;
     border-radius: 3px;
-    background: #5c5c42;
+    background: #4a4a35;
     color: #bbbbbb;
     margin: 0;
     padding: 0;
@@ -624,3 +663,33 @@ TextEditor--TextEditorWidget > QWidget {
 /* ^^^^^^^^^^^^^^^^^^^^^^^^^^ WORKAROUND ^^^^^^^^^^^^^^^^^^^^^^^^^^ */
 
 
+/* Collapsed branch with children */
+QTreeWidget::branch:closed:has-children:has-siblings,
+QTreeWidget::branch:closed:has-children:!has-siblings {
+    border-image: none;
+    image: url(:/image/plus-icon.png);
+}
+
+/* Expanded branch with children */
+QTreeWidget::branch:open:has-children:has-siblings,
+QTreeWidget::branch:open:has-children:!has-siblings {
+    border-image: none;
+    image: url(:/image/minus-icon.png);
+}
+
+/* widget standards (ai/ui_standard.md) */
+/* .QFrame matches plain QFrame only, not subclasses (QLabel, item views, QTextEdit) */
+.QFrame {
+    border: none;
+}
+QLabel#title {
+    font-size: 14px;
+    font-weight: bold;
+    max-height: 24px;
+    qproperty-alignment: AlignCenter;
+}
+QSpinBox {
+    min-height: 1.5em;
+    max-height: 1.5em;
+    font-size: 13px;
+}

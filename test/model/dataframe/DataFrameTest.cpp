@@ -8,6 +8,7 @@
 
 #include "core/Preference.h"
 #include "io/Directory.h"
+#include "model/LoadException.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameLoader.h"
 
@@ -139,4 +140,62 @@ TEST_CASE("at() only strips genuinely matching quote pairs", "[DataFrame]") {
     REQUIRE(atOfSingleColumnFixture("quote_mismatched.csv") == "\"hello'");
     // lone quote character - left as-is, not stripped to empty
     REQUIRE(atOfSingleColumnFixture("quote_singlechar.csv") == "\"");
+}
+
+static void requireNotLoaded(const DataFrame& df) {
+    REQUIRE_FALSE(df.isLoaded());
+    REQUIRE(0 == df.rowCount());
+    REQUIRE(0 == df.columnCount());
+    REQUIRE(df.columnName(0).empty());
+    REQUIRE(df.columnNames().empty());
+    REQUIRE(df.at(0, 0).empty());
+    REQUIRE(df(0, 0).empty());
+    REQUIRE(0 == df.estimateColumnWidth(0));
+
+    // a failed read clears old content, same as for a loaded frame
+    std::vector<std::string_view> cells{"old"};
+    REQUIRE_FALSE(df.row(0, cells));
+    REQUIRE(cells.empty());
+    const RowPtr row = std::make_shared<Row>();
+    row->appendAtom("old");
+    REQUIRE_FALSE(df.row(0, row));
+    REQUIRE(0 == row->size());
+}
+
+TEST_CASE("DataFrame - new frame is not loaded and is empty", "[DataFrame]") {
+    DataFrame df("not loaded", stripQuotesPref());
+    requireNotLoaded(df);
+
+    df.setMetadata(smallFileMetadata());
+    requireNotLoaded(df);
+}
+
+TEST_CASE("DataFrame - isLoaded after successful load", "[DataFrame]") {
+    DataFrame df(std::filesystem::path(REPO_DIR) / "data" / "small.csv", stripQuotesPref());
+    df.setMetadata(smallFileMetadata());
+
+    df.load();
+
+    REQUIRE(df.isLoaded());
+    REQUIRE(3 == df.rowCount());
+    REQUIRE(3 == df.columnCount());
+}
+
+TEST_CASE("DataFrame - not loaded after failed load", "[DataFrame]") {
+    DataFrame df(std::filesystem::path(REPO_DIR) / "data" / "does_not_exist.csv", stripQuotesPref());
+    df.setMetadata(smallFileMetadata());
+
+    REQUIRE_THROWS_AS(df.load(), LoadException);
+
+    requireNotLoaded(df);
+}
+
+TEST_CASE("DataFrame - not loaded after cancelled load", "[DataFrame]") {
+    DataFrame df(std::filesystem::path(REPO_DIR) / "data" / "small.csv", stripQuotesPref());
+    df.setMetadata(smallFileMetadata());
+    const std::atomic<bool> cancelRequested = true;
+
+    REQUIRE_NOTHROW(df.load(&cancelRequested));
+
+    requireNotLoaded(df);
 }

@@ -12,7 +12,7 @@ namespace dtp {
 // keys shared by the QTextDocument properties and the saved report json
 constexpr const char* const REPORT_KEY_ID = "id";
 constexpr const char* const REPORT_KEY_DATAFRAME_ID = "dataFrameId";
-constexpr const char* const REPORT_KEY_HTML = "html";
+constexpr std::string_view REPORT_KEY_HTML = "html";
 
 static auto logger = spdlog::basic_logger_mt("Report", LOG_FILE());
 

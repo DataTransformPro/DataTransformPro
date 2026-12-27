@@ -70,7 +70,7 @@ TEST_CASE("parseCSVLine - respects a non-comma delimiter", "[Tokenizer]") {
 }
 
 // RFC 4180: a doubled "" inside a quoted field is a literal quote character.
-TEST_CASE("parseCSVLine - doubled quotes inside a quoted field escape to a literal quote", "[Tokenizer]") {
+TEST_CASE("parseCSVLine - doubled quotes in a quoted field become one quote", "[Tokenizer]") {
     std::vector<std::string> result = parseCSVLine(R"(a,"b""c",d)", ',');
     REQUIRE(result.size() == 3);
     REQUIRE(result[0] == "a");

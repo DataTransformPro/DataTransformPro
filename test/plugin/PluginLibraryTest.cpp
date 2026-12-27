@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "io/Directory.h"
 #include "plugin/PluginLibrary.h"
 
 #include "helper/ApplicationHelper.h"
@@ -38,6 +39,12 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginPath returns valid path", "[Plu
     QString path = PluginLibrary::pluginPath();
     REQUIRE(!path.isEmpty());
     REQUIRE(path.contains("plugins"));
+}
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary userPluginPath is in the settings folder", "[PluginLibrary]") {
+    const std::filesystem::path path(PluginLibrary::userPluginPath().toStdString());
+    REQUIRE(path == std::filesystem::path(homeDirectory()) / DIR_DTP / USER_PLUGINS_DIR);
+    REQUIRE(PluginLibrary::userPluginPath() != PluginLibrary::pluginPath());
 }
 
 TEST_CASE_METHOD(QtFixture, "PluginLibrary constructor stores the given path without loading", "[PluginLibrary]") {
@@ -149,7 +156,20 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary load processes sample plugin director
     }
 }
 
-TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns the first plugin implementing an interface", "[PluginLibrary][SamplePlugins]") {
+TEST_CASE_METHOD(QtFixture, "PluginLibrary loadFrom adds a second directory", "[PluginLibrary][SamplePlugins]") {
+    PluginLibrary library(samplePluginPath() + "/doesNotExist");
+    REQUIRE(library.load());
+    REQUIRE(library.plugins().empty());
+
+    REQUIRE(library.loadFrom(samplePluginPath()));
+    REQUIRE(library.plugins().size() == samplePluginCount);
+
+    // a missing user directory keeps the plugins that are already loaded
+    REQUIRE(library.loadFrom(samplePluginPath() + "/doesNotExist"));
+    REQUIRE(library.plugins().size() == samplePluginCount);
+}
+
+TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns first plugin implementing interface", "[PluginLibrary][SamplePlugins]") {
     PluginLibrary library(samplePluginPath());
     REQUIRE(library.load());
 
@@ -168,7 +188,7 @@ TEST_CASE_METHOD(QtFixture, "PluginLibrary plugin returns the first plugin imple
     REQUIRE(widget->pluginName() == "Sample Widget");
 }
 
-TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns plugins implementing an interface", "[PluginLibrary][SamplePlugins]") {
+TEST_CASE_METHOD(QtFixture, "PluginLibrary pluginsMatching returns all implementing plugins", "[PluginLibrary][SamplePlugins]") {
     PluginLibrary library(samplePluginPath());
     REQUIRE(library.load());
 
