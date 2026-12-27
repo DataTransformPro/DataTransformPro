@@ -310,6 +310,33 @@ run `script/icon/make_icns.sh` (needs `brew install librsvg`), and commit both f
 
 The bundled application writes its logs to `~/Library/Logs/DataTransformPro/`, not to `log/`.
 
+## Windows installer
+
+The `msi` target (Windows only) builds the application, collects Qt, the Visual C++ runtime and the plugin
+DLLs, and writes an installer. It needs release builds of the plugins, because a release application cannot
+load debug plugins. In the plugin repository, run `build_plugins.bat Release`. Then, in this repository:
+
+```sh
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DDTP_PLUGIN_DIR=../plugin-repository/pluginLibrary -B build-release
+cmake --build build-release --target msi
+```
+
+The result is `build-release/DataTransformPro-<version>-windows-x64.msi`, with its SHA-256 checksum in a
+`.sha256` file next to it. The version comes from `project()` in `CMakeLists.txt`. The script is
+`cmake/MakeMsi.cmake`, and `cmake/DataTransformPro.wxs` defines the installer.
+
+- `DTP_PLUGIN_DIR` is `plugins/` by default. The build stops if a DLL there is a debug build.
+- The first build downloads [WiX 3.14](https://github.com/wixtoolset/wix3) into the build directory. To use
+  your own copy, set `-DDTP_WIX_DIR=<folder with candle.exe>`.
+- The installer is not signed, so Windows shows an "unknown publisher" warning to users who download it.
+- Never change `UpgradeCode` in the `.wxs` file. Windows uses it to replace an older version.
+
+The images are `image/DataTransformPro.ico` (from the `.svg` logo) and `image/installer_*.bmp` (from the
+`.icns` file). After the logo changes, run
+`powershell -ExecutionPolicy Bypass -File script\icon\make_windows_images.ps1` and commit the results.
+
+The installed application writes its logs to `%LOCALAPPDATA%\DataTransformPro\log`, not to `log/`.
+
 ## Plugin Model
 
 DataTransformPro uses a plugin-based architecture, where plugins are dynamically loaded

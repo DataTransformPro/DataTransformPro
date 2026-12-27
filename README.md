@@ -53,6 +53,22 @@ download the disk image again from the Releases page.
 
 ### Windows Install
 
+If the [Releases](https://github.com/DataTransformPro/DataTransformPro/releases) page has an installer
+(`.msi`) for your version, download it and its `.sha256` file. The installer needs 64-bit Windows and an
+administrator account.
+
+1. Check the download. In PowerShell, go to the folder and run this command. The value must be the same as
+   the one in the `.sha256` file (upper and lower case do not matter):
+
+   ```powershell
+   Get-FileHash DataTransformPro-*.msi
+   ```
+
+2. Open the installer and follow the steps. **DataTransformPro** is then in the Start menu.
+
+To remove the application, use **Settings > Apps > Installed apps**. Your settings and workspaces stay in
+`.DataTransformPro` in your user folder.
+
 ### Linux Install
 
 ### Build from source

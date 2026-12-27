@@ -1,3 +1,6 @@
+# Text files use LF in the repo and in the working copy on every platform, regardless of core.autocrlf.
+* text=auto eol=lf
+
 # Test fixtures are byte-exact: no end-of-line conversion (core.autocrlf on Windows would
 # otherwise turn LF into CRLF and break MemoryMap/FastParser expectations). Files that
 # deliberately use CRLF (e.g. data/small_crlf.csv) are committed that way and checked out as-is.

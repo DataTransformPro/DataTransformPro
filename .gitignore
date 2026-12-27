@@ -3,6 +3,7 @@ build-debug/
 build-coverage/
 build/
 build-profile/
+build-release/
 build-debug-noasan/
 cmake-build-debug/
 build-msvc/

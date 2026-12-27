@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Windows installer definition (WiX 3), compiled by cmake/MakeMsi.cmake. That script also generates the
+     AppFiles component group: every installed file except the executable. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+    <!-- UpgradeCode identifies the product across versions: never change it -->
+    <Product Id="*" Name="DataTransformPro" Version="$(var.Version)" Manufacturer="DataTransformPro"
+             Language="1033" Codepage="1252" UpgradeCode="6E0B8C57-3B1D-4E0C-9C39-5D1B6C2F7A84">
+        <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"
+                 Description="DataTransformPro $(var.Version)"/>
+        <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+
+        <!-- a new version replaces the old one; same-version upgrades let a rebuilt installer do the same -->
+        <MajorUpgrade AllowSameVersionUpgrades="yes"
+                      DowngradeErrorMessage="A newer version of DataTransformPro is already installed."/>
+
+        <Icon Id="AppIcon.ico" SourceFile="$(var.RepoDir)/image/DataTransformPro.ico"/>
+        <Property Id="ARPPRODUCTICON" Value="AppIcon.ico"/>
+        <Property Id="ARPURLINFOABOUT" Value="https://github.com/DataTransformPro/DataTransformPro"/>
+
+        <Directory Id="TARGETDIR" Name="SourceDir">
+            <Directory Id="ProgramFiles64Folder">
+                <Directory Id="INSTALLDIR" Name="DataTransformPro"/>
+            </Directory>
+            <Directory Id="ProgramMenuFolder"/>
+        </Directory>
+
+        <Component Id="AppExe" Directory="INSTALLDIR" Guid="*">
+            <File Id="AppExe" Source="$(var.AppExe)" KeyPath="yes">
+                <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="DataTransformPro"
+                          WorkingDirectory="INSTALLDIR" Icon="AppIcon.ico" Advertise="yes"/>
+            </File>
+        </Component>
+
+        <Feature Id="Main" Title="DataTransformPro" Level="1">
+            <ComponentRef Id="AppExe"/>
+            <ComponentGroupRef Id="AppFiles"/>
+        </Feature>
+
+        <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR"/>
+        <UIRef Id="WixUI_InstallDir"/>
+        <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)"/>
+        <WixVariable Id="WixUIBannerBmp" Value="$(var.RepoDir)/image/installer_banner.bmp"/>
+        <WixVariable Id="WixUIDialogBmp" Value="$(var.RepoDir)/image/installer_dialog.bmp"/>
+    </Product>
+</Wix>

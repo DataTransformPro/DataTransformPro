@@ -104,6 +104,7 @@ Build dirs: `build`, `build-debug` (ASan, has dev data — prefer this), `cmake-
 
 `LOG_FILE()` etc. (`src/io/Directory.cpp`) resolve to `<cwd>/log/...` — run from the repo/build root so logs land in `log/`.
 Inside a macOS `.app` bundle they resolve to `~/Library/Logs/DataTransformPro/` (Finder starts apps with cwd `/`).
+In a Windows install (`installed.marker` next to the exe) they resolve to `%LOCALAPPDATA%\DataTransformPro\log\`.
 
 Key targets:
 - `DataTransformPro` — the app.
@@ -126,6 +127,8 @@ Key targets:
 - `dmg` — macOS only, Release/RelWithDebInfo; `cmake/MakeDmg.cmake` assembles, signs and packages the `.app` →
   `<build dir>/DataTransformPro-<version>-macos-<arch>.dmg`. It bundles only the Qt plugins listed in that script.
   Signing/notarization: `DTP_CODESIGN_IDENTITY`, `DTP_NOTARY_PROFILE`.
+- `msi` — Windows only, Release/RelWithDebInfo; `cmake/MakeMsi.cmake` + `cmake/DataTransformPro.wxs` (WiX 3.14) →
+  `<build dir>/DataTransformPro-<version>-windows-x64.msi`. Needs release plugin DLLs: `DTP_PLUGIN_DIR`.
 - Adding/renaming source files → update the target's list in `CMakeLists.txt`.
 
 ## Tests

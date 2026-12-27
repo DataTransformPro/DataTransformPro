@@ -4,7 +4,9 @@
 #include <fstream>
 #include <filesystem>
 #include <utility>
-#ifndef DTP_WINDOWS
+#ifdef DTP_WINDOWS
+#include <windows.h>
+#else
 #include <pwd.h>
 #include <unistd.h>
 #endif
@@ -68,14 +70,22 @@ std::string homeDirectory() {
 }
 #endif
 
-// <cwd>/log, except in a macOS .app bundle: Finder starts those with "/" as the working directory,
-// which is not writable, so they use the standard per-user log folder.
+// <cwd>/log, except in an installed application, whose working directory is not writable: Finder starts
+// a macOS .app bundle in "/", and Windows starts the app in its folder under Program Files. Those use the
+// standard per-user log folder. The Windows installer adds installed.marker (cmake/MakeMsi.cmake).
 static fs::path logDirectory() {
 #ifdef DTP_OSX
     char exePath[PATH_MAX];
     uint32_t exePathSize = sizeof(exePath);
     if (_NSGetExecutablePath(exePath, &exePathSize) == 0 && std::string_view(exePath).find(".app/Contents/MacOS/") != std::string_view::npos) {
         return fs::path(homeDirectory()) / "Library" / "Logs" / "DataTransformPro";
+    }
+#elif defined(DTP_WINDOWS)
+    wchar_t exePath[MAX_PATH];
+    const DWORD exePathLen = GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+    std::error_code ec;
+    if (exePathLen > 0 && exePathLen < MAX_PATH && fs::exists(fs::path(exePath).parent_path() / "installed.marker", ec)) {
+        return fs::path(homeDirectory()) / "AppData" / "Local" / "DataTransformPro" / "log";
     }
 #endif
     return fs::current_path() / "log";

@@ -470,6 +470,15 @@ add_executable(DataTransformPro
 
 add_dependencies(DataTransformPro check_include_guards)
 
+# Windows: application icon and version information. Release builds open no console window
+if(WIN32)
+    configure_file(cmake/DataTransformPro.rc.in ${CMAKE_BINARY_DIR}/DataTransformPro.rc @ONLY)
+    target_sources(DataTransformPro PRIVATE ${CMAKE_BINARY_DIR}/DataTransformPro.rc)
+    set_source_files_properties(${CMAKE_BINARY_DIR}/DataTransformPro.rc PROPERTIES
+            OBJECT_DEPENDS ${CMAKE_SOURCE_DIR}/image/DataTransformPro.ico)
+    set_target_properties(DataTransformPro PROPERTIES WIN32_EXECUTABLE $<NOT:$<CONFIG:Debug>>)
+endif()
+
 target_link_libraries(DataTransformPro
         cpptrace::cpptrace
         plugin_api
@@ -981,6 +990,42 @@ if(APPLE)
                     -P ${CMAKE_SOURCE_DIR}/cmake/MakeDmg.cmake
             DEPENDS DataTransformPro
             COMMENT "Building the macOS disk image"
+            VERBATIM
+    )
+endif()
+
+# ---------------------------------------------------------------------------
+# Windows installer  (Release or RelWithDebInfo only; use a separate build dir)
+# Usage: cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DDTP_PLUGIN_DIR=<release plugin DLLs> -B build-release
+#        cmake --build build-release --target msi
+#        -> <build dir>/DataTransformPro-<version>-windows-x64.msi
+# ---------------------------------------------------------------------------
+if(WIN32)
+    set(DTP_PLUGIN_DIR "${CMAKE_SOURCE_DIR}/plugins" CACHE PATH "Folder with the release plugin DLLs for the msi target")
+    set(DTP_WIX_DIR "" CACHE PATH "WiX 3.14 folder (with candle.exe) for the msi target; empty = download it into the build dir")
+    # <VC>/Tools/MSVC/<version>/bin/Hostx64/x64/cl.exe -> <VC>/Redist/MSVC/<version>/x64/Microsoft.VC<n>.CRT
+    cmake_path(GET CMAKE_CXX_COMPILER PARENT_PATH DTP_VC_DIR)
+    cmake_path(APPEND DTP_VC_DIR "../../../../../..")
+    cmake_path(NORMAL_PATH DTP_VC_DIR)
+    file(GLOB DTP_VC_REDIST_DIRS "${DTP_VC_DIR}/Redist/MSVC/*/x64/Microsoft.VC*.CRT")
+    list(SORT DTP_VC_REDIST_DIRS COMPARE NATURAL ORDER DESCENDING)
+    list(SUBLIST DTP_VC_REDIST_DIRS 0 1 DTP_VC_REDIST_DEFAULT)
+    set(DTP_VC_REDIST_DIR "${DTP_VC_REDIST_DEFAULT}" CACHE PATH "Folder with the Visual C++ runtime DLLs for the msi target")
+
+    add_custom_target(msi
+            COMMAND ${CMAKE_COMMAND}
+                    -DAPP_EXE=$<TARGET_FILE:DataTransformPro>
+                    -DVERSION=${PROJECT_VERSION}
+                    -DBUILD_TYPE=$<CONFIG>
+                    -DREPO_DIR=${CMAKE_SOURCE_DIR}
+                    -DOUT_DIR=${CMAKE_BINARY_DIR}
+                    -DWINDEPLOYQT=${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}/windeployqt.exe
+                    -DPLUGIN_DIR=${DTP_PLUGIN_DIR}
+                    -DVC_REDIST_DIR=${DTP_VC_REDIST_DIR}
+                    -DWIX_DIR=${DTP_WIX_DIR}
+                    -P ${CMAKE_SOURCE_DIR}/cmake/MakeMsi.cmake
+            DEPENDS DataTransformPro
+            COMMENT "Building the Windows installer"
             VERBATIM
     )
 endif()
