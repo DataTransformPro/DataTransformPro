@@ -13,6 +13,11 @@ QLineEdit, QComboBox, QAbstractSpinBox {
     max-height: 20px;
 }
 
+/* keeps the 24px editor: the themes remove the minimum height here */
+dtp--WorkspaceTree QLineEdit {
+    min-height: 20px;
+}
+
 /*
  * 1.5em (24px) high in total: 1.375em (22px) + 2px border. 75px wide in total, wider if the text needs it.
  * The states are listed because light.qss gives them their own padding, which would change the size.

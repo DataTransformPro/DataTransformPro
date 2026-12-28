@@ -19,6 +19,7 @@
   (`applyStyleSheet()` in `src/qt/PlatformStyle.cpp`)
 * qss sets only `font-size: 13px` — never `font-family`, because a qss family overrides the code font
 * min-height and max-height set to 1.9em
+* the inline editor in `WorkspaceTree` has no min-height, so it fits its row (`dtp--WorkspaceTree QLineEdit`)
 * Windows: 20px, 24px in total, the same as a QPushButton (`image/windows.qss`)
 
 ### QComboBox

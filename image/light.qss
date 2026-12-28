@@ -72,6 +72,10 @@ QLineEdit {
     min-height: 1.9em;
     max-height: 1.9em;
 }
+/* the inline editor in the workspace tree must fit its row: a taller one hangs below it */
+dtp--WorkspaceTree QLineEdit {
+    min-height: 0px;
+}
 QMenuBar {
 	color:rgb(17,17,17);
 	background-color:#f0f0f0;

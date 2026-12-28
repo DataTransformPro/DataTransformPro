@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <QLineEdit>
 #include <QMenu>
 
 #include "../../helper/ApplicationHelper.h"
@@ -16,6 +17,7 @@
 #include "model/WorkspaceMessage.h"
 #include "model/dataframe/DataFrame.h"
 #include "model/dataframe/DataFrameMessage.h"
+#include "qt/PlatformStyle.h"
 #include "qt/tree/WorkspaceNode.h"
 #include "qt/tree/WorkspaceTree.h"
 
@@ -816,3 +818,28 @@ TEST_CASE("WorkspaceTree nodes added under dark theme use dark icons", "[Workspa
 
     requireIcons(tree, true);
 }
+
+#ifndef DTP_WINDOWS
+TEST_CASE("WorkspaceTree - new group editor fits its row", "[WorkspaceTree]") {
+    const auto app = createTestApplicationShared();
+
+    for (const char* theme : {":/image/light.qss", ":/image/dark.qss"}) {
+        INFO(theme);
+        CHECK(applyStyleSheet(*app, theme));
+        WorkspaceTree tree;
+        tree.resize(300, 300);
+        tree.show();
+        tree.rootItem()->setExpanded(true);
+        tree.addGroup(std::make_shared<FileGroup>("Group A"), true);
+
+        const QLineEdit* editor = tree.viewport()->findChild<QLineEdit*>();
+        CHECK(editor != nullptr);
+        if (editor == nullptr) continue;
+        const QRect row = tree.visualItemRect(tree.groupsItem()->child(0));
+        CHECK(editor->geometry().top() == row.top());
+        CHECK(editor->geometry().bottom() == row.bottom());
+    }
+    // Qt keeps the application stylesheet in a static, so it would leak into the next test
+    app->setStyleSheet(QString());
+}
+#endif
