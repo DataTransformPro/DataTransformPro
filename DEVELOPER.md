@@ -474,3 +474,54 @@ cmake --build . --target SamplePlugins -- -j4   # also built by UnitTests / RunP
 The plugins are compiled with the flags of the build directory that built them, so dylibs
 from the ASan `build-debug` only load into ASan builds — rebuild `SamplePlugins` from the
 build directory you're testing.
+
+## Creating a GitHub Release
+
+Releases are created with the GitHub CLI (`gh`). Install it and log in once:
+
+```sh
+brew install gh
+gh auth login
+```
+
+1. Push `main`, then build the signed and notarized `.dmg` from that commit (see
+   [macOS disk image](#macos-disk-image)). GitHub puts the release tag on the latest commit of `main`
+   on the server, so the `.dmg` must come from the same commit.
+
+2. Check the image. The first command must report that it worked, the second must report `accepted`:
+
+   ```sh
+   VERSION=0.5.0
+   DMG=build-release/DataTransformPro-$VERSION-macos-arm64.dmg
+   xcrun stapler validate "$DMG"
+   spctl -a -t open --context context:primary-signature -v "$DMG"
+   ```
+
+3. Create a draft release from the repository root, in the same shell. A draft is not public:
+
+   ```sh
+   gh release create "v$VERSION" "$DMG" \
+     --target main \
+     --title "DataTransformPro $VERSION" \
+     --generate-notes \
+     --draft
+   ```
+
+   `--generate-notes` writes the release notes from the repository history. Add `--prerelease` for an
+   early version.
+
+4. Check the notes and the attached file on GitHub, then publish the draft. GitHub creates the tag
+   `v<version>` at this point:
+
+   ```sh
+   gh release edit "v$VERSION" --draft=false
+   ```
+
+To add the Windows installer (see [Windows installer](#windows-installer)) to the same release:
+
+```sh
+gh release upload "v$VERSION" "build-release/DataTransformPro-$VERSION-windows-x64.msi"
+```
+
+A release has the same visibility as the repository: if the repository is private, only people with
+access to it can download the files.
