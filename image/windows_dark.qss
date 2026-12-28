@@ -1,0 +1,20 @@
+/*
+ * Windows only, dark theme only: loaded after dark.qss and windows.qss by applyStyleSheet() in
+ * src/qt/PlatformStyle.cpp. List only what differs from them.
+ */
+
+/*
+ * The framed value boxes of a dataframe tab: the native frame does not show on the dark background, so draw one
+ * like that of a QLineEdit. Still 24px high in total: 20px + 2px border + 2px padding
+ * (with a qss border, the label margin is not added as it is in windows.qss).
+ */
+QLabel#rowText, QLabel#columnText, QLabel#sumText, QLabel#minText, QLabel#maxText, QLabel#meanText, QLabel#medianText {
+    border: 1px solid #646464;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+/* keeps the label text off the edge of the field next to it */
+QLabel#filterLabel {
+    padding-right: 6px;
+}

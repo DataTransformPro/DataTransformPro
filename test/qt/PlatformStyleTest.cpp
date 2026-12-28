@@ -2,9 +2,13 @@
 
 #include <memory>
 #include <QComboBox>
+#include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
+#include <QSpinBox>
 
 #include "helper/ApplicationHelper.h"
+#include "qt/DataFrameTab.h"
 #include "qt/PlatformStyle.h"
 
 using namespace dtp;
@@ -36,7 +40,7 @@ TEST_CASE("applyStyleSheet - a missing theme changes nothing", "[PlatformStyle]"
 }
 
 #ifdef DTP_WINDOWS
-TEST_CASE("applyStyleSheet - input controls are 30px high on Windows", "[PlatformStyle]") {
+TEST_CASE("applyStyleSheet - input controls are 24px high on Windows", "[PlatformStyle]") {
     const StyledApplication styled;
 
     for (const char* theme : {":/image/light.qss", ":/image/dark.qss"}) {
@@ -46,10 +50,44 @@ TEST_CASE("applyStyleSheet - input controls are 30px high on Windows", "[Platfor
         QComboBox combo;
         QComboBox editableCombo;
         editableCombo.setEditable(true);
-        for (QWidget* widget : std::initializer_list<QWidget*>{&lineEdit, &combo, &editableCombo}) {
+        QSpinBox spinBox;
+        for (QWidget* widget : std::initializer_list<QWidget*>{&lineEdit, &combo, &editableCombo, &spinBox}) {
             widget->ensurePolished();
             widget->adjustSize();
-            REQUIRE(widget->height() == 30);
+            REQUIRE(widget->height() == 24);
+        }
+    }
+}
+
+TEST_CASE("applyStyleSheet - buttons are compact on Windows", "[PlatformStyle]") {
+    const StyledApplication styled;
+
+    for (const char* theme : {":/image/light.qss", ":/image/dark.qss"}) {
+        INFO(theme);
+        REQUIRE(applyStyleSheet(*styled.app, theme));
+        QPushButton button("Up");
+        QPushButton defaultButton("Clear Filter");
+        defaultButton.setDefault(true);
+        for (QPushButton* widget : {&button, &defaultButton}) {
+            widget->ensurePolished();
+            widget->adjustSize();
+            REQUIRE(widget->width() == 75);
+            REQUIRE(widget->height() == 24);
+        }
+    }
+}
+
+TEST_CASE("applyStyleSheet - value boxes are 24px high on Windows", "[PlatformStyle]") {
+    const StyledApplication styled;
+
+    for (const char* theme : {":/image/light.qss", ":/image/dark.qss"}) {
+        INFO(theme);
+        REQUIRE(applyStyleSheet(*styled.app, theme));
+        const DataFrameTab tab("values");
+        for (QLabel* label : {tab.rowLabel(), tab.columnLabel(), tab.sumLabel(), tab.minLabel(), tab.maxLabel(), tab.meanLabel(), tab.medianLabel()}) {
+            label->ensurePolished();
+            REQUIRE(label->minimumHeight() == 24);
+            REQUIRE(label->maximumHeight() == 24);
         }
     }
 }

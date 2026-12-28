@@ -3,8 +3,34 @@
  * src/qt/PlatformStyle.cpp. List only what differs from the theme; for the same selector the rule here wins.
  */
 
-/* 26px + frame = 30px in total, the same as a QSpinBox */
-QLineEdit, QComboBox {
-    min-height: 26px;
-    max-height: 26px;
+/*
+ * 24px high in total, the same as a button: 20px + 4px frame and padding. That is 1.5 x the line height of the
+ * default font. In px, not em, because these controls have different fonts and would get different heights.
+ * Taller combos look wrong: Windows draws the arrow button at a fixed height, so it no longer fills the control.
+ */
+QLineEdit, QComboBox, QAbstractSpinBox {
+    min-height: 20px;
+    max-height: 20px;
+}
+
+/*
+ * 1.5em (24px) high in total: 1.375em (22px) + 2px border. 75px wide in total, wider if the text needs it.
+ * The states are listed because light.qss gives them their own padding, which would change the size.
+ */
+QPushButton, QPushButton:hover, QPushButton:default, QPushButton:pressed {
+    min-width: 65px;
+    min-height: 1.375em;
+    max-height: 1.375em;
+    padding: 0px 4px;
+}
+
+/* its layout stretches it to the maximum width, so limit that to the width of the other buttons */
+QPushButton#clearRowFilterButton {
+    max-width: 65px;
+}
+
+/* the framed value boxes of a dataframe tab: 24px high in total, like the controls above (18px + 2px padding + 4px label margin) */
+QLabel#rowText, QLabel#columnText, QLabel#sumText, QLabel#minText, QLabel#maxText, QLabel#meanText, QLabel#medianText {
+    min-height: 18px;
+    max-height: 18px;
 }

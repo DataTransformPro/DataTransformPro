@@ -7,8 +7,8 @@
 ### Platform differences
 * `light.qss` and `dark.qss` hold the shared look, which is the macOS look. Do not change them to fix a Windows-only problem
 * Windows-only rules go in `image/windows.qss`, applied after every theme. List only what differs
-* Windows-only colours for one theme go in `image/windows_light.qss` or `image/windows_dark.qss`. Neither exists
-  yet: create it and add it to `image/image.qrc`, and it is picked up by name
+* Windows-only rules for one theme go in `image/windows_dark.qss` or `image/windows_light.qss`, picked up by name.
+  The light one does not exist yet: create it and add it to `image/image.qrc`
 * what qss cannot do goes in `src/qt/PlatformStyle.cpp`. No `#ifdef DTP_WINDOWS` in widgets
 * no platform font families or point sizes in `.ui` files
 
@@ -19,14 +19,23 @@
   (`applyStyleSheet()` in `src/qt/PlatformStyle.cpp`)
 * qss sets only `font-size: 13px` — never `font-family`, because a qss family overrides the code font
 * min-height and max-height set to 1.9em
-* Windows: 26px, 30px in total (`image/windows.qss`)
+* Windows: 20px, 24px in total, the same as a QPushButton (`image/windows.qss`)
 
 ### QComboBox
 * min-height and max-height set to 1.5em
-* Windows: 26px, 30px in total (`image/windows.qss`)
+* Windows: 20px, 24px in total, the same as a QPushButton (`image/windows.qss`)
+
+### QPushButton
+* min-height 1.33em and min-width 5.25em
+* Windows: 1.5em high and 75px wide in total, including padding and border (`image/windows.qss`)
 
 ### QSpinBox
 * min-height and max-height set to 1.5em
+* Windows: 20px, 24px in total, the same as a QPushButton (`image/windows.qss`)
+
+### QLabels which show a value in a frame
+* Windows: 18px, 24px in total, the same as a QLineEdit (`image/windows.qss`). List them by object name: a height on
+  every QLabel would cut off labels with more than one line
 
 ### QLabels which are titles for widgets
 * font 14 pixels and bold
