@@ -15,6 +15,8 @@ writes to a data file. It saves only its own settings, workspaces and logs, and 
 
 Future versions will save your edits and updates to new files.
 
+![DataTransformPro main window](doc/images/screenshot_1.png)
+
 ## Features
 
 - Open `.csv`, `.tsv` and `.txt` files, including files of several GB.
