@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    loadStyleSheet(app, ":/image/dtp.qss");
+    loadCurrentTheme(app);
 
     FieldAnalyzerDialog dialog(analyzeFile(std::filesystem::path(REPO_DIR) / "data" / "category_only.csv"));
 

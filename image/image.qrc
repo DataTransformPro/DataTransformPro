@@ -16,6 +16,7 @@
     <file>workspace_dark.png</file>
     <file>dark.qss</file>
     <file>light.qss</file>
+    <file>windows.qss</file>
     <file>minus-icon.png</file>
     <file>plus-icon.png</file>
     <file>down_arrow_dark.png</file>

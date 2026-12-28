@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <QFileDialog>
-#include <QFontDatabase>
 #include <QMessageBox>
 
 #include "../qt/NumericStatisticsMessage.h"
@@ -27,6 +26,7 @@
 #include "model/Report.h"
 #include "model/ThemeUpdatedMessage.h"
 #include "model/dataframe/DataFrameMessage.h"
+#include "qt/PlatformStyle.h"
 #include "qt/PluginDialog.h"
 #include "qt/PreferenceDialog.h"
 #include "qt/ThemeDialog.h"
@@ -303,7 +303,7 @@ void DataTransformPro::shutdown() const {
 void DataTransformPro::loadConfig(const std::string& dir) {
     std::filesystem::path p(dir);
     p /= DIR_DTP;
-    if (!exists(p)) createDefaultDirectories(p);  // first run - a failure is fatal, as nothing can be saved
+    createDefaultDirectories(p);  // only creates what is missing - a failure is fatal, as nothing can be saved
     p /= APP_CONFIG_FILE;
     if (!exists(p)) createDefaultConfiguration(p);
     _config = ApplicationConfiguration::load(p);
@@ -513,15 +513,7 @@ void DataTransformPro::selectTheme() {
 }
 
 void DataTransformPro::loadStyleSheet(const std::string& resourcePath) const {
-    QFile styleSheetFile(resourcePath.c_str());
-    if (styleSheetFile.open(QFile::ReadOnly | QFile::Text)) {
-        const QString styleSheet = QString::fromUtf8(styleSheetFile.readAll());
-
-        // 2. Set the application-wide style sheet
-        _app->setStyleSheet(styleSheet);
-        // QLineEdit family comes from the platform fixed font (ai/ui_standard.md); the qss sets only its size
-        QApplication::setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont), "QLineEdit");
-        styleSheetFile.close();
+    if (applyStyleSheet(*_app, QString::fromStdString(resourcePath))) {
         logger->debug("Stylesheet loaded from {}", resourcePath);
     } else {
         logger->error("Failed to load stylesheet from {}", resourcePath);

@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
     installCrashHandler();
     QApplication app(argc, argv);
 
-    loadStyleSheet(app, ":/image/dtp.qss");
+    loadCurrentTheme(app);
 
     const UserPreferenceListPtr list = std::make_shared<UserPreferenceList>();
     list->load(std::filesystem::path(REPO_DIR) / ".DataTransformPro" / "preference.json");

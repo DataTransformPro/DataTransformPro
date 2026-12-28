@@ -13,11 +13,17 @@ namespace dtp {
 static auto logger = spdlog::basic_logger_mt("DefaultConfiguration", LOG_FILE());
 
 void createDefaultDirectories(const std::filesystem::path& configDir) {
-    logger->info("configuration directory {} not found. Creating it", configDir.string());
-    std::filesystem::create_directories(configDir / DIR_WORKSPACE);
-    std::filesystem::create_directories(configDir / USER_PLUGINS_DIR);
+    // create_directories() returns false, and changes nothing, if the directory already exists
+    for (const auto& dir : {configDir / DIR_WORKSPACE, configDir / USER_PLUGINS_DIR}) {
+        if (std::filesystem::create_directories(dir)) logger->info("created missing directory {}", dir.string());
+    }
     // the built-in light theme is always available, but write both out so users have files to copy/edit
-    saveDefaultThemes(configDir / THEMES_DIR);
+    // only when the directory is new, so edited or deleted theme files are left alone
+    const std::filesystem::path themesDir = configDir / THEMES_DIR;
+    if (std::filesystem::create_directories(themesDir)) {
+        logger->info("created missing directory {}", themesDir.string());
+        saveDefaultThemes(themesDir);
+    }
 }
 
 void createDefaultConfiguration(const std::filesystem::path& conf) {

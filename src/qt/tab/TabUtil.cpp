@@ -3,6 +3,7 @@
 #include <QFontDatabase>
 
 #include "core/Preference.h"
+#include "qt/PlatformStyle.h"
 #include "qt/QtUtil.h"
 
 namespace dtp {
@@ -53,8 +54,8 @@ void applyFontPreferences(QWidget* page, const UserPreferenceListPtr& prefs) {
     if (DataFrameTab* df = dynamic_cast<DataFrameTab*>(page)) {
         const QFont fixed = QFontDatabase::systemFont(QFontDatabase::FixedFont);
         const QFont general = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
-        df->applyFonts(preferenceFont(prefs, PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE, fixed),
-                       preferenceFont(prefs, PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE, general));
+        df->applyFonts(platformTableFont(preferenceFont(prefs, PREF_FIELD_FONT_COLUMN, PREF_FIELD_FONT_COLUMN_SIZE, fixed)),
+                       platformTableFont(preferenceFont(prefs, PREF_FIELD_FONT_COLUMN_HEADER, PREF_FIELD_FONT_COLUMN_HEADER_SIZE, general)));
         return;
     }
 

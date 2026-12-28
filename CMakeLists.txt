@@ -271,6 +271,8 @@ set(PROJECT_SOURCES
         src/math/MaxAlgorithm.h
         src/math/MedianAlgorithm.cpp
         src/math/MedianAlgorithm.h
+        src/qt/PlatformStyle.h
+        src/qt/PlatformStyle.cpp
         src/qt/QtUtil.h
         src/qt/QtUtil.cpp
         src/math/CountedItem.h
@@ -715,6 +717,7 @@ add_executable(UnitTests
         test/qt/tree/WorkspaceTreeTest.cpp
         test/qt/tree/WorkspaceTreeItemTest.cpp
         test/qt/tree/TreeHelperTest.cpp
+        test/qt/PlatformStyleTest.cpp
         test/qt/tab/TabUtilTest.cpp
         test/qt/FilterTableTest.cpp
         test/qt/DataFrameTabTest.cpp
@@ -725,6 +728,7 @@ add_executable(UnitTests
         test/model/WorkspaceMessageTest.cpp
         test/model/PreferenceUpdatedMessageTest.cpp
         test/model/ThemeUpdatedMessageTest.cpp
+        test/default/DefaultConfigurationTest.cpp
         test/default/DefaultThemeTest.cpp
         test/model/ThemeTest.cpp
         test/model/convert/StringColumnConverterTest.cpp

@@ -1,7 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <QHeaderView>
+#include <QLabel>
 #include <QTabWidget>
+#include <QTableView>
 
+#include "core/Preference.h"
+#include "default/DefaultPreference.h"
 #include "helper/ApplicationHelper.h"
 #include "qt/DataFrameTab.h"
 #include "qt/tab/TabUtil.h"
@@ -144,4 +149,24 @@ TEST_CASE("selectTabById does nothing for a null QTabWidget", "[TabUtil]") {
     std::shared_ptr<QApplication> app = createTestApplicationShared();
 
     REQUIRE_NOTHROW(selectTabById(nullptr, "anything"));
+}
+
+#ifdef DTP_WINDOWS
+TEST_CASE("applyFontPreferences - table fonts 2pt smaller on Windows", "[TabUtil]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    DataFrameTab tab("fonts");
+    const UserPreferenceListPtr prefs = defaultPreferences();
+    applyFontPreferences(&tab, prefs);
+
+    const int cellSize = prefs->preference(PREF_CAT_DISPLAY, PREF_FIELD_FONT_COLUMN_SIZE)->valueAsInt();
+    const int headerSize = prefs->preference(PREF_CAT_DISPLAY, PREF_FIELD_FONT_COLUMN_HEADER_SIZE)->valueAsInt();
+    REQUIRE(tab.tableView()->font().pointSize() == cellSize - 2);
+    REQUIRE(tab.tableView()->horizontalHeader()->viewport()->font().pointSize() == headerSize - 2);
+}
+#endif
+
+TEST_CASE("DataFrameTab - Sum font matches Minimum", "[DataFrameTab]") {
+    std::shared_ptr<QApplication> app = createTestApplicationShared();
+    const DataFrameTab tab("fonts");
+    REQUIRE(tab.sumLabel()->font() == tab.minLabel()->font());
 }

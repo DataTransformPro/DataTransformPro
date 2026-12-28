@@ -193,6 +193,7 @@ cmake --build . --target UnitTests -- -j4
   `PluginDialog`, `ChoosePluginDialog`, `ThemeDialog`, `DataFrameTab`), `ErrorDialog` (free
   `showWarningDialog`/`showErrorDialog`/`showUnexpectedErrorDialog` that also log), models
   (`qt/model/`: `DataFrameQtModel`, `DataFrameQtSortModel`, `FilterQtModel`, `MemoryMapModel`),
+  `PlatformStyle` (applies a theme plus the Windows overrides in `image/windows.qss`; rules in `ai/ui_standard.md`),
   UI helpers (`qt/tree/`, `qt/tab/` (`TabUtil` find/select tab by name or id), `qt/stats/`,
   `qt/widget/` (`ComboHelper`), `qt/algorithm/` (`QtHash` — hash of a `QTextDocument`)).
 - `plugin/` — `PluginLibrary` scans its `path()` (ctor arg, defaulting to `pluginPath()` =

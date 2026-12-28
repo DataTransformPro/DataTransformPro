@@ -7,7 +7,8 @@ namespace dtp {
 
 constexpr std::string_view DEFAULT_WORKSPACE_NAME = "My Workspace";
 
-// creates configDir, its workspace directory and the default theme files. Throws
+// creates configDir and its workspace, plugins and themes directories where missing; the default theme files
+// are written only when the themes directory is new. Safe to call on every start. Throws
 // std::filesystem::filesystem_error if a directory cannot be created
 void createDefaultDirectories(const std::filesystem::path& configDir);
 

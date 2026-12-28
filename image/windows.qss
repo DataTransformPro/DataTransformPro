@@ -1,0 +1,10 @@
+/*
+ * Windows only: loaded after the theme (light.qss, dark.qss or a custom one) by applyStyleSheet() in
+ * src/qt/PlatformStyle.cpp. List only what differs from the theme; for the same selector the rule here wins.
+ */
+
+/* 26px + frame = 30px in total, the same as a QSpinBox */
+QLineEdit, QComboBox {
+    min-height: 26px;
+    max-height: 26px;
+}
