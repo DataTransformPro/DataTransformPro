@@ -26,6 +26,11 @@ Future versions will save your edits and updates to new files.
 - Choose a light or dark theme, colours and fonts.
 - Add features with plugins.
 
+## Demo videos
+
+- [Load files, create groups and get data statistics instantly](https://youtu.be/Vi9KF-Fkm00)
+- [Generate summary reports, which you can save](https://youtu.be/TuZ-z7yelqM)
+
 ## Installation
 
 The application is designed for macOS, Windows and Linux, but macOS is the main platform at present.
